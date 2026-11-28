@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.2 - 2026-11-28
+
 - Changed: the warning sound of the screen warnings is off by default and was switched off once for everyone; "Warning sound with screen warnings" in the settings turns it back on.
 
 ## 0.15.1 - 2026-11-28
