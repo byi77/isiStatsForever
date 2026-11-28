@@ -152,6 +152,9 @@ function Options.Sync()
   if panel.combatBanner then
     panel.combatBanner:SetChecked(ns.GetCombatBanner())
   end
+  if panel.alertSound then
+    panel.alertSound:SetChecked(ns.GetAlertSound())
+  end
   if panel.repairCost then
     panel.repairCost:SetChecked(ns.GetRepairCost())
     panel.autoRepair:SetChecked(ns.GetAutoRepair())
@@ -300,6 +303,9 @@ local function build()
   y = y - ROW_H - 4
   panel.ilvlBags = checkbox(content, 16, y, L.OPT_ILVL_BAGS, function(checked)
     ns.ItemLevel.Set("ilvlBags", checked)
+  end)
+  panel.alertSound = checkbox(content, 16 + COL_W, y, L.OPT_ALERT_SOUND, function(checked)
+    ns.SetAlertSound(checked)
   end)
   y = y - ROW_H - 4
 

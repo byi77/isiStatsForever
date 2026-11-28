@@ -20,6 +20,7 @@ local DEFAULTS = {
   chatHistory = {}, -- sent chat lines, oldest first (ChatHistory.lua)
   resetMeterOnJoin = true, -- clear Blizzard's damage meter when joining a group
   combatBanner = true, -- big fading text in the middle on combat start and end
+  alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
@@ -149,6 +150,16 @@ local function applyLayoutDefaults()
   db.layout = LAYOUT_VERSION
 end
 
+-- The warning sound came with every screen alert until 0.15.1: switched off
+-- once for every install (user decision 2026-11-28), then the setting rules.
+local function applySoundOff()
+  if db.alertSoundOff then
+    return
+  end
+  db.alertSound = false
+  db.alertSoundOff = true
+end
+
 -- Everything the window needs to lay out the sections.
 local function layoutOptions()
   local opts = { headers = db.showHeaders }
@@ -258,6 +269,14 @@ end
 
 function ns.SetFlightBarUnknown(value)
   ns.Flights.SetBarUnknown(value)
+end
+
+function ns.GetAlertSound()
+  return db and db.alertSound and true or false
+end
+
+function ns.SetAlertSound(value)
+  db.alertSound = value and true or false
 end
 
 function ns.GetCombatBanner()
@@ -645,6 +664,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       end
     end
     applyLayoutDefaults()
+    applySoundOff()
     ns.ErrorLog.Install(db)
     ns.Flights.Init(db)
     ns.ItemLevel.Init(db)
@@ -883,6 +903,7 @@ SlashCmdList.ISISTATS = function(msg)
     db.chatHistory = chatHistory
     db.flights, db.flightNames, db.lastFlightMaster, db.flightStats = flights, flightNames, master, stats
     applyLayoutDefaults()
+    applySoundOff()
     ns.ErrorLog.Install(db)
     ns.Flights.Init(db)
     ns.ChatHistory.Setup(db)

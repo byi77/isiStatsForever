@@ -12,8 +12,8 @@
 **isiStatsForever** shows the numbers the character sheet hides, in one compact window, free or docked to your character frame.
 
 - **Buff reminder**: Well-Rested (sleeping bag, with stacks, below level 60) and Might of Stormwind with time left at the top of the window, red when missing. A screen warning before they run out (15 / 5 minutes), and a brief reminder while Well-Rested is missing.
-- **Fishing pole warning**: red row while a fishing pole is equipped; when combat starts with it, a screen warning with one sound, once per fight.
-- **Warnings that don't nag**: every screen warning shows for 5 seconds with a sound, then goes away, and comes back briefly every 3 minutes while the cause lasts.
+- **Fishing pole warning**: red row while a fishing pole is equipped; when combat starts with it, a screen warning, once per fight.
+- **Warnings that don't nag**: every screen warning shows for 5 seconds, then goes away, and comes back briefly every 3 minutes while the cause lasts. Silent by default, a warning sound can be switched on in the settings.
 - **Gathering tracking warning**: a screen reminder while you have herbalism or mining and Find Herbs / Find Minerals is off.
 - **Class and gear warnings**: screen reminders for low soul shards, low ammo, Cheetah / Pack aspect in combat, an unhappy or missing pet, missing Battle Shout, Defensive Stance without a shield, missing poisons, imbues and self buffs, low reagents and broken gear.
 - **Flight times**: every whole flight you take is measured and saved on your own install; measured times of many routes ship with the addon, and your own measurement always wins. The flight map tooltip shows the time of each flight point (or a ~ estimate from saved stretches), and during the flight a bar shows start -> destination with the time left (counting up when the time is not known yet).

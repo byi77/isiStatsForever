@@ -123,6 +123,17 @@ PlaySound = function(id)
   played = id
   soundCount = soundCount + 1
 end
+-- The warning sound is off by default (user decision 2026-11-28) and was
+-- switched off once for installs from before: no sound until it is switched on.
+check(IsiStatsDB.alertSound == false and IsiStatsDB.alertSoundOff == true, "fresh install: warning sound off")
+check(not ns.GetAlertSound(), "warning sound off by default")
+-- (the alert frame itself is made by the first alert below, where it is recorded)
+ns.UI.PlayAlertSound()
+check(soundCount == 0, "sound off: an alert plays nothing")
+ns.SetAlertSound(true)
+ns.UI.PlayAlertSound()
+check(soundCount == 1, "sound on: an alert plays it")
+soundCount, played = 0, nil
 -- The first alert creates the frame: record what it draws and where it sits.
 local alertLines, alertAnchor, alertVisible = {}, nil, false
 local createFrame = CreateFrame
@@ -1123,6 +1134,8 @@ check(#IsiStatsDB.errors == 1 and IsiStatsDB.errors[1].count == 2, "own error lo
 SlashCmdList.ISISTATS("errors")
 SlashCmdList.ISISTATS("reset")
 check(#IsiStatsDB.errors == 1, "error log survives reset")
+check(not ns.GetAlertSound(), "reset: warning sound off again")
+ns.SetAlertSound(true) -- the sound tests below count it
 SlashCmdList.ISISTATS("errors clear")
 check(#IsiStatsDB.errors == 0, "error log cleared")
 
@@ -1362,6 +1375,14 @@ do
   IsiStatsCharDB.swings = { version = 3, trace = { "x" } }
   handler.scripts.OnEvent(handler, "ADDON_LOADED", "isiStatsForever")
   check(IsiStatsCharDB.swings == nil, "saved swings of the test builds removed")
+  check(ns.GetAlertSound(), "switched on after the forced switch-off: stays on across a reload")
+  IsiStatsDB.alertSound, IsiStatsDB.alertSoundOff = true, nil -- an install from before 0.15.2
+  handler.scripts.OnEvent(handler, "ADDON_LOADED", "isiStatsForever")
+  check(
+    IsiStatsDB.alertSound == false and IsiStatsDB.alertSoundOff,
+    "older install with the sound on: switched off once"
+  )
+  ns.SetAlertSound(true)
 
   ns.ResetRows()
   for _, name in ipairs(names) do

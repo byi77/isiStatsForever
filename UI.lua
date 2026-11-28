@@ -1154,7 +1154,11 @@ local function alertBefore(a, b)
   return a < b
 end
 
+-- Only with the sound switched on in the settings (off by default).
 function UI.PlayAlertSound()
+  if not ns.GetAlertSound() then
+    return
+  end
   if type(PlaySound) == "function" and type(SOUNDKIT) == "table" and SOUNDKIT.RAID_WARNING then
     pcall(PlaySound, SOUNDKIT.RAID_WARNING, "Master")
   end
