@@ -2767,6 +2767,76 @@ check(IsiStatsDB.locked == true and ns.IsLocked(), "lock")
 SlashCmdList.ISISTATS("unlock")
 check(IsiStatsDB.locked == false, "unlock")
 
+-- Window height at the grip (user request 2026-11-28): drag = height, Shift + drag = scale.
+do
+  local win = ns.UI.GetFrame()
+  local grip = win.grip
+  local savedCursor, savedShift = GetCursorPosition, IsShiftKeyDown
+  local cx, cy = 400, 500
+  GetCursorPosition = function()
+    return cx, cy
+  end
+  IsShiftKeyDown = function()
+    return false
+  end
+  local function drag(toY)
+    cy = 500
+    grip.scripts.OnMouseDown(grip, "LeftButton")
+    cy = toY
+    if grip.scripts.OnUpdate then
+      grip.scripts.OnUpdate(grip)
+    end
+    grip.scripts.OnMouseUp(grip)
+  end
+  ns.ApplyPosition()
+  ns.Refresh()
+  local shown, full, maxScroll = ns.UI.GetHeightState()
+  check(full > 200 and shown == full and maxScroll == 0, "height: fits the content by default")
+  local eff = win:GetEffectiveScale()
+  -- Up by (full - 150) on screen: 150 high, the rest scrolls.
+  drag(500 + (full - 150) * eff)
+  shown, full, maxScroll = ns.UI.GetHeightState()
+  check(shown == 150 and maxScroll == full - 150 and IsiStatsDB.height == 150, "height: dragged to 150, saved")
+  ns.UI.ScrollBy(30)
+  check(select(4, ns.UI.GetHeightState()) == 30, "height: scrolls")
+  win.scripts.OnMouseWheel(win, -1)
+  check(select(4, ns.UI.GetHeightState()) == 30 + 3 * 15, "height: mouse wheel down scrolls one step")
+  ns.UI.ScrollBy(100000)
+  check(select(4, ns.UI.GetHeightState()) == maxScroll, "height: no scrolling past the end")
+  ns.UI.ScrollBy(-100000)
+  check(select(4, ns.UI.GetHeightState()) == 0, "height: no scrolling past the top")
+  ns.Refresh()
+  check(ns.UI.GetHeightState() == 150, "height: kept on refresh")
+  ns.UI.SetUserHeight(nil)
+  ns.ApplyPosition()
+  check(ns.UI.GetHeightState() == 150, "height: back from the saved variables")
+  drag(500 + 5000)
+  check(ns.UI.GetHeightState() == math.min(full, 22 + 60 + 16), "height: never below the minimum")
+  drag(500 - 5000)
+  shown, full, maxScroll = ns.UI.GetHeightState()
+  check(
+    shown == full and maxScroll == 0 and IsiStatsDB.height == 0,
+    "height: dragged to the end fits the content again"
+  )
+  IsiStatsDB.locked = true
+  drag(500 + 100)
+  check(IsiStatsDB.height == 0 and ns.UI.GetHeightState() == full, "height: locked window keeps its height")
+  IsiStatsDB.locked = false
+  IsShiftKeyDown = function()
+    return true
+  end
+  local scale = IsiStatsDB.scale
+  cx = 400
+  grip.scripts.OnMouseDown(grip, "LeftButton")
+  cx = 400 + 270 * 1.5 -- left edge at 100 in the stub: 1.5 * 270 + 300 wide
+  grip.scripts.OnUpdate(grip)
+  grip.scripts.OnMouseUp(grip)
+  check(IsiStatsDB.scale ~= scale and IsiStatsDB.height == 0, "Shift + drag scales, height untouched")
+  IsiStatsDB.scale = scale
+  ns.ApplyPosition()
+  GetCursorPosition, IsShiftKeyDown = savedCursor, savedShift
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

@@ -63,6 +63,8 @@ local COL_GAP = 4
 local BAR_HEIGHT = 3
 local BAR_ROOM = 3 -- extra row height for a row with a bar
 local MIN_SCALE, MAX_SCALE = 0.5, 2
+local MIN_VIEW_H = 60 -- smallest visible list height when the height is dragged
+local WHEEL_STEP = 3 * ROW_H -- pixels per mouse wheel notch
 
 -- Rounded window (from isiLive's modern design): quarter-circle corner
 -- textures mirrored with SetTexCoord, plain rectangles in between, a hairline
@@ -93,6 +95,12 @@ local UI = {}
 ns.UI = UI
 
 local frame, rows, rowCount = nil, {}, 0
+-- The list (rows, pills, tiles) sits in `content`, clipped between
+-- the title bar and the bottom margin (listClip); a dragged height shorter than the list
+-- scrolls it with the mouse wheel.
+local listClip, content, scrollThumb
+local userHeight -- dragged window height, nil: fit the content
+local fullHeight, shownHeight, scrollY, maxScroll = 120, 120, 0, 0
 local titleLine -- surface under the title band (class color)
 local bgAlpha = 1 -- background opacity factor (0..1); text is never faded
 local surfaces = {} -- painted background pieces, repainted on opacity changes
@@ -416,7 +424,7 @@ local function acquireRow(index)
   if row then
     return row
   end
-  row = CreateFrame("Button", nil, frame)
+  row = CreateFrame("Button", nil, content)
   row:SetHeight(ROW_H)
   row.bg = row:CreateTexture(nil, "BACKGROUND")
   row.bg:SetAllPoints()
@@ -527,8 +535,8 @@ local function placeRow(row, height, y, font)
   if row.placedY ~= y or row.placedH ~= height then
     row:SetHeight(height)
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
-    row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, y)
+    row:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, y)
+    row:SetPoint("TOPRIGHT", content, "TOPRIGHT", -PAD, y)
     row.placedY, row.placedH = y, height
   end
   if row.font ~= font then
@@ -651,7 +659,7 @@ local function acquirePill(index)
   if pill then
     return pill
   end
-  pill = CreateFrame("Button", nil, frame)
+  pill = CreateFrame("Button", nil, content)
   pill:SetHeight(PILL_H)
   pill.box = newBox(pill, "BACKGROUND", 0, 6)
   pill.value = pill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -693,7 +701,7 @@ local function layoutPills(pillRows, y)
     end
     pill:SetWidth(width)
     pill:ClearAllPoints()
-    pill:SetPoint("TOPLEFT", frame, "TOPLEFT", x, y)
+    pill:SetPoint("TOPLEFT", content, "TOPLEFT", x, y)
     pill.data = data
     pill:Show()
     x = x + width + PILL_GAP
@@ -713,7 +721,7 @@ local function acquireTile(index)
   if tile then
     return tile
   end
-  tile = CreateFrame("Button", nil, frame)
+  tile = CreateFrame("Button", nil, content)
   tile:SetHeight(TILE_H)
   tile.box = newBox(tile, "BACKGROUND", 0, 5)
   tile.label = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -769,7 +777,7 @@ local function layoutTiles(tileRows, y)
     setColor(tile.value, data.color, "value")
     tile:SetWidth(width)
     tile:ClearAllPoints()
-    tile:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + (i - 1) * (width + TILE_GAP), y)
+    tile:SetPoint("TOPLEFT", content, "TOPLEFT", PAD + (i - 1) * (width + TILE_GAP), y)
     tile.data = data
     tile:Show()
     maybeFlash(tile, data)
@@ -877,6 +885,73 @@ local function combineRows(sectionRows)
     end
   end
   return out
+end
+
+-- ---------------------------------------------------------------- height and scrolling
+
+local function minHeight()
+  return math.min(fullHeight, TITLE_H + MIN_VIEW_H + GRIP_SIZE + 2)
+end
+
+-- Scroll offset in pixels (0 = top), kept within the list; places the list
+-- and the thin scroll thumb on the right.
+local function setScroll(v)
+  v = math.max(0, math.min(maxScroll, math.floor(v + 0.5)))
+  if v ~= scrollY or not content.placed then
+    scrollY = v
+    content:ClearAllPoints()
+    content:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, v)
+    content:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, v)
+    content.placed = true
+  end
+  if maxScroll > 0 then
+    local track = shownHeight - TITLE_H - GRIP_SIZE - 2 - 4
+    local thumbH = math.max(12, track * track / (track + maxScroll))
+    local offset = (track - thumbH) * scrollY / maxScroll
+    scrollThumb:SetHeight(thumbH)
+    scrollThumb:ClearAllPoints()
+    scrollThumb:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -TITLE_H - 2 - offset)
+    scrollThumb:Show()
+  else
+    scrollThumb:Hide()
+  end
+end
+
+-- Window height: the content's, or the dragged one (never taller than the
+-- content, never shorter than minHeight). The mouse wheel only scrolls (and
+-- only takes the wheel from the camera) while part of the list is hidden.
+local function applyHeight()
+  local h = fullHeight
+  if userHeight then
+    h = math.max(minHeight(), math.min(fullHeight, userHeight))
+  end
+  if h ~= shownHeight then
+    frame:SetHeight(h)
+    shownHeight = h
+  end
+  content:SetHeight(fullHeight)
+  maxScroll = math.max(0, fullHeight - h)
+  frame:EnableMouseWheel(maxScroll > 0)
+  setScroll(scrollY)
+end
+
+-- h in pixels (frame units) or nil / 0: fit the content.
+function UI.SetUserHeight(h)
+  userHeight = (type(h) == "number" and h > 0) and h or nil
+  if frame then
+    applyHeight()
+  end
+end
+
+function UI.ScrollBy(pixels)
+  if frame then
+    setScroll(scrollY + pixels)
+  end
+end
+
+-- Shown height, content height, largest and current scroll offset (load test).
+function UI.GetHeightState()
+  return shownHeight, fullHeight, maxScroll, scrollY
 end
 
 -- ---------------------------------------------------------------- render
@@ -996,7 +1071,8 @@ function UI.Render(sections, collapsedMap, opts)
     pills[i]:Hide()
   end
   -- Bottom margin leaves room for the version text and the resize grip.
-  frame:SetHeight(-y + GRIP_SIZE + 2)
+  fullHeight = -y + GRIP_SIZE + 2
+  applyHeight()
 end
 
 -- ---------------------------------------------------------------- screen alerts
@@ -1339,8 +1415,10 @@ end
 
 -- ---------------------------------------------------------------- frame
 
--- Bottom-right grip: dragging it scales the whole window (its height
--- follows the content, so size means scale). The top-left corner stays put.
+-- Bottom-right grip (user request 2026-11-28): dragging it sets the window's
+-- height (the width stays; a list taller than the window scrolls with the
+-- mouse wheel), down to the end of the list = fit the content again.
+-- Shift + drag scales the whole window as before. The top-left corner stays put.
 local function createResizeGrip()
   local grip = CreateFrame("Button", nil, frame)
   grip:SetSize(GRIP_SIZE, GRIP_SIZE)
@@ -1349,19 +1427,29 @@ local function createResizeGrip()
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  frame.grip = grip
 
-  local leftPx, topPx, keepCorner
-  local function update()
-    local cursorX = GetCursorPosition()
-    local parentScale = UIParent:GetEffectiveScale()
-    local scale = (cursorX - leftPx) / (WIDTH * parentScale)
-    scale = math.max(MIN_SCALE, math.min(MAX_SCALE, scale))
-    frame:SetScale(scale)
+  local leftPx, topPx, keepCorner, mode, startY, startH
+  local function keepTopLeft()
     if keepCorner then
       local eff = frame:GetEffectiveScale()
       frame:ClearAllPoints()
       frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", leftPx / eff, topPx / eff)
     end
+  end
+  local function update()
+    local cursorX, cursorY = GetCursorPosition()
+    if mode == "height" then
+      local h = startH + (startY - cursorY) / frame:GetEffectiveScale()
+      userHeight = math.max(minHeight(), math.min(fullHeight, h))
+      applyHeight()
+      return
+    end
+    local parentScale = UIParent:GetEffectiveScale()
+    local scale = (cursorX - leftPx) / (WIDTH * parentScale)
+    scale = math.max(MIN_SCALE, math.min(MAX_SCALE, scale))
+    frame:SetScale(scale)
+    keepTopLeft()
   end
 
   grip:SetScript("OnMouseDown", function(self, mouseButton)
@@ -1371,6 +1459,12 @@ local function createResizeGrip()
     local eff = frame:GetEffectiveScale()
     leftPx, topPx = frame:GetLeft() * eff, frame:GetTop() * eff
     keepCorner = not ns.IsAnchoredToCharacter()
+    mode = (type(IsShiftKeyDown) == "function" and IsShiftKeyDown()) and "scale" or "height"
+    if mode == "height" then
+      local _, cursorY = GetCursorPosition()
+      startY, startH = cursorY, shownHeight
+      keepTopLeft() -- the window grows and shrinks downwards
+    end
     self:SetScript("OnUpdate", update)
   end)
   grip:SetScript("OnMouseUp", function(self)
@@ -1378,7 +1472,14 @@ local function createResizeGrip()
       return
     end
     self:SetScript("OnUpdate", nil)
-    ns.OnScaleChanged(frame:GetScale(), keepCorner)
+    if mode == "height" then
+      -- Dragged down to the list's end: fit the content again.
+      local h = userHeight and userHeight < fullHeight - 0.5 and math.floor(userHeight + 0.5) or nil
+      UI.SetUserHeight(h)
+      ns.OnHeightChanged(h, keepCorner)
+    else
+      ns.OnScaleChanged(frame:GetScale(), keepCorner)
+    end
   end)
   grip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1401,6 +1502,31 @@ function UI.Create()
   frame:SetMovable(true)
   frame:EnableMouse(true)
   frame:Hide()
+
+  -- The list's clip area: from under the title bar to the bottom margin
+  -- (version text, grip). Rows, pills and tiles live in `content`, which
+  -- setScroll moves up by the scroll offset.
+  listClip = CreateFrame("Frame", nil, frame)
+  listClip:SetPoint("TOPLEFT", 0, -TITLE_H)
+  listClip:SetPoint("BOTTOMRIGHT", 0, GRIP_SIZE + 2)
+  if listClip.SetClipsChildren then
+    listClip:SetClipsChildren(true)
+  end
+  content = CreateFrame("Frame", nil, listClip)
+  content:SetHeight(fullHeight)
+  -- Thin scroll thumb on the right edge, only while part of the list is hidden.
+  local thumbHolder = CreateFrame("Frame", nil, frame)
+  thumbHolder:SetAllPoints()
+  thumbHolder:SetFrameLevel(frame:GetFrameLevel() + 20)
+  scrollThumb = thumbHolder:CreateTexture(nil, "OVERLAY")
+  scrollThumb:SetWidth(2)
+  scrollThumb:SetColorTexture(C.dim[1], C.dim[2], C.dim[3], 0.7)
+  scrollThumb:Hide()
+  frame:EnableMouseWheel(false)
+  frame:SetScript("OnMouseWheel", function(_, delta)
+    UI.ScrollBy(-delta * WHEEL_STEP)
+  end)
+  setScroll(0)
 
   -- Background: shadow, rounded fill, rounded title band, hairline ring.
   dropShadow()

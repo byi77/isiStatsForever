@@ -38,7 +38,7 @@ Options → AddOns → isiStatsForever: switch every single value on or off, sav
 
 ### Window
 
-Modern, compact window that floats freely (open from the start) or docks to the character frame - your choice in the settings. Buffs and warnings as colored pills at the top, the level bar, your key values as tiles (main stat, power, DPS or spell crit), then everything that belongs together in one section: attributes, offense, weapon skills, defense, gear and session. Collapsible headers keep a short summary while collapsed, related values share a row (Crit · Hit, Dodge · Parry), and a font with even digits keeps the numbers lined up. Class color in the title bar, resize grip, adjustable background opacity, taller rows on request; values fade in when they change. Every part is switchable. English and German.
+Modern, compact window that floats freely (open from the start) or docks to the character frame - your choice in the settings. Buffs and warnings as colored pills at the top, the level bar, your key values as tiles (main stat, power, DPS or spell crit), then everything that belongs together in one section: attributes, offense, weapon skills, defense, gear and session. Collapsible headers keep a short summary while collapsed, related values share a row (Crit · Hit, Dodge · Parry), and a font with even digits keeps the numbers lined up. Class color in the title bar, window height to drag (longer lists scroll), Shift + drag to scale, adjustable background opacity, taller rows on request; values fade in when they change. Every part is switchable. English and German.
 
 ### Commands
 

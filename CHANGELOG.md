@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: the grip in the bottom-right corner now sets the window's height; a list longer than the window scrolls with the mouse wheel (thin bar on the right), and dragging down to the end of the list fits the window to its content again. Shift + drag scales the whole window as before.
 - Fixed: texts that were cut off with "..." fit their row again: two-handed weapon skills show as "2H Swords / 2H Maces / 2H Axes" (German "2H-Schwerter / 2H-Streitkolben / 2H-Äxte"; the full name stays in the tooltip), the combined armor row reads "Armor · Reduction", the German target row without a target reads "Gegner gleicher Stufe", and a tile label too wide for its tile (German "Zauberschaden") uses a slightly smaller font.
 
 ## 0.15.0 - 2026-11-28

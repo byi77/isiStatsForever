@@ -230,7 +230,7 @@ local L = {
   OPT_ALL_ON = "All on",
   OPT_ALL_OFF = "All off",
   OPT_OPEN = "Show window",
-  RESIZE_HINT = "Drag to resize",
+  RESIZE_HINT = "Drag: window height (longer lists scroll with the mouse wheel)\nShift + drag: window size",
   TARGET = "Target",
   SAME_LEVEL = "Enemy of same level",
   -- Weapon rows: short names by skill line ID where the game's name does not fit
@@ -494,7 +494,7 @@ if GetLocale() == "deDE" then
     OPT_ALL_ON = "Alle an",
     OPT_ALL_OFF = "Alle aus",
     OPT_OPEN = "Fenster zeigen",
-    RESIZE_HINT = "Ziehen zum Vergrößern/Verkleinern",
+    RESIZE_HINT = "Ziehen: Fensterhöhe (längere Listen scrollen mit dem Mausrad)\nShift + Ziehen: Fenstergröße",
     TARGET = "Ziel",
     SAME_LEVEL = "Gegner gleicher Stufe",
     SKILL_SHORT_55 = "2H-Schwerter",

@@ -215,6 +215,10 @@ Layout 1 (user decision 2026-11-28, mockup in the chat):
 - Font: Roboto (SIL OFL 1.1, `media/fonts/OFL.txt`), digits all the same width; `CreateFont`
   objects per role with the game fonts as fallback (`modernFont` off or file not loadable).
 - Rounded pieces (pills, tiles, badge, alert cards) via `newBox` from the corner textures.
+- Window height (user request 2026-11-28): the grip drags the height (`db.height`, 0 = fit the
+  content), Shift + drag scales. Rows, pills and tiles live in `content` inside the clip frame
+  `listClip` (under the title bar to the bottom margin); `setScroll` moves `content`, the mouse
+  wheel is only taken while part of the list is hidden (`maxScroll > 0`).
 - No text cut off with "..." (user request 2026-11-28). Room per row: width 254, label in a
   column row 106 px (96 behind the equipped dot), else 242 - value - label inset. In game Roboto
   is up to 8% wider than its metrics (calibrated on "Gegner auf gleicher St..."). Fixes: short

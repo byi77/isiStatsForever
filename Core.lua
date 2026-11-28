@@ -5,6 +5,7 @@ local DEFAULTS = {
   dock = false, -- follow the character frame (off: own window, the player docks it in the settings)
   shown = true, -- free window open (only when not docked)
   scale = 1,
+  height = 0, -- window height dragged at the grip, 0 = fit the content (longer lists scroll)
   alpha = 100, -- background opacity in percent
   showHeaders = true, -- section headers (collapsible, with a summary when collapsed)
   tiles = true, -- key values as tiles under the level bar (Data.GetTileIds)
@@ -441,6 +442,7 @@ function ns.ApplyPosition()
     return
   end
   frame:SetScale(db.scale or 1)
+  ns.UI.SetUserHeight(db.height)
   ns.UI.SetBackgroundAlpha((db.alpha or 100) / 100)
   frame:ClearAllPoints()
   if isDockedNow() then
@@ -459,6 +461,14 @@ end
 
 function ns.OnScaleChanged(scale, savePosition)
   db.scale = math.floor(scale * 100 + 0.5) / 100
+  if savePosition then
+    ns.SavePosition()
+  end
+end
+
+-- h: dragged height in pixels, nil = fit the content again.
+function ns.OnHeightChanged(h, savePosition)
+  db.height = h or 0
   if savePosition then
     ns.SavePosition()
   end
