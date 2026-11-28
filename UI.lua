@@ -249,6 +249,7 @@ local GAME_FONTS = {
   header = "GameFontNormalSmall",
   pill = "GameFontHighlightSmall",
   tileLabel = "GameFontHighlightSmall",
+  tileLabelSmall = "GameFontHighlightSmall",
   tileValue = "GameFontHighlightLarge",
 }
 local MODERN_SPECS = {
@@ -256,6 +257,7 @@ local MODERN_SPECS = {
   header = { FONT_MEDIUM, 10 },
   pill = { FONT_MEDIUM, 10.5 },
   tileLabel = { FONT_REGULAR, 10 },
+  tileLabelSmall = { FONT_REGULAR, 9 }, -- a label that does not fit its tile
   tileValue = { FONT_MEDIUM, 16 },
 }
 local modernFonts -- role -> font object, false when the font did not load
@@ -331,7 +333,10 @@ local function newBox(owner, layer, sublevel, r)
 end
 
 local function hex(c)
-  return string.format("%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255)
+  local function byte(v)
+    return math.floor(v * 255 + 0.5)
+  end
+  return string.format("%02x%02x%02x", byte(c[1]), byte(c[2]), byte(c[3]))
 end
 
 -- ---------------------------------------------------------------- rows
@@ -342,7 +347,7 @@ local function showTip(owner)
     return
   end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  GameTooltip:AddLine(data.label or "", 1, 1, 1)
+  GameTooltip:AddLine(data.tipTitle or data.label or "", 1, 1, 1)
   GameTooltip:AddLine(data.tip, C.label[1], C.label[2], C.label[3], true)
   GameTooltip:Show()
 end
@@ -739,12 +744,26 @@ local function layoutTiles(tileRows, y)
   for i, data in ipairs(tileRows) do
     local tile = acquireTile(i)
     if tile.font ~= fonts.tileValue then
-      tile.label:SetFontObject(fonts.tileLabel)
       tile.value:SetFontObject(fonts.tileValue)
       tile.font = fonts.tileValue
     end
     tile.box:SetColor(C.tile, C.tile[4] * bgAlpha)
-    tile.label:SetText(data.label or "")
+    -- A label wider than its tile (label inset 7 left, 5 right) gets the
+    -- smaller font instead of being cut off with "...". Labels are locale
+    -- texts; only re-measured when text, width or font set change.
+    local label = data.label or ""
+    if isSecret(label) then
+      tile.label:SetFontObject(fonts.tileLabel)
+      tile.label:SetText(label)
+      tile.labelText = nil
+    elseif tile.labelText ~= label or tile.labelWidth ~= width or tile.labelFonts ~= fonts then
+      tile.label:SetFontObject(fonts.tileLabel)
+      tile.label:SetText(label)
+      if (tile.label:GetStringWidth() or 0) > width - 12 then
+        tile.label:SetFontObject(fonts.tileLabelSmall)
+      end
+      tile.labelText, tile.labelWidth, tile.labelFonts = label, width, fonts
+    end
     setColor(tile.label, "dim")
     tile.value:SetText(data.value or "")
     setColor(tile.value, data.color, "value")
@@ -812,7 +831,7 @@ end
 
 local function mergePair(a, b)
   local value = string.format("%s  |cff%s·|r  %s", colored(a.value, a.color), hex(C.dim), colored(b.value, b.color))
-  return merged(a.key .. "+" .. b.key, a.label .. " · " .. b.label, value, { a, b })
+  return merged(a.key .. "+" .. b.key, a.label .. " · " .. (b.pairLabel or b.label), value, { a, b })
 end
 
 local function mergeResist(parts)

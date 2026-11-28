@@ -215,6 +215,12 @@ Layout 1 (user decision 2026-11-28, mockup in the chat):
 - Font: Roboto (SIL OFL 1.1, `media/fonts/OFL.txt`), digits all the same width; `CreateFont`
   objects per role with the game fonts as fallback (`modernFont` off or file not loadable).
 - Rounded pieces (pills, tiles, badge, alert cards) via `newBox` from the corner textures.
+- No text cut off with "..." (user request 2026-11-28). Room per row: width 254, label in a
+  column row 106 px (96 behind the equipped dot), else 242 - value - label inset. In game Roboto
+  is up to 8% wider than its metrics (calibrated on "Gegner auf gleicher St..."). Fixes: short
+  labels (`SKILL_SHORT_<skill line ID>` for weapon names when the client language is enUS/enGB/deDE,
+  full name as `tipTitle` in the tooltip; `pairLabel` for the second half of a combined row), tile
+  labels fall back to the 9 px font (`tileLabelSmall`). Check new texts against these widths.
 - Level 60 (user request 2026-11-28, `Data.AtMaxLevel`): no XP rows, no session XP / XP kills;
   defaults add `MAX_LEVEL_DEFAULTS` (durability, item level, resistances) and `m_miss` for classes
   with melee AP; the defense tooltip adds the raid boss (attack skill 315). `rowDefaults` is built

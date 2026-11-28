@@ -240,7 +240,8 @@ local function index(sections)
   for _, s in ipairs(sections) do
     bySection[s.key] = {}
     for _, r in ipairs(s.rows) do
-      bySection[s.key][r.label] = r
+      -- by the game's name: a weapon row may show a short label (tipTitle = full name)
+      bySection[s.key][r.tipTitle or r.label] = r
       labels[#labels + 1] = r.label
     end
   end
@@ -348,6 +349,11 @@ for _, token in ipairs(ORDER) do
     local row = by.skills and by.skills[name]
     check(row ~= nil, ("%s with %s: skill row shown"):format(token, name))
     if row then
+      local short = L["SKILL_SHORT_" .. skillID]
+      check(
+        row.label == (short or name) and row.tipTitle == (short and name or nil),
+        ("%s with %s: label %s, full name in the tooltip"):format(token, name, tostring(row.label))
+      )
       check(row.tip and row.tip:find(L.EQUIPPED, 1, true), ("%s with %s: marked equipped"):format(token, name))
       check(row.pct and row.pct:find("^%d+%%$"), ("%s with %s: percentage in its column"):format(token, name))
       check(row.value:match("^%d+ / %d+$"), ("%s with %s: current / max alone in the right column"):format(token, name))

@@ -21,6 +21,8 @@ local function staleCopy(row)
   return {
     key = row.key,
     label = row.label,
+    pairLabel = row.pairLabel,
+    tipTitle = row.tipTitle,
     value = stripColors(row.value),
     pct = row.pct and stripColors(row.pct) or nil,
     bonus = row.bonus and stripColors(row.bonus) or nil,

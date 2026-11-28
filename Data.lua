@@ -581,6 +581,18 @@ local function currentTarget(playerLevel)
   }
 end
 
+-- Short names for the weapon skills whose game name does not fit the row
+-- (Locale.lua SKILL_SHORT_<skill line ID>). Only when the addon's texts are in
+-- the client's language: the game's skill names come in the client language.
+local SHORT_NAME_LOCALES = { enUS = true, enGB = true, deDE = true }
+local function shortSkillName(id)
+  local locale = str(call(GetLocale))
+  if not (locale and SHORT_NAME_LOCALES[locale]) then
+    return nil
+  end
+  return L["SKILL_SHORT_" .. tostring(id)]
+end
+
 -- A skill row in columns: +/- vs. target, bonus, current / max (right edge),
 -- with a progress bar and the distance to the cap in the tooltip.
 local function skillRow(key, label, s, opts)
@@ -609,6 +621,7 @@ local function skillRow(key, label, s, opts)
     key = key,
     partial = opts.partial,
     label = label,
+    tipTitle = opts.fullName ~= label and opts.fullName or nil, -- full name over a shortened label
     labelColor = opts.equipped and "heading" or nil,
     marker = opts.equipped or nil, -- dot before the name: weapon in hand
     indent = opts.weapon or nil, -- names line up behind the dots
@@ -748,7 +761,8 @@ local function weaponSkillSection(skills, classicList, level, hit, expertise)
       })
       vs = "\n" .. resultTip .. "\n\n" .. versusTip(foe, total, melee)
     end
-    rows[#rows + 1] = skillRow("w:" .. s.name, s.name, s, {
+    rows[#rows + 1] = skillRow("w:" .. s.name, shortSkillName(id) or s.name, s, {
+      fullName = s.name,
       equipped = isEquipped,
       weapon = true,
       eta = ns.Session.SkillEta(id, s.rank, s.max),
@@ -827,6 +841,10 @@ local function defenseSection(level, skills)
       local drBoss = armorReduction(armor, level + 3)
       local tip = string.format(L.ARMOR_DR_TIP, level, dr, level + 3, drBoss)
       addRow(rows, "d_armordr", L.ARMOR_DR, string.format("%.1f%%", dr), nil, tip)
+      local last = rows[#rows]
+      if last and last.key == "d_armordr" then
+        last.pairLabel = L.ARMOR_DR_SHORT -- "Armor · Reduction" in the combined row (UI.lua)
+      end
     end
   end
 

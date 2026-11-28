@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: texts that were cut off with "..." fit their row again: two-handed weapon skills show as "2H Swords / 2H Maces / 2H Axes" (German "2H-Schwerter / 2H-Streitkolben / 2H-Äxte"; the full name stays in the tooltip), the combined armor row reads "Armor · Reduction", the German target row without a target reads "Gegner gleicher Stufe", and a tile label too wide for its tile (German "Zauberschaden") uses a slightly smaller font.
+
 ## 0.15.0 - 2026-11-28
 
 - Changed: at level 60 durability, item level and resistances are on by default, and melee classes see the miss chance vs. a raid boss (rows you never touched follow the level). The session drops XP and "kills with XP", which stay at 0 there; the defense tooltip adds the values vs. a raid boss (attack skill 315).

@@ -1271,6 +1271,10 @@ do
 
   -- The five fixes.
   ns.SetAllRows(true)
+  check(
+    byKey("d_armordr") and byKey("d_armordr").pairLabel == ns.L.ARMOR_DR_SHORT,
+    "armor reduction: short label for the combined row (fits the window)"
+  )
   gear = { [16] = 7, [17] = 15, [18] = 2 }
   UnitAttackSpeed = function()
     return 2.6, 1.8
