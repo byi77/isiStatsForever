@@ -2912,6 +2912,79 @@ do
   GetCursorPosition, IsShiftKeyDown = savedCursor, savedShift
 end
 
+-- Battle Shout at the pull: the hidden attack power from before the fight gets the shout added.
+do
+  local saved = { InCombatLockdown, C_UnitAuras, C_Secrets, UnitLevel, issecretvalue }
+  local combat, aura, auraSecret = false, nil, false
+  local hiddenValue = {}
+  InCombatLockdown = function()
+    return combat
+  end
+  issecretvalue = function(v)
+    return v == hiddenValue
+  end
+  UnitLevel = function()
+    return 40
+  end
+  C_UnitAuras = {
+    GetPlayerAuraBySpellID = function(id)
+      return id == 11550 and aura or nil
+    end,
+  }
+  C_Secrets = {
+    ShouldSpellAuraBeSecret = function()
+      return auraSecret
+    end,
+  }
+  IsiStatsCharDB.shoutAP = nil
+  local function sections(ap)
+    return { { key = "melee", rows = { { key = "m_ap", label = "AP", value = ap } } } }
+  end
+  local function apRow(out)
+    for _, s in ipairs(out) do
+      for _, r in ipairs(s.rows) do
+        if r.key == "m_ap" then
+          return r
+        end
+      end
+    end
+  end
+  local apply = ns.Data.ApplyCombatCache
+  apply(sections("800")) -- out of combat, no shout
+  combat = true
+  aura = { points = { 104 } }
+  local row = apRow(apply({ { key = "melee", rows = {} } }))
+  check(
+    row.stale and row.value == "904",
+    "shout at the pull: added to the hidden attack power (" .. tostring(row.value) .. ")"
+  )
+  check(row.tip:find("+104", 1, true), "shout: tooltip says what was added")
+  check(IsiStatsCharDB.shoutAP[11550].ap == 104, "shout value remembered per rank")
+  aura = { points = { hiddenValue } }
+  row = apRow(apply({ { key = "melee", rows = {} } }))
+  check(row.value == "904", "hidden points: remembered value of the rank")
+  aura = nil
+  row = apRow(apply({ { key = "melee", rows = {} } }))
+  check(row.value == "800", "no shout: plain value from before the fight")
+  auraSecret = true
+  row = apRow(apply({ { key = "melee", rows = {} } }))
+  check(row.value == "800", "hidden aura: no guessing")
+  auraSecret = false
+  combat = false
+  aura = { points = { 104 } }
+  apply(sections("904")) -- shout already on before the fight
+  combat = true
+  row = apRow(apply({ { key = "melee", rows = {} } }))
+  check(row.value == "904", "shout from before the fight: not added twice")
+  aura = nil
+  row = apRow(apply({ { key = "melee", rows = {} } }))
+  check(row.value == "800", "shout runs out in the fight: taken off")
+  combat = false
+  apply(sections("800"))
+  InCombatLockdown, C_UnitAuras, C_Secrets, UnitLevel, issecretvalue = (table.unpack or unpack)(saved, 1, 5)
+  IsiStatsCharDB.shoutAP = nil
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

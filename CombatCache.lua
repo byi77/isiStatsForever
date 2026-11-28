@@ -3,6 +3,7 @@ local L = ns.L
 local Data = ns.Data
 local U = ns.Util
 local secretFns = U.secretFns
+local call, isSecret, num = U.call, U.isSecret, U.num
 
 -- Combat cache and the list of APIs that returned secret values.
 -- ---------------------------------------------------------------- combat cache
@@ -65,10 +66,78 @@ local function mergeRows(current, previous)
   return out
 end
 
+-- ---------------------------------------------------------------- battle shout
+
+-- Attack power is hidden in combat, and warriors shout at the pull: the value
+-- from before the fight lacks the shout. Its attack power comes from the aura
+-- (Forever scales it with the caster's level, so no table of ranks); when the
+-- aura's points are hidden, the last value read for that rank at this level
+-- (IsiStatsCharDB.shoutAP[spellID] = { level, ap }). Returns the attack power
+-- of the shout on you, 0 without one, nil when unknown.
+local snapshotShout
+
+local function shoutAP()
+  local ids = ns.Warnings and ns.Warnings.BATTLE_SHOUT
+  local getAura = type(C_UnitAuras) == "table" and C_UnitAuras.GetPlayerAuraBySpellID or nil
+  if type(ids) ~= "table" or type(getAura) ~= "function" then
+    return nil
+  end
+  local level = num(call(UnitLevel, "player"))
+  local store = type(IsiStatsCharDB) == "table" and IsiStatsCharDB or nil
+  local hidden = ns.Warnings.auraHidden
+  local unknown = false
+  for _, id in ipairs(ids) do
+    local aura = call(getAura, id)
+    if isSecret(aura) then
+      unknown = true
+    elseif type(aura) == "table" then
+      local points = aura.points
+      local ap = type(points) == "table" and not isSecret(points) and num(points[1]) or nil
+      if ap and ap > 0 then
+        if store and level then
+          store.shoutAP = type(store.shoutAP) == "table" and store.shoutAP or {}
+          store.shoutAP[id] = { level = level, ap = ap }
+        end
+        return ap
+      end
+      local learned = store and type(store.shoutAP) == "table" and store.shoutAP[id]
+      if type(learned) == "table" and learned.level == level and num(learned.ap) then
+        return learned.ap
+      end
+      return nil
+    elseif type(hidden) == "function" and hidden(id) then
+      unknown = true
+    end
+  end
+  return not unknown and 0 or nil
+end
+
+-- The stale melee attack power plus what the shout changed since the snapshot.
+local function addShout(sections)
+  if snapshotShout == nil then
+    return
+  end
+  local now = shoutAP()
+  if now == nil or now == snapshotShout then
+    return
+  end
+  local delta = now - snapshotShout
+  for _, s in ipairs(sections) do
+    for _, r in ipairs(s.key == "melee" and s.rows or {}) do
+      local v = r.key == "m_ap" and r.stale and tonumber(r.value)
+      if v then
+        r.value = tostring(v + delta)
+        r.tip = (r.tip or "") .. "\n\n" .. string.format(L.STALE_SHOUT_FMT, string.format("%+d", delta))
+      end
+    end
+  end
+end
+
 function Data.ApplyCombatCache(sections)
   local inCombat = type(InCombatLockdown) == "function" and InCombatLockdown()
   if not inCombat then
     lastSnapshot = sections
+    snapshotShout = shoutAP()
     return sections
   end
   if not lastSnapshot then
@@ -93,6 +162,7 @@ function Data.ApplyCombatCache(sections)
       out[#out + 1] = s
     end
   end
+  addShout(out)
   return out
 end
 

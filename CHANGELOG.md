@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: in combat the melee attack power (greyed out, from before the fight) now counts in a Battle Shout cast or run out during the fight; the tooltip says how much was added.
+
 ## 0.15.2 - 2026-11-28
 
 - Changed: the warning sound of the screen warnings is off by default and was switched off once for everyone; "Warning sound with screen warnings" in the settings turns it back on.

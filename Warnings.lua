@@ -65,6 +65,7 @@ local SHARD_SPELLS = {
   1322007, -- Summon Voidwalker
 }
 local BATTLE_SHOUT = { 6673, 5242, 6192, 11549, 11550, 11551, 25289 }
+Warnings.BATTLE_SHOUT = BATTLE_SHOUT -- (CombatCache: the shout's attack power in combat)
 local DAZE_ASPECTS = { 5118, 13159 } -- Aspect of the Cheetah, Aspect of the Pack
 local CALL_PET = { 883 }
 local DEFENSIVE_STANCE = { [71] = true }
@@ -413,6 +414,7 @@ local function auraHidden(spellID)
   end
   return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
 end
+Warnings.auraHidden = auraHidden
 
 local function hasAura(spells)
   local getAura = type(C_UnitAuras) == "table" and C_UnitAuras.GetPlayerAuraBySpellID or nil
