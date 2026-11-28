@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.4 - 2026-11-28
+
 - Changed: in combat, melee and ranged damage and attack speed are shown live instead of greyed out, so haste, damage and attack power buffs of the fight (Slice and Dice, Flurry, Rapid Fire, Death Wish, Blessing of Might, druid forms, trinkets...) count in.
 - Changed: in combat, attack power is shown live too, once it was checked out of combat that the game's single value matches the character sheet's sum; otherwise greyed out as before. DPS stays the value from before the fight (plus Battle Shout).
 
