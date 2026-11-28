@@ -123,6 +123,11 @@ Forever has the Midnight-style addon restrictions: in combat some API returns ar
   2026-11-28): `m_dmg` / `m_dps` carry the plain `UnitDamage` / `UnitAttackSpeed` numbers as `calc`;
   classic rule AP/14 per second of attack speed (out-of-combat `UnitAttackSpeed`, not the bare weapon
   speed) times `UnitDamage`'s percent, off hand half. Not checked in game.
+- Live in combat (user request 2026-11-28): `m_dmg`, `m_speed`, `r_dmg`, `r_speed` are single API values,
+  formatted secret (`format` in `Data.lua`, both hands in one `string.format`); dual wield / ranged
+  damage in combat from `positive()` memory. Attack power: `PlayerEffectiveAttackPower()` (main, off,
+  ranged) shown live only when it matched `base + pos + neg` out of combat (`apMatch`, per melee /
+  ranged); else stale + Battle Shout. DPS stays stale.
 - Rows that only show when a value is > 0 (mana, parry, block value) decide in combat from the last
   plain value (`positive()`), never by comparing a secret.
 - `/isistats debug` lists the API functions that returned secrets.

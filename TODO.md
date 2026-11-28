@@ -9,14 +9,14 @@ darin.
 
 - [x] Schlachtruf beim Pull fehlte in Angriffskraft, Schaden und DPS: v0.15.3 (`addShout`, rechnet die
       Änderung des Rufs seit dem Wert vor dem Kampf ein).
-- [ ] **Schaden und Tempo live statt grau** (`m_dmg`, `m_speed`, `r_dmg`, `r_speed`): das sind einzelne
+- [x] **Schaden und Tempo live statt grau** (erledigt 2026-11-28, im Spiel noch nicht angesehen) (`m_dmg`, `m_speed`, `r_dmg`, `r_speed`): das sind einzelne
       API-Werte ohne Rechnung, sie lassen sich wie Leben/Rüstung per `string.format("%d - %d", ...)`
       geheim anzeigen. Damit stimmen sie bei **jedem** Buff im Kampf, ohne Liste: Hast (Schurke
       Zerhäckseln, Krieger/Schamane Schlaghagel, Klingenwirbel, Schnellfeuer, Berserker, Kuss der Spinne),
       Schadens-% (Todeswunsch, Zornige Vergeltung, Seele der Macht, Zorn des Wildtiers), jede Angriffskraft.
       Der Schlachtruf-Aufschlag auf `m_dmg` wird dann überflüssig (bleibt nur für DPS).
       Der off-hand-Teil fällt weg, wenn `speedOff` geheim ist: Beidhändigkeit vorher merken (`positive()`).
-- [ ] **Angriffskraft live**: `PlayerEffectiveAttackPower()` liefert laut Forever-API-Doku (PlayerScript,
+- [x] **Angriffskraft live** (erledigt 2026-11-28 mit Abgleich `apMatch`; ob er im Spiel greift, zeigt der Kampf: Angriffskraft weiß statt grau): `PlayerEffectiveAttackPower()` liefert laut Forever-API-Doku (PlayerScript,
       1.60.1.70938) die Angriffskraft als einzelne Werte (Haupthand, Nebenhand, Fernkampf). Ob sie
       gleich `base + pos + neg` sind, ist unbekannt. Vorschlag: außerhalb des Kampfes vergleichen und nur
       bei Gleichheit im Kampf live anzeigen; sonst wie bisher (Schlachtruf-Aufschlag). Würde `m_ap` und
@@ -41,5 +41,5 @@ darin.
 Nicht betroffen: Attribute, Leben, Mana, Rüstung, Krit, Ausweichen, Parieren, Blocken, Widerstände,
 Heilung, Zaubertreffer; die werden im Kampf schon live (geheim formatiert) angezeigt.
 
-Reihenfolge: zuerst Schaden/Tempo live (klein, deckt die meisten Fälle), dann
-`PlayerEffectiveAttackPower` mit Abgleich, zuletzt Druidengestalten (eigene Werte pro Gestalt merken).
+Mit Punkt 1 und 2 sind Angriffskraft, Schaden und Tempo bei allen Klassen live, auch Druidengestalten.
+Offen bleiben DPS (Rechnung) und Zauberschaden `s_dmg`.

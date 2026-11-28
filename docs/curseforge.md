@@ -31,7 +31,7 @@
 - **Defense**: the defense skill as *current / max*, the chance to be missed and crit reduction vs. an attacker of your level, armor reduction vs. your level and level +3, and your resistances in one colored row.
 - **Melee**: attack power, damage, speed, DPS, crit, hit, miss chance vs. a boss (level +3).
 - **Ranged** (with a ranged weapon) and **spell** values (for mana users): spell damage per school, healing, spell crit, spell hit, mana per 5.
-- **In combat** the values stay visible: live where the game allows it, otherwise the last value greyed out.
+- **In combat** the values stay visible: live where the game allows it (attack power, damage and speed too), otherwise the last value greyed out.
 
 ### Your stats, your choice
 

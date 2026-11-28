@@ -35,7 +35,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - Rounded window with a soft shadow (isiLive look), floats freely (open from the start) or docks to the character frame (your choice in the settings), drag the grip in the bottom-right corner for the window's height (longer lists scroll with the mouse wheel, Shift + drag scales the window), adjustable background opacity, taller rows on request.
 - Values that change (buff, proc, new gear) briefly fade in; switchable.
 - Optional: hide the window in combat, or show it only in combat; lock position and size.
-- In combat, values the game hides from addons stay visible: live where possible, otherwise the last value greyed out.
+- In combat, values the game hides from addons stay visible: live where possible (attack power, damage and speed included, so buffs and forms of the fight count), otherwise the last value greyed out.
 - Built-in error log: own Lua errors are kept even with script errors switched off (`/isistats errors`).
 
 ## Commands

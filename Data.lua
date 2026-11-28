@@ -372,18 +372,47 @@ local function readExpertise()
   return knownExpertise
 end
 
-local function meleeSection(level, skills, hit)
-  local rows = {}
-  local base, pos, neg = call(UnitAttackPower, "player")
+-- string.format that may take secret values (in combat): the result is a
+-- secret string a FontString can show. nil when it fails.
+local function format(fmt, ...)
+  local ok, text = pcall(string.format, fmt, ...)
+  return ok and text or nil
+end
+
+-- Attack power as one value. UnitAttackPower gives base, plus and minus, and
+-- a sum of secrets can't be made in combat. PlayerEffectiveAttackPower gives
+-- single values (main hand, off hand, ranged); they are used in combat only
+-- when they matched the sum out of combat (apMatch, per kind).
+local apMatch = {}
+
+local function attackPower(kind, sumFn, effIndex)
+  local base, pos, neg = call(sumFn, "player")
+  local eff = (select(effIndex, call(PlayerEffectiveAttackPower)))
   base, pos, neg = num(base), num(pos) or 0, num(neg) or 0
   if base then
-    addRow(rows, "m_ap", L.ATTACK_POWER, tostring(base + pos + neg), buffColor(pos, neg))
+    local plainEff = num(eff)
+    if plainEff then
+      apMatch[kind] = math.abs(plainEff - (base + pos + neg)) < 0.5
+    end
+    return tostring(base + pos + neg), buffColor(pos, neg)
   end
+  if apMatch[kind] and isSecret(eff) then
+    return show(eff, "%d")
+  end
+  return nil
+end
 
-  local minD, maxD, minOff, maxOff, _, _, percent = call(UnitDamage, "player")
-  minD, maxD, minOff, maxOff = num(minD), num(maxD), num(minOff), num(maxOff)
-  local speedMain, speedOff = call(UnitAttackSpeed, "player")
-  speedMain, speedOff = num(speedMain), num(speedOff)
+local function meleeSection(level, skills, hit)
+  local rows = {}
+  local apText, apColor = attackPower("melee", UnitAttackPower, 1)
+  addRow(rows, "m_ap", L.ATTACK_POWER, apText, apColor)
+
+  local rawMin, rawMax, rawMinOff, rawMaxOff, _, _, percent = call(UnitDamage, "player")
+  local minD, maxD, minOff, maxOff = num(rawMin), num(rawMax), num(rawMinOff), num(rawMaxOff)
+  local rawSpeed, rawSpeedOff = call(UnitAttackSpeed, "player")
+  local speedMain, speedOff = num(rawSpeed), num(rawSpeedOff)
+  -- (remembered out of combat: in combat the off hand's values are secret)
+  local offSpeed, offDamage = positive("m_offspeed", rawSpeedOff), positive("m_offdamage", rawMaxOff)
   local dualWield = speedOff and speedOff > 0 and minOff and maxOff and maxOff > 0
   -- The plain numbers behind damage and DPS: CombatCache adds a Battle Shout
   -- from the fight to their stale values.
@@ -411,6 +440,15 @@ local function meleeSection(level, skills, hit)
     if dmgRow then
       dmgRow.calc = calc
     end
+  elseif isSecret(rawMin) and isSecret(rawMax) then
+    -- In combat: the game's own values, live (so every buff of the fight is in).
+    local text
+    if offSpeed and offDamage and isSecret(rawMinOff) and isSecret(rawMaxOff) then
+      text = format("%d - %d |cff8a96a8/|r %d - %d", rawMin, rawMax, rawMinOff, rawMaxOff)
+    else
+      text = format("%d - %d", rawMin, rawMax)
+    end
+    addRow(rows, "m_dmg", L.DAMAGE, text)
   end
   if speedMain and speedMain > 0 then
     local text = string.format("%.2f", speedMain)
@@ -428,6 +466,14 @@ local function meleeSection(level, skills, hit)
         dpsRow.calc = calc
       end
     end
+  elseif isSecret(rawSpeed) then
+    local text
+    if offSpeed and offDamage and isSecret(rawSpeedOff) then
+      text = format("%.2f |cff8a96a8/|r %.2f", rawSpeed, rawSpeedOff)
+    else
+      text = format("%.2f", rawSpeed)
+    end
+    addRow(rows, "m_speed", L.SPEED, text)
   end
 
   addRow(rows, "m_crit", L.CRIT, show(call(GetCritChance), "%.2f%%"))
@@ -477,17 +523,21 @@ local function rangedSection(hit)
   local isWand = skillID == SKILL.WANDS
 
   if not isWand then
-    local base, pos, neg = call(UnitRangedAttackPower, "player")
-    base, pos, neg = num(base), num(pos) or 0, num(neg) or 0
-    if base then
-      addRow(rows, "r_ap", L.ATTACK_POWER, tostring(base + pos + neg), buffColor(pos, neg))
-    end
+    local apText, apColor = attackPower("ranged", UnitRangedAttackPower, 3)
+    addRow(rows, "r_ap", L.ATTACK_POWER, apText, apColor)
   end
 
-  local speed, minD, maxD = call(UnitRangedDamage, "player")
-  speed, minD, maxD = num(speed), num(minD), num(maxD)
+  local rawSpeed, rawMin, rawMax = call(UnitRangedDamage, "player")
+  local speed, minD, maxD = num(rawSpeed), num(rawMin), num(rawMax)
+  local hasDamage = positive("r_damage", rawMax)
   if minD and maxD and maxD > 0 then
     addRow(rows, "r_dmg", L.DAMAGE, string.format("%d - %d", minD, maxD))
+  elseif hasDamage and isSecret(rawMin) and isSecret(rawMax) then
+    addRow(rows, "r_dmg", L.DAMAGE, format("%d - %d", rawMin, rawMax))
+  end
+  local hasSpeed = positive("r_speed", rawSpeed)
+  if not speed and hasSpeed then
+    addRow(rows, "r_speed", L.SPEED, format("%.2f", rawSpeed))
   end
   if speed and speed > 0 then
     addRow(rows, "r_speed", L.SPEED, string.format("%.2f", speed))

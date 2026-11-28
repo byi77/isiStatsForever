@@ -78,6 +78,7 @@ read_globals = {
   "UnitArmor",
   "UnitAttackBothHands",
   "UnitAttackPower",
+  "PlayerEffectiveAttackPower",
   "UnitAttackSpeed",
   "UnitCanAttack",
   "UnitClass",

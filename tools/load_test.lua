@@ -3019,6 +3019,125 @@ do
   IsiStatsCharDB.shoutAP = nil
 end
 
+-- In combat: damage, speed and attack power live from the game (secret, formatted), DPS from before.
+do
+  local names = {
+    "InCombatLockdown",
+    "issecretvalue",
+    "UnitAttackPower",
+    "UnitRangedAttackPower",
+    "PlayerEffectiveAttackPower",
+    "UnitDamage",
+    "UnitAttackSpeed",
+    "UnitRangedDamage",
+    "GetInventoryItemID",
+    "C_Item",
+  }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local combat, effMain = false, 1100
+  local secret = {}
+  for _, v in ipairs({ 951, 251, -3, 1337, 777, 111, 222, 55, 66, 2.25, 1.5, 2.75, 91, 133 }) do
+    secret[v] = true
+  end
+  InCombatLockdown = function()
+    return combat
+  end
+  issecretvalue = function(v)
+    return combat and type(v) == "number" and secret[v] == true
+  end
+  UnitAttackPower = function()
+    if combat then
+      return 951, 251, -3
+    end
+    return 900, 200, 0
+  end
+  UnitRangedAttackPower = function()
+    if combat then
+      return 951, 251, -3
+    end
+    return 600, 100, 0
+  end
+  PlayerEffectiveAttackPower = function()
+    if combat then
+      return 1337, 1337, 777, 951, 951
+    end
+    return effMain, effMain, 700, 900, 600
+  end
+  UnitDamage = function()
+    if combat then
+      return 111, 222, 55, 66
+    end
+    return 100, 180, 50, 90
+  end
+  UnitAttackSpeed = function()
+    if combat then
+      return 2.25, 1.5
+    end
+    return 2.6, 1.8
+  end
+  UnitRangedDamage = function()
+    if combat then
+      return 2.75, 91, 133
+    end
+    return 3, 80, 120
+  end
+  GetInventoryItemID = function(_, slot)
+    return (slot == 16 or slot == 17 or slot == 18) and slot or nil
+  end
+  C_Item = {
+    GetItemInfoInstant = function(slot)
+      return slot, nil, nil, nil, nil, 2, slot == 18 and 2 or 7
+    end,
+  }
+  for _, id in ipairs({ "m_ap", "m_dmg", "m_speed", "m_dps", "r_ap", "r_dmg", "r_speed" }) do
+    ns.SetRowEnabled(id, true)
+  end
+  local function rows()
+    local t = {}
+    for _, sec in ipairs(ns.Data.Collect()) do
+      for _, r in ipairs(sec.rows) do
+        if r.key and not t[r.key] then
+          t[r.key] = r
+        end
+      end
+    end
+    return t
+  end
+  local r = rows()
+  check(r.m_ap.value == "1100" and r.r_ap.value == "700", "out of combat: attack power as before")
+  combat = true
+  r = rows()
+  check(
+    r.m_ap.value == "1337" and not r.m_ap.stale,
+    "combat: melee attack power live (" .. tostring(r.m_ap.value) .. ")"
+  )
+  check(r.r_ap.value == "777" and not r.r_ap.stale, "combat: ranged attack power live")
+  check(
+    r.m_dmg.value == "111 - 222 |cff8a96a8/|r 55 - 66" and not r.m_dmg.stale,
+    "combat: damage of both hands live (" .. tostring(r.m_dmg.value) .. ")"
+  )
+  check(r.m_speed.value == "2.25 |cff8a96a8/|r 1.50" and not r.m_speed.stale, "combat: speed of both hands live")
+  check(r.r_dmg.value == "91 - 133" and r.r_speed.value == "2.75", "combat: ranged damage and speed live")
+  check(
+    r.m_dps.stale and r.m_dps.value == "92.7",
+    "combat: DPS stays the value from before (" .. tostring(r.m_dps.value) .. ")"
+  )
+  combat, effMain = false, 1500
+  rows()
+  combat = true
+  r = rows()
+  check(r.m_ap.stale and r.m_ap.value == "1100", "effective attack power didn't match: value from before the fight")
+  combat = false
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  ns.ResetRows()
+  ns.Data.Collect()
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)
