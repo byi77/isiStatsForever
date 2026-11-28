@@ -177,52 +177,29 @@ function ns.PruneRows()
   end
 end
 
--- Fishing pole in combat (also with the window closed): the text stays until
--- the pole is taken off, also after the fight, and the sound comes at once and
--- then every FISHING_SOUND_GAP seconds until the fight is over or the pole is
--- off. It does not start outside combat, fishing needs the pole.
-local FISHING_SOUND_GAP = 2
+-- Fishing pole in combat (also with the window closed): one warning with sound
+-- as each fight starts with the pole on, shown briefly and again every few
+-- minutes like every screen alert (UI.SetAlert), until the pole is taken off.
+-- It does not start outside combat, fishing needs the pole.
 -- Own flag: InCombatLockdown() is still false during PLAYER_REGEN_DISABLED.
 local inFight = false
-local fishingSoundOn, fishingSoundRun = false, 0
+local fishingFight = false -- this fight's warning came
 
 local function fishingWarningWanted()
   return ns.IsRowEnabled("warn_fishing_combat") and ns.Skills.hasFishingPole()
-end
-
-local function stopFishingSound()
-  fishingSoundOn = false
-  fishingSoundRun = fishingSoundRun + 1 -- pending timers do nothing
-end
-
-local function fishingSound(run)
-  if run ~= fishingSoundRun then
-    return
-  end
-  if not inFight or not fishingWarningWanted() then
-    stopFishingSound()
-    return
-  end
-  ns.UI.PlayAlertSound()
-  if type(C_Timer) == "table" and C_Timer.After then
-    C_Timer.After(FISHING_SOUND_GAP, function()
-      fishingSound(run)
-    end)
-  end
 end
 
 -- After combat, gear and settings changes.
 function ns.UpdateFishingAlert()
   if not fishingWarningWanted() then
     ns.UI.SetAlert("fishing", nil)
-    stopFishingSound()
+    fishingFight = false
   elseif not inFight then
-    stopFishingSound() -- the text stays
-  elseif not fishingSoundOn then
-    ns.UI.SetAlert("fishing", L.WARN_FISHING_COMBAT, true)
-    fishingSoundOn = true
-    fishingSoundRun = fishingSoundRun + 1
-    fishingSound(fishingSoundRun)
+    fishingFight = false -- the next fight warns again
+  elseif not fishingFight then
+    fishingFight = true
+    ns.UI.SetAlert("fishing", nil) -- a new fight: a new warning with its sound
+    ns.UI.SetAlert("fishing", L.WARN_FISHING_COMBAT)
   end
 end
 

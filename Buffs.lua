@@ -24,8 +24,8 @@ ns.Buffs = Buffs
 --                  no warning
 --   warnMinutes    optional: this many minutes before the end one short screen
 --                  message with sound; the row turns yellow then (else at 5)
---   warnMissing    optional: true = the screen text stays while the buff is
---                  missing, like the tracking warning
+--   warnMissing    optional: true = the screen text is kept while the buff is
+--                  missing (shown briefly, back every 3 minutes: UI.SetAlert)
 --
 -- IDs, stacks and durations: game data 1.60.1.71037 (SpellName, SpellMisc,
 -- SpellAuraOptions).

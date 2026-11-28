@@ -3,8 +3,9 @@ local L = ns.L
 local U = ns.Util
 local call, num, isSecret = U.call, U.num, U.isSecret
 
--- Class and gear warnings: texts in the middle of the screen that stay while
--- their cause lasts, like the missing Well-Rested warning (red, sound once).
+-- Class and gear warnings: texts in the middle of the screen kept while
+-- their cause lasts, like the missing Well-Rested warning (red; UI shows them
+-- briefly and again every few minutes, UI.SetAlert).
 local Warnings = {}
 ns.Warnings = Warnings
 

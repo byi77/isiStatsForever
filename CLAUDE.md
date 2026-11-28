@@ -33,10 +33,11 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   are isiLive's own generated corner textures (rounded window, ring, shadow).
 - Every WoW API call goes through `call()` in `Util.lua` (type check + `pcall`). Never call a
   `C_*` member bare; a removed member reads as `nil` and must fail closed.
-- Screen alerts: `UI.SetAlert(key, text or nil)`, texts that stay while their cause lasts (buff
-  "runs out soon": 10 s), with the
-  warning sound once when one appears. Exception fishing pole: sound every 2 s while in combat
-  (user decisions 2026-11-22). Brief ones via the `notice` / `renotice` fields in `Warnings.LIST`
+- Screen alerts: `UI.SetAlert(key, text or nil)`; the caller keeps the text while the cause lasts.
+  They must not nag (user decision 2026-11-28): UI shows each alert for `ALERT_SHOW` 5 s with the
+  warning sound, hides it, and brings it back for 5 s with the sound every `ALERT_REPEAT` 180 s while
+  it is kept (`UI.GetAlert` still returns the text while hidden). Fishing pole: one warning per fight
+  (no sound series any more). Brief ones via the `notice` / `renotice` fields in `Warnings.LIST`
   (skillup 5 s, since 2026-11-28 once per weapon skill and login - it came at every pull -,
   `IsiStatsCharDB.skillupTold` keyed by `session.start`; bags 5 s). The bag weapon hint must never nag: each
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
@@ -46,7 +47,7 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `MINIMAP_UPDATE_TRACKING`; herbs 2383 / 8387, minerals 2580 / 8388.
 - Buff reminder: a new buff is one entry in `Buffs.LIST` (`Buffs.lua`, fields documented there); no
   catalog, locale or option edits. Take every spell ID of the name from the game data.
-- Buff warnings (user decision 2026-11-22): `warnMissing` = text stays like the tracking warning;
+- Buff warnings (user decision 2026-11-22): `warnMissing` = text kept like the tracking warning (brief, repeats);
   `warnMinutes` = one message before the end (10 s, once per buff run, also across a reload).
 - Auras: `C_UnitAuras.GetPlayerAuraBySpellID` returns **nil for a hidden aura** in combat. Treat nil
   as missing only when `C_Secrets.ShouldSpellAuraBeSecret(id)` is false.

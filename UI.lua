@@ -1077,11 +1077,13 @@ end
 
 -- ---------------------------------------------------------------- screen alerts
 
--- Texts in the middle of the screen that stay until they are taken away (the
--- game's raid warnings always fade out). They sit above the raid warnings, so
--- they never cover one, and stack upwards: first the keys in ALERT_FIRST, then
--- the others by key. An alert plays the warning sound once when it appears,
--- unless its caller does the sound.
+-- Texts in the middle of the screen, above the raid warnings (so they never
+-- cover one), stacked upwards: first the keys in ALERT_FIRST, then the others
+-- by key. So they don't nag (user decision 2026-11-28), an alert is on screen
+-- for ALERT_SHOW seconds with the warning sound (unless its caller does the
+-- sound), then hidden, and while its caller keeps it (the cause lasts) it comes
+-- back for ALERT_SHOW seconds every ALERT_REPEAT seconds, with the sound again.
+-- UI.GetAlert still answers with the text while it waits hidden.
 local ALERT_FIRST = { fishing = 1, tracking = 2 }
 local ALERT_LINE_H = 32
 local ALERT_BOX_H = 28
@@ -1089,7 +1091,13 @@ local ALERT_PAD = 16
 local ALERT_STRIPE = 3
 local ALERT_GAP = 4
 local ALERT_FALLBACK_Y = -156
+local ALERT_SHOW = 5
+local ALERT_REPEAT = 180
+local ALERT_TICK = 0.5
 local alerts, alertTexts, alertColors = nil, {}, {}
+local alertSince, alertSilent = {}, {} -- key -> GetTime() it was last shown; key -> no sound
+local alertClock -- frame whose OnUpdate hides and brings back the alerts
+local alertsOnScreen = {} -- key -> true while drawn
 
 local function createAlerts()
   alerts = CreateFrame("Frame", nil, UIParent)
@@ -1154,21 +1162,23 @@ end
 
 -- text nil: takes the alert away. silent: the caller does the sound.
 -- color: a palette key, default "bad".
-function UI.SetAlert(key, text, silent, color)
-  if alertTexts[key] == text then
-    return
-  end
-  local appears = text ~= nil and alertTexts[key] == nil
-  alertTexts[key], alertColors[key] = text, color
-  if appears and not silent then
-    UI.PlayAlertSound()
-  end
+local function alertNow()
+  return type(GetTime) == "function" and GetTime() or 0
+end
+
+-- Draws the alerts that are in their ALERT_SHOW seconds.
+local function drawAlerts()
   if not alerts then
     createAlerts()
   end
+  local now = alertNow()
   local keys = {}
+  alertsOnScreen = {}
   for name in pairs(alertTexts) do
-    keys[#keys + 1] = name
+    if now - (alertSince[name] or now) < ALERT_SHOW then
+      keys[#keys + 1] = name
+      alertsOnScreen[name] = true
+    end
   end
   table.sort(keys, alertBefore)
   for i, name in ipairs(keys) do
@@ -1186,6 +1196,69 @@ function UI.SetAlert(key, text, silent, color)
   else
     alerts:Hide()
   end
+end
+
+-- Every ALERT_TICK seconds while an alert is kept: hide the ones whose time is
+-- up, bring back the ones whose ALERT_REPEAT is over.
+local function alertTick()
+  local now, changed = alertNow(), false
+  for name in pairs(alertTexts) do
+    local age = now - (alertSince[name] or now)
+    if age >= ALERT_REPEAT then
+      alertSince[name] = now
+      changed = true
+      if not alertSilent[name] then
+        UI.PlayAlertSound()
+      end
+    elseif alertsOnScreen[name] and age >= ALERT_SHOW then
+      changed = true
+    end
+  end
+  if changed then
+    drawAlerts()
+  end
+end
+
+local function startAlertClock()
+  if not alertClock then
+    alertClock = CreateFrame("Frame", nil, UIParent)
+    alertClock.wait = 0
+    alertClock:SetScript("OnUpdate", function(self, elapsed)
+      self.wait = self.wait - (elapsed or 0)
+      if self.wait > 0 then
+        return
+      end
+      self.wait = ALERT_TICK
+      if next(alertTexts) == nil then
+        self:Hide() -- nothing kept: no OnUpdate until the next alert
+        return
+      end
+      alertTick()
+    end)
+  end
+  alertClock:Show()
+end
+
+-- For the offline test: run the clock once.
+UI.AlertTick = alertTick
+
+function UI.SetAlert(key, text, silent, color)
+  if alertTexts[key] == text then
+    return
+  end
+  local appears = text ~= nil and alertTexts[key] == nil
+  alertTexts[key], alertColors[key] = text, color
+  alertSilent[key] = silent or nil
+  if text == nil then
+    alertSince[key] = nil
+  elseif appears then
+    alertSince[key] = alertNow()
+    if not silent then
+      UI.PlayAlertSound()
+    end
+    startAlertClock()
+  end
+  drawAlerts()
 end
 
 function UI.GetAlert(key)

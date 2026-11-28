@@ -161,7 +161,7 @@ end
 local function fireCore(event)
   StubFrames[1].scripts.OnEvent(StubFrames[1], event)
 end
--- The fishing sound repeats: run its timers by hand.
+-- 2 s timers held back: the fishing warning must not start a sound series.
 local afterNow, soundTimers = C_Timer.After, {}
 C_Timer.After = function(delay, fn)
   if delay == 2 then
@@ -183,21 +183,19 @@ check(ns.UI.GetAlert("fishing") == ns.L.WARN_FISHING_COMBAT and played == 8959, 
 check(alertVisible and alertLines[1].text == ns.L.WARN_FISHING_COMBAT, "fishing text drawn")
 check(alertAnchor == "BOTTOM>TOP", "screen texts sit above the raid warnings")
 check(soundCount == 1, "sound at once when combat starts")
-for i = 2, 8 do
+for _ = 2, 8 do
   twoSeconds()
-  check(soundCount == i, "sound every 2 seconds while in combat")
 end
+check(soundCount == 1, "no sound series while in combat")
 fireCore("PLAYER_EQUIPMENT_CHANGED")
 twoSeconds()
-check(soundCount == 9, "other gear during the fight: still one series")
+check(soundCount == 1, "other gear during the fight: no new sound")
 fireCore("PLAYER_REGEN_ENABLED")
-check(alertVisible, "fishing text stays after the fight")
-twoSeconds()
-check(soundCount == 9, "fight over: sound stops")
+check(ns.UI.GetAlert("fishing") ~= nil, "fishing warning kept after the fight")
 fireCore("PLAYER_EQUIPMENT_CHANGED")
-check(alertVisible, "fishing text stays when other gear changes")
+check(ns.UI.GetAlert("fishing") ~= nil, "fishing warning kept when other gear changes")
 fireCore("PLAYER_REGEN_DISABLED")
-check(soundCount == 10, "next combat with the text still up: sound again")
+check(soundCount == 2, "next combat with the pole: one new warning with sound")
 fireCore("PLAYER_REGEN_ENABLED")
 soundCount = 1
 ns.UI.SetAlert("tracking", "Radar")
@@ -205,6 +203,49 @@ check(soundCount == 2, "second text: its own sound")
 ns.UI.SetAlert("tracking", "Radar")
 check(soundCount == 2, "same text again: no sound")
 check(alertLines[1].text == ns.L.WARN_FISHING_COMBAT and alertLines[2].text == "Radar", "both texts stacked")
+-- Alerts don't nag: 5 s on screen, then hidden, back every 3 minutes while kept.
+do
+  local alertTime, alertClockNow = GetTime, 1000
+  GetTime = function()
+    return alertClockNow
+  end
+  ns.UI.SetAlert("fishing", nil)
+  ns.UI.SetAlert("tracking", nil)
+  soundCount = 0
+  ns.UI.SetAlert("nag", "Gut erholt fehlt")
+  check(alertVisible and soundCount == 1, "alert shown with sound")
+  alertClockNow = 1004
+  ns.UI.AlertTick()
+  check(alertVisible, "still on screen after 4 s")
+  alertClockNow = 1005
+  ns.UI.AlertTick()
+  check(not alertVisible and ns.UI.GetAlert("nag") ~= nil, "hidden after 5 s, still kept")
+  alertClockNow = 1179
+  ns.UI.AlertTick()
+  check(not alertVisible and soundCount == 1, "quiet until 3 minutes are over")
+  alertClockNow = 1180
+  ns.UI.AlertTick()
+  check(alertVisible and soundCount == 2, "back after 3 minutes with sound")
+  alertClockNow = 1185
+  ns.UI.AlertTick()
+  check(not alertVisible, "hidden again after 5 s")
+  ns.UI.SetAlert("nag", "Gut erholt fehlt (neu)")
+  check(not alertVisible and soundCount == 2, "new text while hidden: stays hidden, no sound")
+  ns.UI.SetAlert("nag", nil)
+  ns.UI.SetAlert("nag", "Gut erholt fehlt")
+  check(alertVisible and soundCount == 3, "taken away and back: shown at once")
+  ns.UI.SetAlert("quiet", "x", true)
+  alertClockNow = 1365
+  ns.UI.AlertTick()
+  check(soundCount == 4, "a silent alert comes back without its own sound")
+  ns.UI.SetAlert("nag", nil)
+  ns.UI.SetAlert("quiet", nil)
+  check(not alertVisible, "all taken away: hidden")
+  GetTime = alertTime
+  ns.UI.SetAlert("fishing", ns.L.WARN_FISHING_COMBAT)
+  ns.UI.SetAlert("tracking", "Radar")
+  soundCount = 2
+end
 -- Each alert line is its own frame (a card behind the text): record them
 -- until two exist, then the plain CreateFrame again.
 CreateFrame = createFrame
