@@ -2937,8 +2937,27 @@ do
     end,
   }
   IsiStatsCharDB.shoutAP = nil
+  local calc = { minD = 100, maxD = 150, speedMain = 2, percent = 1 }
   local function sections(ap)
-    return { { key = "melee", rows = { { key = "m_ap", label = "AP", value = ap } } } }
+    return {
+      {
+        key = "melee",
+        rows = {
+          { key = "m_ap", label = "AP", value = ap },
+          { key = "m_dmg", label = "D", value = "100 - 150", calc = calc },
+          { key = "m_dps", label = "DPS", value = "62.5", calc = calc },
+        },
+      },
+    }
+  end
+  local function rowOf(out, key)
+    for _, s in ipairs(out) do
+      for _, r in ipairs(s.rows) do
+        if r.key == key then
+          return r
+        end
+      end
+    end
   end
   local function apRow(out)
     for _, s in ipairs(out) do
@@ -2952,17 +2971,32 @@ do
   local apply = ns.Data.ApplyCombatCache
   apply(sections("800")) -- out of combat, no shout
   combat = true
-  aura = { points = { 104 } }
+  aura = { points = { 140 } }
   local row = apRow(apply({ { key = "melee", rows = {} } }))
   check(
-    row.stale and row.value == "904",
+    row.stale and row.value == "940",
     "shout at the pull: added to the hidden attack power (" .. tostring(row.value) .. ")"
   )
-  check(row.tip:find("+104", 1, true), "shout: tooltip says what was added")
-  check(IsiStatsCharDB.shoutAP[11550].ap == 104, "shout value remembered per rank")
+  check(row.tip:find("+140", 1, true), "shout: tooltip says what was added")
+  check(IsiStatsCharDB.shoutAP[11550].ap == 140, "shout value remembered per rank")
+  local out = apply({ { key = "melee", rows = {} } })
+  check(rowOf(out, "m_dmg").value == "120 - 170", "shout: damage +AP/14 per second of weapon speed")
+  check(rowOf(out, "m_dps").value == "72.5", "shout: DPS +AP/14 (" .. tostring(rowOf(out, "m_dps").value) .. ")")
+  combat = false
+  calc.minOff, calc.maxOff, calc.speedOff = 50, 70, 1.5
+  aura = nil
+  apply(sections("800"))
+  combat = true
+  aura = { points = { 140 } }
+  out = apply({ { key = "melee", rows = {} } })
+  check(rowOf(out, "m_dmg").value == "120 - 170 / 57 - 77", "shout: off hand gets half")
+  check(
+    rowOf(out, "m_dps").value == "117.5",
+    "shout: DPS of both hands (" .. tostring(rowOf(out, "m_dps").value) .. ")"
+  )
   aura = { points = { hiddenValue } }
   row = apRow(apply({ { key = "melee", rows = {} } }))
-  check(row.value == "904", "hidden points: remembered value of the rank")
+  check(row.value == "940", "hidden points: remembered value of the rank")
   aura = nil
   row = apRow(apply({ { key = "melee", rows = {} } }))
   check(row.value == "800", "no shout: plain value from before the fight")
@@ -2971,11 +3005,11 @@ do
   check(row.value == "800", "hidden aura: no guessing")
   auraSecret = false
   combat = false
-  aura = { points = { 104 } }
-  apply(sections("904")) -- shout already on before the fight
+  aura = { points = { 140 } }
+  apply(sections("940")) -- shout already on before the fight
   combat = true
   row = apRow(apply({ { key = "melee", rows = {} } }))
-  check(row.value == "904", "shout from before the fight: not added twice")
+  check(row.value == "940", "shout from before the fight: not added twice")
   aura = nil
   row = apRow(apply({ { key = "melee", rows = {} } }))
   check(row.value == "800", "shout runs out in the fight: taken off")

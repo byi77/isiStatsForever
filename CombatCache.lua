@@ -29,6 +29,7 @@ local function staleCopy(row)
     bonus = row.bonus and stripColors(row.bonus) or nil,
     columns = row.columns,
     progress = row.progress,
+    calc = row.calc,
     labelColor = "dim",
     color = "dim",
     tip = L.STALE_TIP .. (row.tip and ("\n\n" .. row.tip) or ""),
@@ -112,7 +113,25 @@ local function shoutAP()
   return not unknown and 0 or nil
 end
 
--- The stale melee attack power plus what the shout changed since the snapshot.
+-- Damage and DPS text from the plain numbers of before the fight plus the
+-- shout's attack power: classic rule, 14 attack power = 1 damage per second
+-- of weapon speed, times the game's damage percent; the off hand gets half.
+local function shoutDamage(c, delta)
+  local per = delta / 14 * c.percent
+  local minD, maxD = c.minD + per * c.speedMain, c.maxD + per * c.speedMain
+  local dmg = string.format("%d - %d", math.floor(minD), math.floor(maxD))
+  local dps = (minD + maxD) / 2 / c.speedMain
+  if c.minOff and c.speedOff and c.speedOff > 0 then
+    local off = per * c.speedOff * 0.5
+    local minOff, maxOff = c.minOff + off, c.maxOff + off
+    dmg = dmg .. string.format(" / %d - %d", math.floor(minOff), math.floor(maxOff))
+    dps = dps + (minOff + maxOff) / 2 / c.speedOff
+  end
+  return dmg, string.format("%.1f", dps)
+end
+
+-- The stale melee attack power, damage and DPS plus what the shout changed
+-- since the snapshot.
 local function addShout(sections)
   if snapshotShout == nil then
     return
@@ -122,12 +141,19 @@ local function addShout(sections)
     return
   end
   local delta = now - snapshotShout
+  local note = "\n\n" .. string.format(L.STALE_SHOUT_FMT, string.format("%+d", delta))
   for _, s in ipairs(sections) do
     for _, r in ipairs(s.key == "melee" and s.rows or {}) do
-      local v = r.key == "m_ap" and r.stale and tonumber(r.value)
-      if v then
-        r.value = tostring(v + delta)
-        r.tip = (r.tip or "") .. "\n\n" .. string.format(L.STALE_SHOUT_FMT, string.format("%+d", delta))
+      local changed
+      if r.stale and r.key == "m_ap" and tonumber(r.value) then
+        changed = tostring(tonumber(r.value) + delta)
+      elseif r.stale and (r.key == "m_dmg" or r.key == "m_dps") and type(r.calc) == "table" then
+        local dmg, dps = shoutDamage(r.calc, delta)
+        changed = r.key == "m_dmg" and dmg or dps
+      end
+      if changed then
+        r.value = changed
+        r.tip = (r.tip or "") .. note
       end
     end
   end

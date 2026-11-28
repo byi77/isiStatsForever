@@ -119,7 +119,10 @@ Forever has the Midnight-style addon restrictions: in combat some API returns ar
   `addShout` in `CombatCache.lua` adds the shout's change since the snapshot to the stale `m_ap`.
   Value from the aura's `points[1]` (Forever scales the shout with the caster's level: SpellEffect
   base + per level, so no rank table), else the last value read for that rank at this level
-  (`IsiStatsCharDB.shoutAP`); a hidden aura changes nothing. Damage and DPS stay pre-fight values.
+  (`IsiStatsCharDB.shoutAP`); a hidden aura changes nothing. Damage and DPS too (user request
+  2026-11-28): `m_dmg` / `m_dps` carry the plain `UnitDamage` / `UnitAttackSpeed` numbers as `calc`;
+  classic rule AP/14 per second of attack speed (out-of-combat `UnitAttackSpeed`, not the bare weapon
+  speed) times `UnitDamage`'s percent, off hand half. Not checked in game.
 - Rows that only show when a value is > 0 (mana, parry, block value) decide in combat from the last
   plain value (`positive()`), never by comparing a secret.
 - `/isistats debug` lists the API functions that returned secrets.

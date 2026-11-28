@@ -70,6 +70,7 @@ local function addRow(rows, id, label, value, color, tip, labelColor)
     labelColor = labelColor,
     tileOnly = not rowEnabled(id) or nil,
   }
+  return rows[#rows]
 end
 
 -- Warnings at the very top; only shown while something is wrong.
@@ -379,18 +380,37 @@ local function meleeSection(level, skills, hit)
     addRow(rows, "m_ap", L.ATTACK_POWER, tostring(base + pos + neg), buffColor(pos, neg))
   end
 
-  local minD, maxD, minOff, maxOff = call(UnitDamage, "player")
+  local minD, maxD, minOff, maxOff, _, _, percent = call(UnitDamage, "player")
   minD, maxD, minOff, maxOff = num(minD), num(maxD), num(minOff), num(maxOff)
   local speedMain, speedOff = call(UnitAttackSpeed, "player")
   speedMain, speedOff = num(speedMain), num(speedOff)
   local dualWield = speedOff and speedOff > 0 and minOff and maxOff and maxOff > 0
+  -- The plain numbers behind damage and DPS: CombatCache adds a Battle Shout
+  -- from the fight to their stale values.
+  local calc = minD
+      and maxD
+      and speedMain
+      and speedMain > 0
+      and {
+        minD = minD,
+        maxD = maxD,
+        minOff = dualWield and minOff or nil,
+        maxOff = dualWield and maxOff or nil,
+        speedMain = speedMain,
+        speedOff = dualWield and speedOff or nil,
+        percent = num(percent) or 1,
+      }
+    or nil
 
   if minD and maxD then
     local text = string.format("%d - %d", minD, maxD)
     if dualWield then
       text = text .. string.format(" |cff8a96a8/|r %d - %d", minOff, maxOff)
     end
-    addRow(rows, "m_dmg", L.DAMAGE, text)
+    local dmgRow = addRow(rows, "m_dmg", L.DAMAGE, text)
+    if dmgRow then
+      dmgRow.calc = calc
+    end
   end
   if speedMain and speedMain > 0 then
     local text = string.format("%.2f", speedMain)
@@ -403,7 +423,10 @@ local function meleeSection(level, skills, hit)
       if dualWield then
         dps = dps + (minOff + maxOff) / 2 / speedOff
       end
-      addRow(rows, "m_dps", L.DPS, string.format("%.1f", dps))
+      local dpsRow = addRow(rows, "m_dps", L.DPS, string.format("%.1f", dps))
+      if dpsRow then
+        dpsRow.calc = calc
+      end
     end
   end
 
