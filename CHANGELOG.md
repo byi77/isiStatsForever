@@ -2,12 +2,11 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-11-28
+
 - Changed: "Weapon skill can rise" comes once per weapon skill and login (also across a /reload), in the first fight, instead of at every pull; another weapon is named once more.
 - Added: the grip in the bottom-right corner now sets the window's height; a list longer than the window scrolls with the mouse wheel (thin bar on the right), and dragging down to the end of the list fits the window to its content again. Shift + drag scales the whole window as before.
 - Fixed: texts that were cut off with "..." fit their row again: two-handed weapon skills show as "2H Swords / 2H Maces / 2H Axes" (German "2H-Schwerter / 2H-Streitkolben / 2H-Äxte"; the full name stays in the tooltip), the combined armor row reads "Armor · Reduction", the German target row without a target reads "Gegner gleicher Stufe", and a tile label too wide for its tile (German "Zauberschaden") uses a slightly smaller font.
-
-## 0.15.0 - 2026-11-28
-
 - Changed: at level 60 durability, item level and resistances are on by default, and melee classes see the miss chance vs. a raid boss (rows you never touched follow the level). The session drops XP and "kills with XP", which stay at 0 there; the defense tooltip adds the values vs. a raid boss (attack skill 315).
 - Changed: new window look. Buffs and warnings are small colored pills at the top, then the level bar, then key values as tiles (main stat, attack power or spell damage, DPS or spell crit by class). Section headers have a chevron, a small icon and a hairline instead of a filled band; a collapsed section shows its first values in the header. Progress bars are thicker and colored by state (yellow below the maximum, green at it). The equipped weapon has a dot before its name, the value vs. your target sits in a small pill. The class name and level badge in the title bar are in the class color.
 - Changed: values sorted by what belongs together: attributes, melee / ranged / spell, weapon skills, defense (now with the defense skill and the resistances), gear, session (now with XP per hour, kills to the next level and the hearthstone).
