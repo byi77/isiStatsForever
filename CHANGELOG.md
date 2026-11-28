@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.3 - 2026-11-28
+
 - Fixed: in combat the melee attack power, damage and DPS (greyed out, from before the fight) now count in a Battle Shout cast or run out during the fight; the tooltip says how much attack power was added.
 
 ## 0.15.2 - 2026-11-28
