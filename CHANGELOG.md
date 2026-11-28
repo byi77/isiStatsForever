@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.1 - 2026-11-28
+
 - Changed: screen warnings no longer stay up. Each one shows for 5 seconds with the warning sound, then goes away, and comes back for 5 seconds every 3 minutes while its cause lasts (e.g. Well-Rested missing, gathering tracking off, class and gear warnings). The fishing pole warning comes once per fight with one sound instead of a sound every 2 seconds.
 
 ## 0.15.0 - 2026-11-28
