@@ -78,6 +78,22 @@ local REAGENT_LOW = 5
 local BAGS_LOW = 2 -- free slots in the normal bags
 local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon and character
 local bagHint -- { text, ends } of that hint while it is shown
+local SKILLUP_SECONDS = 5 -- equipped weapon skill can rise: once per weapon and login
+local skillupHint -- { text, ends } of that text while it is shown
+
+-- Skill lines already named by the skillup text in this login session (kept
+-- across /reload; a new login starts a new session in Session.lua).
+local function skillupTold()
+  local db = type(IsiStatsCharDB) == "table" and IsiStatsCharDB
+  local start = db and type(db.session) == "table" and db.session.start
+  if not start then
+    return nil
+  end
+  if type(db.skillupTold) ~= "table" or db.skillupTold.session ~= start then
+    db.skillupTold = { session = start, skills = {} }
+  end
+  return db.skillupTold.skills
+end
 local SKILL_GAP = 10 --weapon skill text only when more than this below the maximum (user decision 2026-11-27)
 local BAG_FIRST, BAG_LAST = 0, 4 -- backpack and the four bag slots
 -- Professions and secondary skills (skill line IDs): alchemy, blacksmithing,
@@ -784,10 +800,21 @@ Warnings.LIST = {
     delay = 0,
     silent = true,
     color = "warn",
-    notice = 5,
+    notice = SKILLUP_SECONDS,
+    -- User request 2026-11-28 (it came at every pull): each weapon skill is
+    -- named once per login, in its first fight; another weapon once more.
     check = function()
+      local t = type(GetTime) == "function" and GetTime() or 0
+      if skillupHint and t < skillupHint.ends then
+        return skillupHint.text -- the one being shown right now
+      end
+      skillupHint = nil
+      local told = skillupTold()
+      if not told then
+        return nil
+      end
       local Skills = ns.Skills
-      local seen, parts = {}, {}
+      local seen, parts, ids = {}, {}, {}
       for _, slot in ipairs({ Skills.SLOT_MAIN, Skills.SLOT_OFF, Skills.SLOT_RANGED }) do
         local id = Skills.skillForSlot(slot)
         if id and not seen[id] then
@@ -796,12 +823,21 @@ Warnings.LIST = {
           if not s or not s.max then
             return nil
           end
-          if s.max - s.rank > SKILL_GAP then
+          if s.max - s.rank > SKILL_GAP and not told[id] then
             parts[#parts + 1] = string.format("%s %d/%d", s.name, s.rank, s.max)
+            ids[#ids + 1] = id
           end
         end
       end
-      return #parts > 0 and string.format(L.WARN_SKILLUP_FMT, table.concat(parts, ", "))
+      if #parts == 0 then
+        return false
+      end
+      for _, id in ipairs(ids) do
+        told[id] = true
+      end
+      local text = string.format(L.WARN_SKILLUP_FMT, table.concat(parts, ", "))
+      skillupHint = { text = text, ends = t + SKILLUP_SECONDS }
+      return text
     end,
   },
   {

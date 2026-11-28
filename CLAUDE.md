@@ -37,7 +37,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   "runs out soon": 10 s), with the
   warning sound once when one appears. Exception fishing pole: sound every 2 s while in combat
   (user decisions 2026-11-22). Brief ones via the `notice` / `renotice` fields in `Warnings.LIST`
-  (2026-11-27: skillup 5 s once per fight, bags 5 s). The bag weapon hint must never nag: each
+  (skillup 5 s, since 2026-11-28 once per weapon skill and login - it came at every pull -,
+  `IsiStatsCharDB.skillupTold` keyed by `session.start`; bags 5 s). The bag weapon hint must never nag: each
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
   unless cvar `loadDeprecationFallbacks` is set. Before using a classic global, check that
   Blizzard's source defines it outside `Blizzard_Deprecated*`.

@@ -567,10 +567,20 @@ do
   check(shown("skillup") == nil, "skill text not again in the same fight")
   fight(false)
   check(shown("skillup") == nil, "skill text gone after the fight")
+  clock = 200
   fight(true)
-  check(shown("skillup") ~= nil, "skill text again in the next fight")
+  check(shown("skillup") == nil, "skill text not again in the next fight (same login)")
   fight(false)
-  GetTime = getTime
+  local told = IsiStatsCharDB.skillupTold -- saved variables: a /reload keeps it
+  check(
+    told and told.session == IsiStatsCharDB.session.start and told.skills[ns.Skills.SUBCLASS_SKILL[2]] == true,
+    "skill named once is kept for the login"
+  )
+  IsiStatsCharDB.session.start = IsiStatsCharDB.session.start + 3600 -- a new login
+  clock = 300
+  fight(true)
+  check(shown("skillup") ~= nil, "skill text again after a new login")
+  fight(false)
   -- only more than 10 below the maximum
   for _, case in ipairs({ { 140, false }, { 139, true } }) do
     C_SkillInfo = {
@@ -581,10 +591,13 @@ do
         return skillInfo.GetSkillLineInfoByID(id)
       end,
     }
+    IsiStatsCharDB.skillupTold = nil
+    clock = clock + 10
     fight(true)
     check((shown("skillup") ~= nil) == case[2], "skill " .. case[1] .. "/150: text " .. tostring(case[2]))
     fight(false)
   end
+  GetTime = getTime
 
   -- Weapon to train in the bags: only while the equipped ones are (nearly) at their maximum.
   local bowRank = 150
