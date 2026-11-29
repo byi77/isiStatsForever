@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the combat start / end text now visibly floats upwards while it fades (starts a bit lower, rises 150 px, fast at first, then slower).
+
 ## 0.15.5 - 2026-11-29
 
 - Added: a Resurrection Sickness warning. While the debuff is on (10 minutes after the spirit healer), a yellow text stays at the top of the screen without a sound until it runs out; switchable in the settings.

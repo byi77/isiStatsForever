@@ -2048,7 +2048,17 @@ check(IsiStatsDB.combatBanner == true, "combat banner on by default")
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_DISABLED")
 check(ns.UI.GetCombatBanner() == ns.L.COMBAT_START, "combat start shown")
 local _, bannerFrame = ns.UI.GetCombatBanner()
-bannerFrame.scripts.OnUpdate(bannerFrame, 1)
+do -- the text climbs: higher after every frame
+  local setPoint, ys = bannerFrame.text.SetPoint, {}
+  bannerFrame.text.SetPoint = function(self, a, b, c, x, y)
+    ys[#ys + 1] = y
+    return setPoint(self, a, b, c, x, y)
+  end
+  bannerFrame.scripts.OnUpdate(bannerFrame, 0.1)
+  bannerFrame.scripts.OnUpdate(bannerFrame, 0.9)
+  check(#ys == 2 and ys[1] < ys[2] and ys[2] - ys[1] > 40, "combat banner rises clearly")
+  bannerFrame.text.SetPoint = setPoint
+end
 check(ns.UI.GetCombatBanner() == ns.L.COMBAT_START, "combat start still up after 1 s")
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_ENABLED")
 check(ns.UI.GetCombatBanner() == ns.L.COMBAT_END, "combat end replaces it")

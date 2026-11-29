@@ -1280,11 +1280,14 @@ end
 -- ---------------------------------------------------------------- combat banner
 
 -- Combat start / end: one big line in the middle of the screen that fades in,
--- stays a moment and fades out, rising all the while. A new one replaces the
--- one still showing.
+-- stays a moment and fades out, rising all the while (user request 2026-11-29:
+-- a clearly visible upward move): it starts BANNER_START below its place and
+-- climbs BANNER_RISE px, fast at first, then slower (ease out). A new one
+-- replaces the one still showing.
 local BANNER_IN, BANNER_HOLD, BANNER_OUT = 0.25, 1.2, 0.8
 local BANNER_Y = 120 -- above the character
-local BANNER_RISE = 60 -- px the text climbs from fading in to gone
+local BANNER_START = -30 -- px below BANNER_Y where the text appears
+local BANNER_RISE = 150 -- px the text climbs from fading in to gone
 local BANNER_SIZE = 34
 local banner
 
@@ -1302,7 +1305,8 @@ local function bannerUpdate(self, elapsed)
   else
     self:SetAlpha(1)
   end
-  self.text:SetPoint("CENTER", self, "CENTER", 0, BANNER_RISE * age / life)
+  local left = 1 - age / life
+  self.text:SetPoint("CENTER", self, "CENTER", 0, BANNER_START + BANNER_RISE * (1 - left * left))
 end
 
 function UI.ShowCombatBanner(text, color)
@@ -1323,7 +1327,7 @@ function UI.ShowCombatBanner(text, color)
   banner.shownText = text
   setColor(banner.text, color, "value")
   banner.age = 0
-  banner.text:SetPoint("CENTER", banner, "CENTER", 0, 0)
+  banner.text:SetPoint("CENTER", banner, "CENTER", 0, BANNER_START)
   banner:SetAlpha(0)
   banner:Show()
 end
