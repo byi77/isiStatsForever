@@ -3189,7 +3189,7 @@ do
   ns.Data.Collect()
 end
 
--- Quest items no quest in the log needs: brief silent hint once per item, tooltip line.
+-- Quest items: only reported once the game confirms their quest is completed.
 do
   local names = { "C_QuestLog", "C_Container", "C_Item", "GetQuestLogQuestText", "GetTime" }
   local backup = {}
@@ -3203,10 +3203,11 @@ do
   local bag = {
     [1] = { itemID = 901, itemName = "Wolfsfleisch" }, -- in an objective
     [2] = { itemID = 902, itemName = "Versiegelter Brief" }, -- only in the description
-    [3] = { itemID = 903, itemName = "Alte Zahnkette" }, -- no quest names it
+    [3] = { itemID = 903, itemName = "Alte Zahnkette" }, -- never seen with a quest
     [4] = { itemID = 904, itemName = "Zerrissene Seite" }, -- starts a quest already done
     [5] = { itemID = 905, itemName = "Rätselhafte Karte" }, -- starts a quest not taken yet
     [6] = { itemID = 906, itemName = "Leinenstoff" }, -- no quest item
+    [7] = { itemID = 907, itemName = "Geißelstein" }, -- repeatable turn-in
   }
   local questInfo = {
     [4] = { isQuestItem = false, questID = 7001, isActive = false },
@@ -3214,7 +3215,7 @@ do
   }
   C_Container = {
     GetContainerNumSlots = function(b)
-      return b == 0 and 6 or 0
+      return b == 0 and 7 or 0
     end,
     GetContainerItemInfo = function(b, slot)
       return b == 0 and bag[slot] or nil
@@ -3228,7 +3229,17 @@ do
       return id, "", "", "", 0, id == 906 and 7 or 12, 0
     end,
   }
-  local log = { { isHeader = true }, { questID = 6001 } }
+  local done = { [7001] = true }
+  local log = {
+    { isHeader = true },
+    { questID = 6001, title = "Wölfe jagen" },
+    { questID = 6002, title = "Der Brief" },
+    { questID = 6003, title = "Geißelsteine" },
+  }
+  local objectives = {
+    [6001] = { { text = "Wolfsfleisch: 3/8", type = "item" } },
+    [6003] = { { text = "Geißelstein: 0/1", type = "item" } },
+  }
   C_QuestLog = {
     GetNumQuestLogEntries = function()
       return #log
@@ -3237,44 +3248,72 @@ do
       return log[index]
     end,
     GetQuestObjectives = function(id)
-      return id == 6001 and { { text = "Wolfsfleisch: 3/8", type = "item" } } or {}
+      return objectives[id] or {}
     end,
     IsQuestFlaggedCompleted = function(id)
-      return id == 7001
+      return done[id] == true
+    end,
+    IsRepeatableQuest = function(id)
+      return id == 6003
+    end,
+    GetTitleForQuestID = function(id)
+      return id == 7001 and "Die Seite" or nil
     end,
   }
   GetQuestLogQuestText = function(index)
-    return index == 2 and "Bring den Versiegelter Brief nach Seenhain." or "", "Sammelt Wolfsfleisch."
+    return index == 3 and "Bring den Versiegelter Brief nach Seenhain." or "", ""
   end
-  IsiStatsCharDB.questItemTold = nil
-  ns.Warnings.Update(true)
-  check(ns.UI.GetAlert("quest_items") == nil, "quest items: nothing before the quest log is loaded")
-  StubFrames[1].scripts.OnEvent(StubFrames[1], "QUEST_LOG_UPDATE")
-  ns.Warnings.Update(true)
-  check(
-    ns.UI.GetAlert("quest_items") == string.format(ns.L.WARN_QUEST_ITEMS_FMT, "Alte Zahnkette, Zerrissene Seite"),
-    "quest items: unneeded ones named (" .. tostring(ns.UI.GetAlert("quest_items")) .. ")"
-  )
-  check(IsiStatsCharDB.questItemTold[903] and IsiStatsCharDB.questItemTold[904], "quest items: remembered")
+  local function shown()
+    return ns.UI.GetAlert("quest_items")
+  end
   local lines = {}
   local tip = {
     AddLine = function(_, text)
       lines[#lines + 1] = text
     end,
   }
-  ns.QuestItems.OnTooltip(tip, { id = 903 })
-  ns.QuestItems.OnTooltip(tip, { id = 901 })
-  check(#lines == 1 and lines[1] == ns.L.QUEST_ITEM_SPARE, "quest items: tooltip line only for the unneeded one")
+  local function tooltip(id)
+    local before = #lines
+    ns.QuestItems.OnTooltip(tip, { id = id })
+    return #lines > before and lines[#lines] or nil
+  end
+  IsiStatsCharDB.questItemTold, IsiStatsCharDB.questItemQuests = nil, nil
+  ns.Warnings.Update(true)
+  check(shown() == nil, "quest items: nothing before the quest log is loaded")
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "QUEST_LOG_UPDATE")
+  ns.Warnings.Update(true)
+  check(
+    shown() == string.format(ns.L.WARN_QUEST_ITEMS_FMT, "Zerrissene Seite"),
+    "quest items: only the starter of a completed quest (" .. tostring(shown()) .. ")"
+  )
+  check(tooltip(904) == string.format(ns.L.QUEST_ITEM_DONE_FMT, "Die Seite"), "quest items: tooltip names the quest")
+  check(tooltip(903) == nil, "quest items: never seen with a quest - not reported")
+  check(tooltip(905) == nil, "quest items: starter of an open quest - not reported")
+  check(tooltip(901) == nil and tooltip(902) == nil, "quest items: needed by the log - not reported")
+  -- Quests leave the log: abandoned (not completed) keeps the items, completed frees them.
+  now = now + 5
+  log = { { questID = 6003, title = "Geißelsteine" } }
+  objectives[6003] = {}
+  ns.Warnings.Update(true)
+  check(shown() == nil, "quest items: abandoned quests and the repeatable turn-in - nothing")
+  check(tooltip(901) == nil and tooltip(902) == nil, "quest items: abandoned quest keeps its items")
+  log = {}
+  ns.Warnings.Update(true)
+  check(tooltip(907) == nil, "quest items: repeatable quest - never reported")
+  done[6001], done[6002], done[6003] = true, true, true
+  ns.Warnings.Update(true)
+  check(
+    shown() == string.format(ns.L.WARN_QUEST_ITEMS_FMT, "Wolfsfleisch, Versiegelter Brief"),
+    "quest items: items of completed quests (" .. tostring(shown()) .. ")"
+  )
+  check(tooltip(901) == string.format(ns.L.QUEST_ITEM_DONE_FMT, "Wölfe jagen"), "quest items: tooltip of the meat")
+  check(tooltip(907) == nil and tooltip(903) == nil, "quest items: repeatable and unknown still silent")
   now = now + 5
   ns.Warnings.Update(true)
-  check(ns.UI.GetAlert("quest_items") == nil, "quest items: hint gone after 5 s")
-  ns.Warnings.Update(true)
-  check(ns.UI.GetAlert("quest_items") == nil, "quest items: not again for the same items")
-  ns.QuestItems.OnTooltip(tip, { id = 903 })
-  check(#lines == 2, "quest items: tooltip keeps saying it")
+  check(shown() == nil, "quest items: hint gone after 5 s, not again")
+  check(tooltip(901) ~= nil, "quest items: tooltip keeps saying it")
   ns.SetRowEnabled("warn_quest_items", false)
-  ns.QuestItems.OnTooltip(tip, { id = 903 })
-  check(#lines == 2, "quest items: no tooltip line with the warning off")
+  check(tooltip(901) == nil, "quest items: no tooltip line with the warning off")
   ns.SetRowEnabled("warn_quest_items", true)
   for _, name in ipairs(names) do
     _G[name] = backup[name]

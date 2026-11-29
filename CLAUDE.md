@@ -47,14 +47,17 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
   unless cvar `loadDeprecationFallbacks` is set. Before using a classic global, check that
   Blizzard's source defines it outside `Blizzard_Deprecated*`.
-- Quest items (`QuestItems.lua`, user request 2026-11-29): bag items of class Quest (12) or marked by
-  `C_Container.GetContainerItemQuestInfo`. Needed when the name is in a log quest's
-  `C_QuestLog.GetQuestObjectives` text or `GetQuestLogQuestText(logIndex)` (description, objective text;
-  delivery letters), or when it starts a quest that is not done (`IsQuestFlaggedCompleted`) and not active.
-  Objectives carry no item ID: the name is the only link. Only after a `QUEST_LOG_UPDATE` (empty log at
-  login). Hint `quest_items` 5 s, silent, yellow, each item once per character
-  (`IsiStatsCharDB.questItemTold[itemID]`); tooltip line via `TooltipDataProcessor` while the warning is on.
-  Not used: `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
+- Quest items (`QuestItems.lua`, user request 2026-11-29): never risk an item that is still needed (user
+  decision 2026-11-29): reported only when the game confirms it is done with it. Starter item
+  (`C_Container.GetContainerItemQuestInfo` `questID`): its quest `IsQuestFlaggedCompleted`. Other items of
+  class Quest (12) or marked `isQuestItem`: seen named by log quests (`C_QuestLog.GetQuestObjectives` text,
+  `GetQuestLogQuestText(logIndex)` description / objective text for delivery letters; kept in
+  `IsiStatsCharDB.questItemQuests[itemID][questID]`), all of those quests flagged completed, none repeatable
+  (`IsRepeatableQuest`), and no log quest names it now. Never seen with a quest / abandoned / repeatable =
+  silent. Objectives carry no item ID: the name is the only link. Only after a `QUEST_LOG_UPDATE` (empty log at
+  login). Hint `quest_items` 5 s, silent, yellow, each item once per character (`IsiStatsCharDB.questItemTold`);
+  tooltip line with the quest title via `TooltipDataProcessor` while the warning is on. Not used:
+  `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), event
   `MINIMAP_UPDATE_TRACKING`; herbs 2383 / 8387, minerals 2580 / 8388.
 - Buff reminder: a new buff is one entry in `Buffs.LIST` (`Buffs.lua`, fields documented there); no
