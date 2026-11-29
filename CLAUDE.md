@@ -18,7 +18,8 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `QuestItems.lua` quest items no quest needs -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
-`UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands.
+`UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
+`Vip.lua` hidden VIP helpers.
 
 ## Target client
 
@@ -60,6 +61,14 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   no-guarantee line `QUEST_ITEM_RISK` (user request 2026-11-29: the user carries the risk; same note in README
   and `docs/curseforge.md` - keep it there). Not used:
   `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
+- Hidden VIP helper (`Vip.lua`, user request 2026-11-29, like isiBlightfallTracker's DK crosses): red cross
+  over Heroic Strike (all 9 warrior ranks, SkillLineAbility skill line 26) on the action bars (Blizzard, BT4,
+  ElvUI, Dominos; also through a macro) while a Protection warrior has 70 rage or less. Off by default, only
+  `/isistats vip` toggles it (`IsiStatsCharDB.vipHeroicCross`); keep it out of the settings, the slash help,
+  README, CHANGELOG and store text. Protection = the tree with skill line 257 holds more points than each other
+  tree (`C_Traits.GetGroupDisplayInfoByTreeID` + `GetGroupCurrencyInfo`, as the Camelot talent frame headers).
+  Rage is secret in combat: `UnitPowerPercent("player", 1, false, stepCurve)` (0..1 share; step 1 -> 0 at
+  0.705) goes straight into the cross's `SetAlpha` (takes secrets); never compare it. Not checked in game.
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), event
   `MINIMAP_UPDATE_TRACKING`; herbs 2383 / 8387, minerals 2580 / 8388.
 - Buff reminder: a new buff is one entry in `Buffs.LIST` (`Buffs.lua`, fields documented there); no

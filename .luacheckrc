@@ -15,6 +15,12 @@ globals = {
 }
 
 read_globals = {
+  "UnitPower",
+  "UnitPowerPercent",
+  "GetMacroSpell",
+  "GetActionInfo",
+  "C_Traits",
+  "C_CurveUtil",
   "C_AddOns",
   "C_DamageMeter",
   "C_Item",

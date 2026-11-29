@@ -718,6 +718,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     hookCharacterFrame()
     ns.ItemLevel.Setup()
     ns.QuestItems.Setup()
+    ns.Vip.Setup()
     ns.ChatHistory.Setup(db)
     for _, e in ipairs(REFRESH_EVENTS) do
       pcall(self.RegisterEvent, self, e)
@@ -982,6 +983,9 @@ SlashCmdList.ISISTATS = function(msg)
     else
       ns.ErrorLog.Print(out)
     end
+  elseif cmd == "vip" then
+    -- Hidden VIP helper (Vip.lua): not in the help text, the settings or the README.
+    out(ns.Vip.Toggle() and L.CMD_VIP_ON or L.CMD_VIP_OFF)
   elseif cmd == "debug" then
     -- Printed and kept in IsiStatsDB.lastDebug, so it can be read from the
     -- SavedVariables file after a /reload (no copying from the chat).

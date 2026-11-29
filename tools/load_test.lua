@@ -3361,6 +3361,171 @@ do
   ns.ResetRows()
 end
 
+-- Hidden VIP helper: cross over Heroic Strike while a Protection warrior has 70 rage or less.
+do
+  local names = {
+    "UnitClass",
+    "C_ClassTalents",
+    "C_Traits",
+    "C_CurveUtil",
+    "GetActionInfo",
+    "GetMacroSpell",
+    "UnitPowerPercent",
+    "UnitPower",
+    "UnitPowerMax",
+    "issecretvalue",
+    "CreateFrame",
+    "ActionButton3",
+    "ActionButton4",
+  }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local spent = { 5, 0, 31 } -- Arms, Fury, Protection
+  local rage, secretRage = 50, false
+  local SECRET = {}
+  UnitClass = function()
+    return "Krieger", "WARRIOR"
+  end
+  C_ClassTalents = {
+    GetActiveConfigID = function()
+      return 7
+    end,
+    HasUnspentTalentPoints = function()
+      return false
+    end,
+  }
+  C_Traits = {
+    GetConfigInfo = function()
+      return { treeIDs = { 900 } }
+    end,
+    GetGroupDisplayInfoByTreeID = function()
+      return {
+        { groupID = 11, skillLineID = 26 },
+        { groupID = 12, skillLineID = 256 },
+        { groupID = 13, skillLineID = 257 },
+      }
+    end,
+    GetGroupCurrencyInfo = function(_, groupIDs)
+      local out = {}
+      for i, id in ipairs(groupIDs) do
+        out[i] = { traitNodeGroupID = id, currencyInfos = { { spent = spent[i] } } }
+      end
+      return out
+    end,
+  }
+  C_CurveUtil = {
+    CreateCurve = function()
+      local points = {}
+      return {
+        SetType = function() end,
+        AddPoint = function(_, x, y)
+          points[#points + 1] = { x, y }
+        end,
+        Evaluate = function(_, x)
+          local y = points[1][2]
+          for _, pt in ipairs(points) do
+            if x >= pt[1] then
+              y = pt[2]
+            end
+          end
+          return y
+        end,
+      }
+    end,
+  }
+  UnitPowerPercent = function(_, power, _, curve)
+    if power ~= 1 then
+      return nil
+    end
+    if secretRage then
+      return SECRET
+    end
+    return curve and curve:Evaluate(rage / 100) or rage / 100
+  end
+  issecretvalue = function(v)
+    return v == SECRET
+  end
+  local actions = { [3] = { "spell", 285 }, [4] = { "macro", 1 } }
+  GetActionInfo = function(slot)
+    local a = actions[slot]
+    if a then
+      return a[1], a[2]
+    end
+  end
+  GetMacroSpell = function()
+    return 11567
+  end
+  local createFrame = CreateFrame
+  CreateFrame = function(...)
+    local f = createFrame(...)
+    f.SetAlpha = function(self, a)
+      self.alpha = a
+    end
+    return f
+  end
+  local function button(slot)
+    local b = createFrame("CheckButton")
+    b.action = slot
+    b.shown = true
+    b.IsVisible = function(self)
+      return self.shown
+    end
+    b.GetSize = function()
+      return 36, 36
+    end
+    return b
+  end
+  ActionButton3, ActionButton4 = button(3), button(4)
+  local function fire(event, ...)
+    for _, frame in ipairs(StubFrames) do
+      if frame.scripts.OnEvent and frame ~= StubFrames[1] then
+        frame.scripts.OnEvent(frame, event, ...)
+      end
+    end
+  end
+  Enum = Enum or {}
+  local curveTypes = Enum.LuaCurveType
+  Enum.LuaCurveType = { Linear = 0, Step = 1 }
+  IsiStatsCharDB.vipHeroicCross = nil
+  ns.Vip.Setup()
+  check(#ns.Vip.Crosses() == 0, "vip: off by default, no cross")
+  SlashCmdList.ISISTATS("vip")
+  check(ns.Vip.IsOn() and IsiStatsCharDB.vipHeroicCross == true, "vip: /isistats vip switches it on")
+  local crosses = ns.Vip.Crosses()
+  check(#crosses == 2, "vip: cross on Heroic Strike, also through a macro (" .. #crosses .. ")")
+  check(crosses[1] and crosses[1].alpha == 1, "vip: 50 rage - cross shown")
+  rage = 70
+  fire("UNIT_POWER_FREQUENT", "player", "RAGE")
+  check(crosses[1].alpha == 1, "vip: 70 rage - still shown")
+  rage = 71
+  fire("UNIT_POWER_FREQUENT", "player", "RAGE")
+  check(crosses[1].alpha == 0 and crosses[2].alpha == 0, "vip: over 70 rage - hidden")
+  secretRage = true
+  fire("UNIT_POWER_FREQUENT", "player", "RAGE")
+  check(crosses[1].alpha == SECRET, "vip: secret rage goes straight into SetAlpha")
+  secretRage = false
+  actions[4] = { "spell", 23922 }
+  fire("ACTIONBAR_SLOT_CHANGED", 4)
+  check(#ns.Vip.Crosses() == 1, "vip: button changed - its cross gone")
+  spent = { 31, 5, 0 }
+  fire("TRAIT_CONFIG_UPDATED")
+  check(#ns.Vip.Crosses() == 0, "vip: Arms warrior - no cross")
+  spent = { 0, 20, 20 }
+  fire("TRAIT_CONFIG_UPDATED")
+  check(#ns.Vip.Crosses() == 0, "vip: Protection only tied - no cross")
+  spent = { 0, 0, 31 }
+  fire("TRAIT_CONFIG_UPDATED")
+  check(#ns.Vip.Crosses() == 1, "vip: Protection again - cross back")
+  SlashCmdList.ISISTATS("vip")
+  check(not ns.Vip.IsOn() and #ns.Vip.Crosses() == 0, "vip: switched off - crosses gone")
+  Enum.LuaCurveType = curveTypes
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

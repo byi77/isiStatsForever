@@ -32,3 +32,4 @@ CombatCache.lua
 UI.lua
 Options.lua
 Core.lua
+Vip.lua
