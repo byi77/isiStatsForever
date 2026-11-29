@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: more shipped flight times (21 Alliance routes, 10 new, 1 updated), measured in game.
+
 - Added: every setting has a mouse-over help that says what it does, and every row, pill and tile in the window has a tooltip.
 - Fixed: long setting names were cut off; they are shorter now and wrap to a second line instead of being cut.
 - Changed: the quest item setting's help says plainly that we take no responsibility for items you delete or sell; it is only a hint.
