@@ -128,7 +128,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `C_ClassTalents.HasUnspentTalentPoints()` (bool, class points, spec points).
 - Kills (`Session.lua`): a `CHAT_MSG_COMBAT_XP_GAIN` event counts, its text is never read (may be
   secret); its XP is the `PLAYER_XP_UPDATE` gain within 1 s, in either order. Session = since
-  `PLAYER_ENTERING_WORLD(isInitialLogin = true)`, kept in `IsiStatsCharDB.session`.
+  `PLAYER_ENTERING_WORLD(isInitialLogin = true)`, kept in `IsiStatsCharDB.session`, with the recent kills' XP
+  (`killGains`) and the weapon skill-up pace (`skillSeen`, `GetTime()` runs on across a reload) since 2026-11-29,
+  so a `/reload` keeps everything; an unreadable start gold is taken at the next `PLAYER_MONEY`.
 - When a feature stops producing data without an error, check the API member first
   (`/isistats debug` prints what exists).
 

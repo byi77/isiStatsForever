@@ -4,7 +4,9 @@ local call, num, isSecret = U.call, U.num, U.isSecret
 
 -- Session values since the login (kept across /reload, started again on a
 -- real login or by /isistats session reset): played time, XP, gold and kills
--- that gave XP. Also the XP of the recent kills, for "kills to the next level".
+-- that gave XP. Also the XP of the recent kills, for "kills to the next level",
+-- and the pace of the weapon skill-ups: both live in the saved session too, so
+-- a /reload keeps them (user request 2026-11-29).
 --
 -- A kill is a CHAT_MSG_COMBAT_XP_GAIN event (its text is not read: it may be
 -- secret in combat); the XP of that kill is the gain of the PLAYER_XP_UPDATE
@@ -23,8 +25,9 @@ local MIN_KILLS = 3 -- fewer: no estimate
 local charDB
 local killAt -- GetTime() of a kill message still waiting for its XP gain
 local lastGain, lastGainAt -- an XP gain still waiting for a kill message
-local killGains = {}
--- Weapon skill-ups of this session (not saved): id -> { rank, at, ups = { { dt, gain } } }
+local killGains = {} -- = charDB.session.killGains
+-- Weapon skill-ups of this session: id -> { rank, at, ups = { { dt, gain } } }
+-- (= charDB.session.skillSeen; `at` is GetTime(), which runs on across a /reload)
 local skillSeen = {}
 local merchantCost -- repair costs at the open vendor, nil without one
 
@@ -46,16 +49,33 @@ local function money()
 end
 
 function Session.Reset()
-  charDB.session = { start = time(), money = money(), xp = 0, kills = 0, killXP = 0, deaths = 0, repairs = 0 }
-  killGains = {}
+  killGains, skillSeen = {}, {}
+  charDB.session = {
+    start = time(),
+    money = money(),
+    xp = 0,
+    kills = 0,
+    killXP = 0,
+    deaths = 0,
+    repairs = 0,
+    killGains = killGains,
+    skillSeen = skillSeen,
+  }
   killAt, lastGain, lastGainAt = nil, nil, nil
 end
 
 function Session.Init(saved)
   charDB = saved
-  if type(charDB.session) ~= "table" then
+  local s = charDB.session
+  if type(s) ~= "table" then
     Session.Reset()
+    return
   end
+  -- after a /reload: the saved kills and skill-ups (a session from before
+  -- this was saved starts them empty)
+  s.killGains = type(s.killGains) == "table" and s.killGains or {}
+  s.skillSeen = type(s.skillSeen) == "table" and s.skillSeen or {}
+  killGains, skillSeen = s.killGains, s.skillSeen
 end
 
 local function addKillGain(gain)
@@ -126,7 +146,9 @@ end
 
 function Session.OnEvent(event, isInitialLogin)
   local s = charDB and charDB.session
-  if event == "PLAYER_DEAD" and s then
+  if event == "PLAYER_MONEY" and s and s.money == nil then
+    s.money = money() -- the gold could not be read at the login
+  elseif event == "PLAYER_DEAD" and s then
     s.deaths = (s.deaths or 0) + 1
   elseif event == "MERCHANT_SHOW" then
     merchantCost = repairCost()

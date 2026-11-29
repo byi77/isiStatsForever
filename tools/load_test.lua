@@ -2412,6 +2412,34 @@ do
   check(ns.Session.FormatMoney(-2500) == "-25|cffc7c7cfs|r 0|cffeda55fc|r", "gold text")
   ev.scripts.OnEvent(ev, "PLAYER_ENTERING_WORLD", false, true)
   check(ns.Session.Values().kills == 5, "session kept across /reload")
+  -- A real /reload: the saved variables come back as a copy and Session.lua
+  -- starts fresh (no memory of this run).
+  do
+    local function copy(t)
+      if type(t) ~= "table" then
+        return t
+      end
+      local out = {}
+      for k, v in pairs(t) do
+        out[k] = copy(v)
+      end
+      return out
+    end
+    local fresh = setmetatable({}, { __index = ns })
+    assert(loadfile("Session.lua"))("isiStatsForever", fresh)
+    fresh.Session.Init({ session = copy(IsiStatsCharDB.session) })
+    local _, kept = fresh.Session.KillsToLevel(750)
+    check(kept == 80, "kills to level: the kills' XP kept across /reload")
+    check(fresh.Session.Values().gold == -2500, "session gold kept across /reload")
+    local old = { session = { start = 1, money = 5, xp = 0, kills = 0, killXP = 0, deaths = 0, repairs = 0 } }
+    fresh.Session.Init(old)
+    check(type(old.session.killGains) == "table", "session from an older version: kills list added")
+    old.session.money = nil
+    copper = 9000
+    fresh.Session.OnEvent("PLAYER_MONEY")
+    check(old.session.money == 9000, "start gold taken at the next money change when unknown")
+    copper = 7500
+  end
   ev.scripts.OnEvent(ev, "PLAYER_ENTERING_WORLD", true, false)
   check(ns.Session.Values().kills == 0, "session new on login")
 
@@ -2436,6 +2464,12 @@ do
     ev.scripts.OnEvent(ev, "SKILL_LINES_CHANGED")
   end
   check(ns.Session.SkillEta(ns.Skills.SKILL.BOWS, rank, 150) == 97 * 60, "skill time to the maximum")
+  do -- a /reload keeps the pace (saved with the session)
+    local fresh = setmetatable({}, { __index = ns })
+    assert(loadfile("Session.lua"))("isiStatsForever", fresh)
+    fresh.Session.Init(IsiStatsCharDB)
+    check(fresh.Session.SkillEta(ns.Skills.SKILL.BOWS, rank, 150) == 97 * 60, "skill pace kept across /reload")
+  end
   now = now + 3600
   rank = rank + 1
   ns.Session.OnSkillsChanged()
