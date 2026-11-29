@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the gathering tracking warning could stay away after switching Find Herbs / Find Minerals off; it now also reacts to the game's tracking setting and checks again every 30 seconds.
+
 ## 0.15.6 - 2026-11-29
 
 - Added: quest item check, built to never point at an item you still need. An item in your bags is only reported once the game confirms its quest is completed: the quest it starts, or every quest it was seen with in your log. Items of abandoned or repeatable quests, and items never seen with a quest, are left alone. A short silent yellow hint names each item once; its tooltip says which quest was completed. Switchable. No guarantee: we take no responsibility for items you delete, destroy or sell - it is only a hint.

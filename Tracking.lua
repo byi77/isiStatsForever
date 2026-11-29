@@ -29,7 +29,20 @@ Tracking.EVENTS = {
   PLAYER_REGEN_ENABLED = true,
   PLAYER_ALIVE = true,
   PLAYER_UNGHOST = true,
+  -- Blizzard's own tracking button (Mainline Minimap.lua, loaded by Forever)
+  -- also updates on this cvar; switching a tracking may only change it
+  -- (bug 2026-11-29: no warning after switching the tracking off).
+  CVAR_UPDATE = true,
 }
+local TRACKING_CVAR = "minimapTrackedInfov4"
+
+-- CVAR_UPDATE only for the tracking cvar (it fires for every cvar).
+function Tracking.Relevant(event, arg1)
+  if event ~= "CVAR_UPDATE" then
+    return true
+  end
+  return not isSecret(arg1) and arg1 == TRACKING_CVAR
+end
 
 local checkRun = 0
 

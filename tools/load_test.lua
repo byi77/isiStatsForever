@@ -1486,8 +1486,8 @@ do
       return list()[index]
     end,
   }
-  local function fire(event)
-    StubFrames[1].scripts.OnEvent(StubFrames[1], event or "MINIMAP_UPDATE_TRACKING")
+  local function fire(event, arg1)
+    StubFrames[1].scripts.OnEvent(StubFrames[1], event or "MINIMAP_UPDATE_TRACKING", arg1)
   end
   local function settle()
     local due = timers
@@ -1528,6 +1528,20 @@ do
   check(alert.text == ns.L.WARN_TRACKING_FMT:format("Mineraliensuche"), "warning names the tracking")
   settle()
   check(alert.shown, "stays")
+  -- Switching the tracking may only change the tracking cvar (bug 2026-11-29).
+  local soundsBefore = sounds
+  mineralsOn = true
+  fire("CVAR_UPDATE", "minimapTrackedInfov4")
+  check(not alert.shown, "tracking switched on (cvar only): warning gone at once")
+  settle()
+  mineralsOn = false
+  fire("CVAR_UPDATE", "someOtherCVar")
+  settle()
+  check(not alert.shown, "another cvar: no check")
+  fire("CVAR_UPDATE", "minimapTrackedInfov4")
+  settle()
+  check(alert.shown, "tracking switched off (cvar only): warning back")
+  sounds = soundsBefore
   check(after3s("LOADING_SCREEN_DISABLED"), "stays after a loading screen")
   combat = true
   check(after3s("SKILL_LINES_CHANGED"), "stays in combat")

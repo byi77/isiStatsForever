@@ -766,6 +766,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       C_Timer.NewTicker(30, function()
         ns.RequestRefresh()
         ns.Warnings.Update() -- poisons and imbues run out without an event
+        ns.Tracking.Update() -- safety net: a tracking switch without any event we listen to
       end)
     end
   else
@@ -813,7 +814,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     if PRIME_EVENTS[event] then
       ns.Data.Prime()
     end
-    if ns.Tracking.EVENTS[event] then
+    if ns.Tracking.EVENTS[event] and ns.Tracking.Relevant(event, arg1) then
       ns.Tracking.Schedule()
     end
     if event == "LOADING_SCREEN_ENABLED" then

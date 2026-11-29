@@ -69,8 +69,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   tree (`C_Traits.GetGroupDisplayInfoByTreeID` + `GetGroupCurrencyInfo`, as the Camelot talent frame headers).
   Rage is secret in combat: `UnitPowerPercent("player", 1, false, stepCurve)` (0..1 share; step 1 -> 0 at
   0.705) goes straight into the cross's `SetAlpha` (takes secrets); never compare it. Not checked in game.
-- Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), event
-  `MINIMAP_UPDATE_TRACKING`; herbs 2383 / 8387, minerals 2580 / 8388.
+- Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
+  `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
+  Mainline Minimap.lua that Forever loads; bug 2026-11-29: no warning after switching off), plus the 30 s ticker
+  in Core as a safety net; herbs 2383 / 8387, minerals 2580 / 8388.
 - Buff reminder: a new buff is one entry in `Buffs.LIST` (`Buffs.lua`, fields documented there); no
   catalog, locale or option edits. Take every spell ID of the name from the game data.
 - Buff warnings (user decision 2026-11-22): `warnMissing` = text kept like the tracking warning (brief, repeats);
