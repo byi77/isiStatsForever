@@ -20,6 +20,7 @@ Session.lua
 ChatHistory.lua
 Skills.lua
 Tracking.lua
+QuestItems.lua
 Warnings.lua
 Buffs.lua
 FlightSeeds.lua

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: quest item check. Quest items in your bags that no quest in your log needs any more (not in its objectives or quest text, or the quest they start is already done) are named once in a short silent yellow hint, and their tooltip says "No quest in your log needs this"; switchable.
+
 - Changed: the combat start / end text now visibly floats upwards while it fades (starts a bit lower, rises 150 px, fast at first, then slower).
 
 ## 0.15.5 - 2026-11-29

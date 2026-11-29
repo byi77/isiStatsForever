@@ -717,6 +717,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.Options.Register()
     hookCharacterFrame()
     ns.ItemLevel.Setup()
+    ns.QuestItems.Setup()
     ns.ChatHistory.Setup(db)
     for _, e in ipairs(REFRESH_EVENTS) do
       pcall(self.RegisterEvent, self, e)
@@ -834,6 +835,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       if db.combatBanner then
         ns.UI.ShowCombatBanner(L.COMBAT_END, "good")
       end
+    end
+    if event == "QUEST_LOG_UPDATE" then
+      ns.QuestItems.OnQuestLog()
     end
     if ns.Warnings.EVENTS[event] or ns.Warnings.UNIT_EVENTS[event] then
       ns.Warnings.Update() -- after SetInFight
