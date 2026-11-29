@@ -77,6 +77,7 @@ local POISONS = { 2842 } -- the rogue's Poisons skill spell
 local ROCKBITER = { 8017, 8018, 8019, 10399, 16314, 16315, 16316 } -- the shaman's first imbue
 local RIGHTEOUS_FURY = { 25780, 407627 }
 local REAGENT_LOW = 5
+local RES_SICKNESS = { 15007 } -- Resurrection Sickness (10 min after the spirit healer)
 local BAGS_LOW = 2 -- free slots in the normal bags
 local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon and character
 local bagHint -- { text, ends } of that hint while it is shown
@@ -548,6 +549,8 @@ end
 --            the bags and auras are empty for a moment after loading screens)
 --   silent   true: no warning sound when it appears
 --   color    palette key of the text (default "bad")
+--   sticky   true: stays on screen without a sound while the cause lasts
+--            (UI.SetAlert sticky; user request 2026-11-29)
 --   notice   seconds: shown once for this long while the cause lasts, then
 --            hidden until the cause is gone and comes again (user decision
 --            2026-11-27 for the weapon skill text: once per fight, briefly)
@@ -933,6 +936,18 @@ Warnings.LIST = {
     end,
   },
   {
+    -- User request 2026-11-29: on screen, without a sound, until it is gone.
+    key = "res_sickness",
+    delay = 0,
+    sticky = true,
+    silent = true,
+    color = "warn",
+    check = function()
+      local on = hasAura(RES_SICKNESS)
+      return on and L.WARN_RES_SICKNESS or on
+    end,
+  },
+  {
     key = "durability",
     check = function()
       local worst = 0
@@ -1049,7 +1064,7 @@ local function show(warning, text)
       return
     end
   end
-  ns.UI.SetAlert(key, text, warning.silent, warning.color or "bad")
+  ns.UI.SetAlert(key, text, warning.silent, warning.color or "bad", warning.sticky)
 end
 
 -- ITEM_DATA_LOAD_RESULT (registered by Core): only for a name asked for.

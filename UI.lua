@@ -1083,7 +1083,9 @@ end
 -- for ALERT_SHOW seconds with the warning sound (unless its caller does the
 -- sound), then hidden, and while its caller keeps it (the cause lasts) it comes
 -- back for ALERT_SHOW seconds every ALERT_REPEAT seconds, with the sound again.
--- UI.GetAlert still answers with the text while it waits hidden.
+-- UI.GetAlert still answers with the text while it waits hidden. A sticky
+-- alert (resurrection sickness, user request 2026-11-29) stays on screen
+-- without any sound until its caller takes it away.
 local ALERT_FIRST = { fishing = 1, tracking = 2 }
 local ALERT_LINE_H = 32
 local ALERT_BOX_H = 28
@@ -1096,6 +1098,7 @@ local ALERT_REPEAT = 180
 local ALERT_TICK = 0.5
 local alerts, alertTexts, alertColors = nil, {}, {}
 local alertSince, alertSilent = {}, {} -- key -> GetTime() it was last shown; key -> no sound
+local alertSticky = {} -- key -> stays on screen while kept, never a sound
 local alertClock -- frame whose OnUpdate hides and brings back the alerts
 local alertsOnScreen = {} -- key -> true while drawn
 
@@ -1179,7 +1182,7 @@ local function drawAlerts()
   local keys = {}
   alertsOnScreen = {}
   for name in pairs(alertTexts) do
-    if now - (alertSince[name] or now) < ALERT_SHOW then
+    if alertSticky[name] or now - (alertSince[name] or now) < ALERT_SHOW then
       keys[#keys + 1] = name
       alertsOnScreen[name] = true
     end
@@ -1208,7 +1211,9 @@ local function alertTick()
   local now, changed = alertNow(), false
   for name in pairs(alertTexts) do
     local age = now - (alertSince[name] or now)
-    if age >= ALERT_REPEAT then
+    if alertSticky[name] then -- luacheck: ignore 542
+      -- stays on screen, never comes back with a sound
+    elseif age >= ALERT_REPEAT then
       alertSince[name] = now
       changed = true
       if not alertSilent[name] then
@@ -1246,12 +1251,15 @@ end
 -- For the offline test: run the clock once.
 UI.AlertTick = alertTick
 
-function UI.SetAlert(key, text, silent, color)
+-- sticky: stays on screen while kept, no sound (also not with silent false).
+function UI.SetAlert(key, text, silent, color, sticky)
   if alertTexts[key] == text then
     return
   end
   local appears = text ~= nil and alertTexts[key] == nil
   alertTexts[key], alertColors[key] = text, color
+  alertSticky[key] = text ~= nil and sticky or nil
+  silent = silent or alertSticky[key]
   alertSilent[key] = silent or nil
   if text == nil then
     alertSince[key] = nil

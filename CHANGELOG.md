@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a Resurrection Sickness warning. While the debuff is on (10 minutes after the spirit healer), a yellow text stays at the top of the screen without a sound until it runs out; switchable in the settings.
+
 ## 0.15.4 - 2026-11-28
 
 - Changed: in combat, melee and ranged damage and attack speed are shown live instead of greyed out, so haste, damage and attack power buffs of the fight (Slice and Dice, Flurry, Rapid Fire, Death Wish, Blessing of Might, druid forms, trinkets...) count in.

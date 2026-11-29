@@ -252,6 +252,15 @@ do
   ns.UI.SetAlert("nag", nil)
   ns.UI.SetAlert("quiet", nil)
   check(not alertVisible, "all taken away: hidden")
+  soundCount = 0
+  ns.UI.SetAlert("sticky", "Wiederbelebungsnachwirkungen", false, "warn", true)
+  check(alertVisible and soundCount == 0, "sticky alert: shown without sound")
+  alertClockNow = 1700
+  ns.UI.AlertTick()
+  check(alertVisible and soundCount == 0, "sticky alert: still on screen after minutes, no sound")
+  ns.UI.SetAlert("sticky", nil)
+  check(not alertVisible, "sticky alert taken away: hidden")
+  soundCount = 4
   GetTime = alertTime
   ns.UI.SetAlert("fishing", ns.L.WARN_FISHING_COMBAT)
   ns.UI.SetAlert("tracking", "Radar")
@@ -474,6 +483,12 @@ do
   auras[13159] = nil
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("aspect") == nil, "aspect changed: gone at once")
+  auras[15007] = {}
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("res_sickness") == ns.L.WARN_RES_SICKNESS, "resurrection sickness: text at once")
+  auras[15007] = nil
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("res_sickness") == nil, "resurrection sickness gone: text gone")
   check(shown("pet_missing") == nil, "pet there: fine")
   deadPet = true
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
