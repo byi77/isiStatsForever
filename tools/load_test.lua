@@ -1524,7 +1524,7 @@ do
   check(sounds == 0, "no sound before it appears")
   settle()
   check(alert.shown, "mining without tracking: warning")
-  check(sounds == 1, "sound once when the warning appears")
+  check(sounds == 0, "no sound when the warning appears (stays on screen silently)")
   check(alert.text == ns.L.WARN_TRACKING_FMT:format("Mineraliensuche"), "warning names the tracking")
   settle()
   check(alert.shown, "stays")
@@ -1551,7 +1551,9 @@ do
   check(after3s(), "stays while the list is not loaded")
   loaded, secret = true, true
   check(after3s(), "stays while the state is hidden")
-  check(sounds == 1, "no more sounds while it stays")
+  check(sounds == 0, "no sound while it stays")
+  ns.UI.AlertTick()
+  check(ns.UI.GetAlert("tracking") ~= nil, "stays on screen (not the 5 s cycle)")
   secret, mineralsOn = false, true
   fire()
   check(not alert.shown, "gone at once when switched on")
@@ -1559,9 +1561,20 @@ do
   check(not alert.shown, "stays gone while on")
   mineralsOn = false
   check(after3s(), "back when switched off")
-  check(sounds == 2, "sound again when it appears again")
+  check(sounds == 0, "no sound when it appears again")
   herb = true
-  check(after3s() and sounds == 2, "only the text changes: no sound")
+  check(after3s() and sounds == 0, "only the text changes: no sound")
+  -- Dead or a ghost: no text; back once alive (tracking is lost on death).
+  local deadBackup = UnitIsDeadOrGhost
+  UnitIsDeadOrGhost = function()
+    return true
+  end
+  check(not after3s("PLAYER_DEAD"), "dead: no tracking text")
+  UnitIsDeadOrGhost = function()
+    return false
+  end
+  check(after3s("PLAYER_ALIVE"), "alive again without tracking: text back")
+  UnitIsDeadOrGhost = deadBackup
 
   reset()
   check(not alert.shown, "profession unlearned: gone")

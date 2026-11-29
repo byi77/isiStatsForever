@@ -27,6 +27,7 @@ Tracking.EVENTS = {
   LOADING_SCREEN_DISABLED = true,
   PLAYER_ENTERING_WORLD = true,
   PLAYER_REGEN_ENABLED = true,
+  PLAYER_DEAD = true,
   PLAYER_ALIVE = true,
   PLAYER_UNGHOST = true,
   -- Blizzard's own tracking button (Mainline Minimap.lua, loaded by Forever)
@@ -94,12 +95,20 @@ end
 
 -- Shows or hides the text for the state right now. "unknown" leaves it as it
 -- is: a loading screen or a hidden value says nothing about the tracking.
+-- The text stays on screen without a sound while the tracking is off (user
+-- request 2026-11-29: after a death the tracking was gone and the brief text
+-- went unnoticed), not while dead or a ghost (the tracking comes back with
+-- the player only when switched on again).
 function Tracking.Update()
   local state, names = Tracking.State()
-  if state == "on" or state == "none" or not ns.IsRowEnabled("warn_tracking") then
+  local dead = call(UnitIsDeadOrGhost, "player")
+  if isSecret(dead) then
+    return
+  end
+  if state == "on" or state == "none" or dead or not ns.IsRowEnabled("warn_tracking") then
     ns.UI.SetAlert("tracking", nil)
   elseif state == "off" then
-    ns.UI.SetAlert("tracking", string.format(L.WARN_TRACKING_FMT, names))
+    ns.UI.SetAlert("tracking", string.format(L.WARN_TRACKING_FMT, names), true, nil, true)
   end
 end
 

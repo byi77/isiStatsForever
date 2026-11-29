@@ -13,8 +13,8 @@
 
 - **Buff reminder**: Well-Rested (sleeping bag, with stacks, below level 60) and Might of Stormwind with time left at the top of the window, red when missing. A screen warning before they run out (15 / 5 minutes), and a brief reminder while Well-Rested is missing.
 - **Fishing pole warning**: red row while a fishing pole is equipped; when combat starts with it, a screen warning, once per fight.
-- **Warnings that don't nag**: every screen warning shows for 5 seconds, then goes away, and comes back briefly every 3 minutes while the cause lasts. Silent by default, a warning sound can be switched on in the settings.
-- **Gathering tracking warning**: a screen reminder while you have herbalism or mining and Find Herbs / Find Minerals is off.
+- **Warnings that don't nag**: every screen warning shows for 5 seconds, then goes away, and comes back briefly every 3 minutes while the cause lasts (gathering tracking off and Resurrection Sickness stay on screen silently). Silent by default, a warning sound can be switched on in the settings.
+- **Gathering tracking warning**: a text that stays on screen, without sound, while you have herbalism or mining and Find Herbs / Find Minerals is off (e.g. after a death).
 - **Class and gear warnings**: screen reminders for low soul shards, low ammo, Cheetah / Pack aspect in combat, an unhappy or missing pet, missing Battle Shout, Defensive Stance without a shield, missing poisons, imbues and self buffs, low reagents and broken gear.
 - **Flight times**: every whole flight you take is measured and saved on your own install; measured times of many routes ship with the addon, and your own measurement always wins. The flight map tooltip shows the time of each flight point (or a ~ estimate from saved stretches), and during the flight a bar shows start -> destination with the time left (counting up when the time is not known yet).
 - **Leftover quest items**: a quiet hint and a tooltip line for quest items whose quest the game confirms as completed (abandoned, repeatable and unknown ones are left alone). *No guarantee: destroying, selling or otherwise getting rid of an item is at your own risk.*
