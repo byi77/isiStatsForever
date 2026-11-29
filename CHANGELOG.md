@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Changed: the damage meter is only cleared once the group has lasted 6 seconds, so someone joining and leaving right away no longer wipes it.
+## 0.15.5 - 2026-11-29
 
 - Added: a Resurrection Sickness warning. While the debuff is on (10 minutes after the spirit healer), a yellow text stays at the top of the screen without a sound until it runs out; switchable in the settings.
+- Changed: the damage meter is only cleared once the group has lasted 6 seconds, so someone joining and leaving right away no longer wipes it.
 
 ## 0.15.4 - 2026-11-28
 
