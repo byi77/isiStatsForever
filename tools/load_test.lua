@@ -907,28 +907,54 @@ do
       lines[#lines + 1] = text
     end
   end
+  local afterBackup, held = C_Timer.After, {}
+  C_Timer.After = function(delay, fn)
+    held[#held + 1] = { delay = delay, fn = fn }
+  end
+  local function hold() -- the group lasted: run the timers waiting for it
+    local due = held
+    held = {}
+    for _, t in ipairs(due) do
+      check(t.delay == 6, "meter waits 6 s for the group")
+      t.fn()
+    end
+  end
   local function group(event, guid)
     StubFrames[1].scripts.OnEvent(StubFrames[1], event, 1, guid)
   end
   check(IsiStatsDB.resetMeterOnJoin == true, "meter reset on by default")
   group("GROUP_FORMED", "Party-1")
-  check(resets == 1, "own group: meter cleared")
+  check(resets == 0, "own group: not cleared before it lasted 6 s")
+  hold()
+  check(resets == 1, "own group after 6 s: meter cleared")
   check(lines[1] and lines[1]:find(ns.L.METER_RESET_DONE, 1, true), "chat line says so")
   group("GROUP_JOINED", "Party-1")
+  hold()
   check(resets == 1, "formed and joined for one group: one reset")
+  group("GROUP_FORMED", "Party-5")
+  group("GROUP_JOINED", "Party-5")
+  check(#held == 1, "formed and joined while waiting: one timer")
+  group("GROUP_LEFT", "Party-5")
+  hold()
+  check(resets == 1, "someone joined and left within 6 s: kept")
   group("GROUP_JOINED", "Party-2")
+  hold()
   check(resets == 2, "next group: cleared again")
   ns.SetResetMeterOnJoin(false)
   group("GROUP_JOINED", "Party-3")
+  hold()
   check(resets == 2 and IsiStatsDB.resetMeterOnJoin == false, "switched off: kept")
   ns.SetResetMeterOnJoin(true)
   group("GROUP_JOINED", nil)
   group("GROUP_FORMED", nil)
+  hold()
   check(resets == 3, "unreadable group id: one reset for both events")
   C_DamageMeter = {}
   group("GROUP_JOINED", "Party-4")
+  hold()
   check(#lines == 3, "no meter API: nothing happens")
   C_DamageMeter = nil
+  C_Timer.After = afterBackup
   print, GetTime = printBackup, timeBackup
 end
 

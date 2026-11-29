@@ -228,8 +228,12 @@ end
 -- GROUP_JOINED on a login or /reload inside a group, so those keep the numbers.
 -- GROUP_FORMED and GROUP_JOINED can both come for one group: its partyGUID
 -- makes that one reset; without a readable GUID, one per JOIN_SAME_GROUP seconds.
+-- The group must last METER_GROUP_HOLD seconds first (user request 2026-11-29:
+-- someone joining and leaving at once must not clear it); GROUP_LEFT cancels.
 local JOIN_SAME_GROUP = 2
+local METER_GROUP_HOLD = 6
 local meterGroup, meterResetAt
+local meterRun, meterPending = 0, nil -- run counter of the hold timer; group it waits for
 
 function ns.GetResetMeterOnJoin()
   return db and db.resetMeterOnJoin and true or false
@@ -332,13 +336,13 @@ local function onMerchantShow()
   end
 end
 
-local function resetMeterOnJoin(partyGUID)
+local function resetMeterNow(group)
   local meter = type(C_DamageMeter) == "table" and C_DamageMeter or nil
   local reset = meter and meter.ResetAllCombatSessions
   if not db.resetMeterOnJoin or type(reset) ~= "function" then
     return
   end
-  local group, now = ns.Util.str(partyGUID), ns.Util.num(ns.Util.call(GetTime))
+  local now = ns.Util.num(ns.Util.call(GetTime))
   if group then
     if group == meterGroup then
       return
@@ -350,6 +354,37 @@ local function resetMeterOnJoin(partyGUID)
   if pcall(reset) then
     print("|cff1e90ffisiStatsForever|r: " .. L.METER_RESET_DONE)
   end
+end
+
+-- GROUP_JOINED / GROUP_FORMED: clear only once the group has lasted
+-- METER_GROUP_HOLD seconds without a GROUP_LEFT.
+local function resetMeterOnJoin(partyGUID)
+  if not db.resetMeterOnJoin then
+    return
+  end
+  local group = ns.Util.str(partyGUID) or false
+  if meterPending ~= nil and meterPending == group then
+    return -- formed and joined for one group: the first timer is enough
+  end
+  local after = type(C_Timer) == "table" and C_Timer.After or nil
+  if type(after) ~= "function" then
+    return
+  end
+  meterRun = meterRun + 1
+  local run = meterRun
+  meterPending = group
+  after(METER_GROUP_HOLD, function()
+    if meterRun ~= run then
+      return
+    end
+    meterPending = nil
+    resetMeterNow(group or nil)
+  end)
+end
+
+local function meterGroupLeft()
+  meterRun = meterRun + 1
+  meterPending = nil
 end
 
 function ns.IsLocked()
@@ -710,6 +745,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     pcall(self.RegisterEvent, self, "LOADING_SCREEN_ENABLED")
     pcall(self.RegisterEvent, self, "GROUP_JOINED")
     pcall(self.RegisterEvent, self, "GROUP_FORMED")
+    pcall(self.RegisterEvent, self, "GROUP_LEFT")
     pcall(self.RegisterEvent, self, "ITEM_DATA_LOAD_RESULT")
     pcall(self.RegisterEvent, self, "MERCHANT_SHOW")
     ns.Buffs.SetLoading(false)
@@ -733,6 +769,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
   else
     if event == "GROUP_JOINED" or event == "GROUP_FORMED" then
       resetMeterOnJoin(arg2)
+      return
+    elseif event == "GROUP_LEFT" then
+      meterGroupLeft()
       return
     elseif event == "ITEM_DATA_LOAD_RESULT" then
       ns.Warnings.OnItemLoaded(arg1)

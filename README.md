@@ -21,7 +21,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Gear durability** as a row, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs in the session, flight statistics.
 - **Combat banner**: a big fading text in the middle of the screen when combat starts and ends; on by default, switchable.
-- **Damage meter reset**: Blizzard's damage meter is cleared once each time you join a group (not on /reload); switchable.
+- **Damage meter reset**: Blizzard's damage meter is cleared once each time you join a group, as soon as the group has lasted 6 seconds (not when someone just pops in and out, not on /reload); switchable.
 - **Chat history**: Up / Down in the chat input step through the lines you sent, kept across /reload and restarts (last 100; `/isistats chat clear`).
 - **Leveling** near the top: XP still needed for the next level in thousands (e.g. `12.4k`) with a progress bar, played time on this level and the estimated time to the next level (from your XP rate on this level). Hidden at the maximum level.
 - **Weapon skills** of every learned weapon type as `current / max` in fixed columns with a progress bar; skills below the cap are yellow, equipped weapons have a dot, the tooltip shows the distance to the maximum. Defense is listed the same way at the top of the defense section.
