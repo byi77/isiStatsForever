@@ -16,7 +16,9 @@ local call, num, str, isSecret = U.call, U.num, U.str, U.isSecret
 -- Everything else stays silent: an item no quest was ever seen with may belong
 -- to a quest not taken yet or a repeatable turn-in. An abandoned quest is not
 -- completed, so its items stay. The objectives carry no item IDs: the name is
--- the link, kept per item in IsiStatsCharDB.questItemQuests.
+-- the link, kept per item in IsiStatsCharDB.questItemQuests. It is only a
+-- hint: the tooltip says that destroying or selling is at the user's own risk
+-- (user request 2026-11-29), as do the README and the CurseForge text.
 local QuestItems = {}
 ns.QuestItems = QuestItems
 
@@ -200,6 +202,7 @@ function QuestItems.OnTooltip(tooltip, data)
   local itemID = type(data) == "table" and num(data.id)
   if itemID and spare[itemID] then
     tooltip:AddLine(spare[itemID], 1, 0.82, 0)
+    tooltip:AddLine(L.QUEST_ITEM_RISK, 0.6, 0.6, 0.6) -- user request 2026-11-29: the user carries the risk
   end
 end
 

@@ -56,7 +56,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   (`IsRepeatableQuest`), and no log quest names it now. Never seen with a quest / abandoned / repeatable =
   silent. Objectives carry no item ID: the name is the only link. Only after a `QUEST_LOG_UPDATE` (empty log at
   login). Hint `quest_items` 5 s, silent, yellow, each item once per character (`IsiStatsCharDB.questItemTold`);
-  tooltip line with the quest title via `TooltipDataProcessor` while the warning is on. Not used:
+  tooltip line with the quest title via `TooltipDataProcessor` while the warning is on, plus the grey
+  no-guarantee line `QUEST_ITEM_RISK` (user request 2026-11-29: the user carries the risk; same note in README
+  and `docs/curseforge.md` - keep it there). Not used:
   `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), event
   `MINIMAP_UPDATE_TRACKING`; herbs 2383 / 8387, minerals 2580 / 8388.

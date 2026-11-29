@@ -38,6 +38,8 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - In combat, values the game hides from addons stay visible: live where possible (attack power, damage and speed included, so buffs and forms of the fight count), otherwise the last value greyed out.
 - Built-in error log: own Lua errors are kept even with script errors switched off (`/isistats errors`).
 
+**No guarantee:** the quest item check is only a hint. If you destroy, sell or otherwise get rid of an item, you do so at your own risk; isiStatsForever gives no guarantee that the item is really no longer needed.
+
 ## Commands
 
 | Command | Effect |

@@ -3275,7 +3275,11 @@ do
   local function tooltip(id)
     local before = #lines
     ns.QuestItems.OnTooltip(tip, { id = id })
-    return #lines > before and lines[#lines] or nil
+    if #lines == before then
+      return nil
+    end
+    check(#lines == before + 2 and lines[#lines] == ns.L.QUEST_ITEM_RISK, "quest items: no-guarantee line under it")
+    return lines[before + 1]
   end
   IsiStatsCharDB.questItemTold, IsiStatsCharDB.questItemQuests = nil, nil
   ns.Warnings.Update(true)
