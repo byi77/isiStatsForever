@@ -210,7 +210,7 @@ local function sessionSection(extra, atMax)
       label = L.SESSION_GOLD,
       value = v.gold and ns.Session.FormatMoney(v.gold) or "-",
       color = v.gold and (v.gold < 0 and "bad" or "good") or "dim",
-      tip = L.SESSION_TIP,
+      tip = L.DESC_SESSION_GOLD .. "\n" .. L.SESSION_TIP,
     }
   end
   if enabled("session_gold_rate") then
@@ -220,7 +220,7 @@ local function sessionSection(extra, atMax)
       label = L.SESSION_GOLD_RATE,
       value = perHour and ns.Session.FormatMoney(perHour) or "-",
       color = perHour and (perHour < 0 and "bad" or "good") or "dim",
-      tip = L.SESSION_GOLD_RATE_TIP,
+      tip = L.DESC_SESSION_GOLD_RATE .. "\n" .. L.SESSION_GOLD_RATE_TIP,
     }
   end
   if enabled("session_deaths") then

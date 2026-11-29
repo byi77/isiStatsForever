@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the session row "Gold" is now called "Gold this session" (total won or spent since the login), and both gold rows say in their tooltip how they differ: the per-hour value is an average and drops while you earn little.
+
 - Changed: the gathering tracking warning now stays on screen, without sound, until Find Herbs / Find Minerals is on again (e.g. after a death, which takes the tracking away); not while dead or a ghost.
 
 - Fixed: the gathering tracking warning could stay away after switching Find Herbs / Find Minerals off; it now also reacts to the game's tracking setting and checks again every 30 seconds.
