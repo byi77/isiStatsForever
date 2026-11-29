@@ -14,6 +14,45 @@ local checkboxes = {}
 local COL_W = 290
 local ROW_H = 26
 local SLIDER_W = 220
+local LABEL_W = COL_W - 40 -- room for a label next to its box
+local LABEL_TOP = 6 -- label top below the box top (one line sits centered)
+local LINE_H = 12 -- fallback height of one label line
+
+-- Boxes of the line being laid out: the next line starts below the tallest
+-- (a label too long for its column wraps instead of being cut off, user
+-- request 2026-11-29).
+local lineBoxes = {}
+
+local function nextLine()
+  local h = ROW_H
+  for _, cb in ipairs(lineBoxes) do
+    h = math.max(h, cb.labelHeight + 2 * LABEL_TOP)
+  end
+  lineBoxes = {}
+  return h
+end
+
+-- Mouse-over help on every setting (user request 2026-11-29): the full name
+-- and what it does.
+local function addHelp(frame, title, text)
+  frame:SetScript("OnEnter", function(self)
+    if type(GameTooltip) ~= "table" or not GameTooltip.SetOwner then
+      return
+    end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(title, 1, 1, 1, 1, true)
+    if text and text ~= "" then
+      GameTooltip:AddLine(text, nil, nil, nil, true)
+    end
+    GameTooltip:Show()
+  end)
+  frame:SetScript("OnLeave", function()
+    if type(GameTooltip) == "table" and GameTooltip.Hide then
+      GameTooltip:Hide()
+    end
+  end)
+  frame.helpTitle, frame.helpText = title, text
+end
 
 local function heading(parent, text, y)
   local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -27,7 +66,7 @@ local function heading(parent, text, y)
   return y - 26
 end
 
-local function checkbox(parent, x, y, label, onClick)
+local function checkbox(parent, x, y, label, onClick, help)
   local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
   cb:SetSize(24, 24)
   cb:SetPoint("TOPLEFT", x, y)
@@ -37,27 +76,34 @@ local function checkbox(parent, x, y, label, onClick)
     template:SetText("")
   end
   local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-  fs:SetWidth(COL_W - 40)
+  fs:SetPoint("TOPLEFT", cb, "TOPRIGHT", 4, -LABEL_TOP)
+  fs:SetWidth(LABEL_W)
   fs:SetJustifyH("LEFT")
-  fs:SetWordWrap(false)
+  fs:SetJustifyV("TOP")
+  fs:SetWordWrap(true)
   fs:SetText(label)
-  cb:SetHitRectInsets(0, -(COL_W - 40), 0, 0)
+  local h = fs.GetStringHeight and tonumber(fs:GetStringHeight()) or nil
+  cb.labelHeight = (h and h > 0) and h or LINE_H
+  cb.label = fs
+  cb:SetHitRectInsets(0, -LABEL_W, 0, -math.max(0, cb.labelHeight + LABEL_TOP - 24))
   cb:SetScript("OnClick", function(self)
     onClick(self:GetChecked() and true or false)
   end)
+  addHelp(cb, label, help)
+  lineBoxes[#lineBoxes + 1] = cb
   return cb
 end
 
-local function button(parent, text, width)
+local function button(parent, text, width, help)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(width or 130, 22)
   b:SetText(text)
+  addHelp(b, text, help)
   return b
 end
 
 -- Self-built slider (no template: their names differ between clients).
-local function slider(parent, x, y, label, minV, maxV, step, onChange)
+local function slider(parent, x, y, label, minV, maxV, step, onChange, help)
   local holder = CreateFrame("Frame", nil, parent)
   holder:SetPoint("TOPLEFT", x, y)
   holder:SetSize(COL_W * 2 - 40, 24)
@@ -77,6 +123,9 @@ local function slider(parent, x, y, label, minV, maxV, step, onChange)
   end
   s:EnableMouse(true)
   s:EnableMouseWheel(true)
+  holder:EnableMouse(true)
+  addHelp(holder, label, help)
+  addHelp(s, label, help)
 
   local track = s:CreateTexture(nil, "BACKGROUND")
   track:SetColorTexture(0.20, 0.23, 0.29, 0.9)
@@ -205,128 +254,129 @@ local function build()
   end)
 
   local y = -4
+  lineBoxes = {}
   y = heading(content, L.OPT_GENERAL, y)
   panel.dock = checkbox(content, 16, y, L.OPT_DOCK, function(checked)
     if checked ~= ns.IsDocked() then
       ns.ToggleDock()
     end
-  end)
-  local open = button(content, L.OPT_OPEN)
+  end, L.TIP_DOCK)
+  local open = button(content, L.OPT_OPEN, nil, L.TIP_OPEN)
   open:SetPoint("TOPLEFT", 16 + COL_W, y - 1)
   open:SetScript("OnClick", function()
     ns.Show()
   end)
-  y = y - ROW_H - 4
+  y = y - nextLine() - 4
 
   panel.headers = checkbox(content, 16, y, L.OPT_HEADERS, function(checked)
     ns.SetShowHeaders(checked)
-  end)
+  end, L.TIP_HEADERS)
   panel.flash = checkbox(content, 16 + COL_W, y, L.OPT_FLASH, function(checked)
     ns.SetFlashChanges(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_FLASH)
+  y = y - nextLine() - 4
 
   -- Layout switches (Core.lua LAYOUT_KEYS), two per line.
   panel.layout = {}
   local layoutBoxes = {
-    { "tiles", L.OPT_TILES },
-    { "combineRows", L.OPT_COMBINE },
-    { "classAccent", L.OPT_CLASS_ACCENT },
-    { "modernFont", L.OPT_FONT },
-    { "spacious", L.OPT_SPACIOUS },
+    { "tiles", L.OPT_TILES, L.TIP_TILES },
+    { "combineRows", L.OPT_COMBINE, L.TIP_COMBINE },
+    { "classAccent", L.OPT_CLASS_ACCENT, L.TIP_CLASS_ACCENT },
+    { "modernFont", L.OPT_FONT, L.TIP_FONT },
+    { "spacious", L.OPT_SPACIOUS, L.TIP_SPACIOUS },
   }
   for i, spec in ipairs(layoutBoxes) do
     local key = spec[1]
     local col = (i - 1) % 2
     panel.layout[key] = checkbox(content, 16 + col * COL_W, y, spec[2], function(checked)
       ns.SetLayout(key, checked)
-    end)
+    end, spec[3])
     if col == 1 or i == #layoutBoxes then
-      y = y - ROW_H - 4
+      y = y - nextLine() - 4
     end
   end
 
   panel.lock = checkbox(content, 16, y, L.OPT_LOCK, function(checked)
     ns.SetLocked(checked)
-  end)
+  end, L.TIP_LOCK)
   panel.chatHistory = checkbox(content, 16 + COL_W, y, L.OPT_CHAT_HISTORY, function(checked)
     ns.ChatHistory.SetArrows(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_CHAT_HISTORY)
+  y = y - nextLine() - 4
 
   -- Combat visibility: two boxes that exclude each other (none = always).
   panel.combatHide = checkbox(content, 16, y, L.OPT_COMBAT_HIDE, function(checked)
     ns.SetCombatMode(checked and "hide" or "always")
-  end)
+  end, L.TIP_COMBAT_HIDE)
   panel.combatOnly = checkbox(content, 16 + COL_W, y, L.OPT_COMBAT_ONLY, function(checked)
     ns.SetCombatMode(checked and "only" or "always")
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_COMBAT_ONLY)
+  y = y - nextLine() - 4
 
   panel.meterReset = checkbox(content, 16, y, L.OPT_METER_RESET, function(checked)
     ns.SetResetMeterOnJoin(checked)
-  end)
+  end, L.TIP_METER_RESET)
   panel.combatBanner = checkbox(content, 16 + COL_W, y, L.OPT_COMBAT_BANNER, function(checked)
     ns.SetCombatBanner(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_COMBAT_BANNER)
+  y = y - nextLine() - 4
 
   panel.flightTimes = checkbox(content, 16, y, L.OPT_FLIGHT_TIMES, function(checked)
     ns.SetFlightTimes(checked)
-  end)
+  end, L.TIP_FLIGHT_TIMES)
   panel.flightBar = checkbox(content, 16 + COL_W, y, L.OPT_FLIGHT_BAR, function(checked)
     ns.SetFlightBar(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_FLIGHT_BAR)
+  y = y - nextLine() - 4
   panel.flightLanding = checkbox(content, 16, y, L.OPT_FLIGHT_LANDING, function(checked)
     ns.SetFlightLanding(checked)
-  end)
+  end, L.TIP_FLIGHT_LANDING)
   panel.flightBarUnknown = checkbox(content, 16 + COL_W, y, L.OPT_FLIGHT_BAR_UNKNOWN, function(checked)
     ns.SetFlightBarUnknown(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_FLIGHT_BAR_UNKNOWN)
+  y = y - nextLine() - 4
 
   panel.repairCost = checkbox(content, 16, y, L.OPT_REPAIR_COST, function(checked)
     ns.SetRepairCost(checked)
-  end)
+  end, L.TIP_REPAIR_COST)
   panel.autoRepair = checkbox(content, 16 + COL_W, y, L.OPT_AUTO_REPAIR, function(checked)
     ns.SetAutoRepair(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_AUTO_REPAIR)
+  y = y - nextLine() - 4
 
   panel.ilvlTooltip = checkbox(content, 16, y, L.OPT_ILVL_TOOLTIP, function(checked)
     ns.ItemLevel.Set("ilvlTooltip", checked)
-  end)
+  end, L.TIP_ILVL_TOOLTIP)
   panel.ilvlCharacter = checkbox(content, 16 + COL_W, y, L.OPT_ILVL_CHARACTER, function(checked)
     ns.ItemLevel.Set("ilvlCharacter", checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_ILVL_CHARACTER)
+  y = y - nextLine() - 4
   panel.ilvlBags = checkbox(content, 16, y, L.OPT_ILVL_BAGS, function(checked)
     ns.ItemLevel.Set("ilvlBags", checked)
-  end)
+  end, L.TIP_ILVL_BAGS)
   panel.alertSound = checkbox(content, 16 + COL_W, y, L.OPT_ALERT_SOUND, function(checked)
     ns.SetAlertSound(checked)
-  end)
-  y = y - ROW_H - 4
+  end, L.TIP_ALERT_SOUND)
+  y = y - nextLine() - 4
 
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)
     ns.SetAlpha(v)
-  end)
+  end, L.TIP_ALPHA)
   y = y - ROW_H - 8
 
-  local defaults = button(content, L.OPT_DEFAULTS)
+  local defaults = button(content, L.OPT_DEFAULTS, nil, L.TIP_DEFAULTS)
   defaults:SetPoint("TOPLEFT", 16, y)
   defaults:SetScript("OnClick", function()
     ns.ResetRows()
     Options.Sync()
   end)
-  local allOn = button(content, L.OPT_ALL_ON, 100)
+  local allOn = button(content, L.OPT_ALL_ON, 100, L.TIP_ALL_ON)
   allOn:SetPoint("LEFT", defaults, "RIGHT", 8, 0)
   allOn:SetScript("OnClick", function()
     ns.SetAllRows(true)
     Options.Sync()
   end)
-  local allOff = button(content, L.OPT_ALL_OFF, 100)
+  local allOff = button(content, L.OPT_ALL_OFF, 100, L.TIP_ALL_OFF)
   allOff:SetPoint("LEFT", allOn, "RIGHT", 8, 0)
   allOff:SetScript("OnClick", function()
     ns.SetAllRows(false)
@@ -342,9 +392,9 @@ local function build()
       local id = row.id
       checkboxes[id] = checkbox(content, x, y, row.label, function(checked)
         ns.SetRowEnabled(id, checked)
-      end)
+      end, row.tip or ns.Data.RowTip(id) or string.format(L.TIP_ROW_FMT, row.label))
       if col == 1 or i == #section.rows then
-        y = y - ROW_H
+        y = y - nextLine()
       end
     end
     y = y - 8
@@ -359,6 +409,12 @@ local function build()
     ns.ResetRows()
     Options.Sync()
   end
+end
+
+-- For the tests: the mouse-over title and text of a setting's checkbox.
+function Options.Help(id)
+  local cb = checkboxes[id]
+  return cb and cb.helpTitle, cb and cb.helpText
 end
 
 function Options.Register()

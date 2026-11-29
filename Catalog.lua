@@ -19,10 +19,10 @@ function Data.GetCatalog()
   local buffs = {}
   for _, buff in ipairs(ns.Buffs.LIST) do
     local name = ns.Buffs.Name(buff)
-    buffs[#buffs + 1] = { id = ns.Buffs.RowId(buff), label = name }
+    buffs[#buffs + 1] = { id = ns.Buffs.RowId(buff), label = name, tip = L.TIP_BUFF_ROW }
     local alertId = ns.Buffs.AlertId(buff)
     if alertId then
-      buffs[#buffs + 1] = { id = alertId, label = string.format(L.BUFF_ALERT_OPT_FMT, name) }
+      buffs[#buffs + 1] = { id = alertId, label = string.format(L.BUFF_ALERT_OPT_FMT, name), tip = L.TIP_BUFF_ALERT }
     end
   end
   local warn = {

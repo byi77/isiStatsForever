@@ -228,6 +228,15 @@ do the slash commands `/isistats` and `/istats` - do not rename them.
 - A new value row needs: catalog entry in `Data.GetCatalog()` (`Catalog.lua`), an `addRow(rows, id, ...)` call in `Data.lua`,
   locale keys in enUS **and** deDE.
 
+## Settings help and tooltips
+
+User request 2026-11-29: every setting has a mouse-over help (`addHelp` in `Options.lua`: title = the label,
+text = `row.tip`, else `Data.RowTip(id)`, else `TIP_ROW_FMT`); general switches use `TIP_<NAME>`. Every window
+row, pill and tile has a tooltip: its own `tip`, else `Data.RowTip(key)` (`DESC_<ID>`, `DESC_STAT` / `DESC_RES`
+for the numbered rows, `TIP_WARN_*`, `TIP_BUFF_*`). A new row or setting needs a `DESC_` / `TIP_` text in enUS
+and deDE (load test checks). Setting labels: at most 38 characters (250 px column, Friz 12; load test checks);
+longer ones still wrap (`nextLine` takes the tallest label of a line) instead of being cut off.
+
 ## UI style
 
 isiLive "modern" look: graphite surfaces, hairline borders, cool blue accent (`C` palette in

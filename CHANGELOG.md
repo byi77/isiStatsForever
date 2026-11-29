@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added: every setting has a mouse-over help that says what it does, and every row, pill and tile in the window has a tooltip.
+- Fixed: long setting names were cut off; they are shorter now and wrap to a second line instead of being cut.
+- Changed: the quest item setting's help says plainly that we take no responsibility for items you delete or sell; it is only a hint.
+
 - Added: quest item check, built to never point at an item you still need. An item in your bags is only reported once the game confirms its quest is completed: the quest it starts, or every quest it was seen with in your log. Items of abandoned or repeatable quests, and items never seen with a quest, are left alone. A short silent yellow hint names each item once; its tooltip says which quest was completed. Switchable. No guarantee: destroying, selling or otherwise getting rid of an item is at your own risk.
 
 - Changed: the combat start / end text now visibly floats upwards while it fades (starts a bit lower, rises 150 px, fast at first, then slower).

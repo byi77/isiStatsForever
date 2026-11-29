@@ -349,14 +349,21 @@ end
 
 -- ---------------------------------------------------------------- rows
 
+-- Every row, pill and tile has a tooltip: its own, else what the row shows
+-- (Data.RowTip; user request 2026-11-29).
+local function tipOf(data)
+  return data and (data.tip or ns.Data.RowTip(data.key))
+end
+
 local function showTip(owner)
   local data = owner.data
-  if not data or not data.tip then
+  local tip = tipOf(data)
+  if not tip then
     return
   end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:AddLine(data.tipTitle or data.label or "", 1, 1, 1)
-  GameTooltip:AddLine(data.tip, C.label[1], C.label[2], C.label[3], true)
+  GameTooltip:AddLine(tip, C.label[1], C.label[2], C.label[3], true)
   GameTooltip:Show()
 end
 
@@ -815,8 +822,9 @@ end
 local function joinTips(parts)
   local lines = {}
   for _, row in ipairs(parts) do
-    if row.tip then
-      lines[#lines + 1] = (row.label or "") .. ":\n" .. row.tip
+    local tip = tipOf(row)
+    if tip then
+      lines[#lines + 1] = (row.label or "") .. ":\n" .. tip
     end
   end
   return #lines > 0 and table.concat(lines, "\n\n") or nil

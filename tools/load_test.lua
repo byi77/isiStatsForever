@@ -3325,6 +3325,42 @@ do
   ns.Warnings.Update(true)
 end
 
+-- Settings and window: every setting has its mouse-over help, no label is too
+-- long for its column, every window row has a tooltip.
+do
+  local LABEL_MAX = 38 -- characters that fit the 250 px label column (Friz 12)
+  for _, section in ipairs(ns.Data.GetCatalog()) do
+    for _, row in ipairs(section.rows) do
+      local title, help = ns.Options.Help(row.id)
+      check(title == row.label, "settings help title for " .. row.id)
+      check(help and help ~= string.format(ns.L.TIP_ROW_FMT, row.label), "settings help text of its own for " .. row.id)
+    end
+  end
+  local utf8len = function(text)
+    local _, n = text:gsub("[^\128-\191]", "")
+    return n
+  end
+  for key, text in pairs(ns.L) do
+    if type(text) == "string" and (key:match("^OPT_") or key:match("_OPT$")) and key ~= "OPT_INTRO" then
+      check(utf8len(text) <= LABEL_MAX, "settings label not too long: " .. key .. " (" .. utf8len(text) .. ")")
+    end
+  end
+  local _, questHelp = ns.Options.Help("warn_quest_items")
+  check(
+    questHelp and questHelp:find(ns.L.TIP_WARN_QUEST_ITEMS, 1, true),
+    "quest item setting: help says we take no responsibility"
+  )
+  ns.SetAllRows(true)
+  for _, section in ipairs(ns.Data.Collect()) do
+    for _, row in ipairs(section.rows or {}) do
+      if row.key and row.label ~= ns.L.ALL_HIDDEN then
+        check(row.tip or ns.Data.RowTip(row.key), "window row has a tooltip: " .. tostring(row.key))
+      end
+    end
+  end
+  ns.ResetRows()
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

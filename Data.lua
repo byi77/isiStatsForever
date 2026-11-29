@@ -57,6 +57,25 @@ local function enabled(id)
   return tileForced[id] or rowEnabled(id)
 end
 
+-- What a row shows, for rows without a tooltip of their own (user request
+-- 2026-11-29: every row in the window and in the settings has one).
+-- stat1..5 / res1..6 share one text; warnings and buffs use their settings text.
+function Data.RowTip(id)
+  if type(id) ~= "string" then
+    return nil
+  end
+  local base = id:match("^stat%d$") and "stat" or id:match("^res%d$") and "res" or id
+  local desc = L["DESC_" .. base:upper()] or L["TIP_" .. id:upper()]
+  if desc then
+    return desc
+  elseif id:match("^buff_.+_alert$") then
+    return L.TIP_BUFF_ALERT
+  elseif id:match("^buff_") then
+    return L.TIP_BUFF_ROW
+  end
+  return nil
+end
+
 local function addRow(rows, id, label, value, color, tip, labelColor)
   if value == nil or not enabled(id) then
     return
