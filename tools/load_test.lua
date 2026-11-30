@@ -3616,6 +3616,104 @@ do
   end
 end
 
+-- Loot log: when and where quest items and gear were looted, in the tooltip.
+do
+  local names = { "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo", "GetRealZoneText", "C_Item", "time" }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local now = os.time({ year = 2026, month = 11, day = 30, hour = 14, min = 32 })
+  time = function()
+    return now
+  end
+  local loot = {
+    { link = "|Hitem:901::|h[Wolfsfleisch]|h", quest = true }, -- quest item
+    { link = "|Hitem:902::|h[Schwert]|h", class = 2 }, -- weapon
+    { link = "|Hitem:903::|h[Brot]|h", class = 0 }, -- consumable
+    { link = "|Hitem:904::|h[Leinenstoff]|h", class = 7 }, -- trade goods
+  }
+  GetNumLootItems = function()
+    return #loot
+  end
+  GetLootSlotLink = function(slot)
+    return loot[slot] and loot[slot].link
+  end
+  GetLootSlotInfo = function(slot)
+    local l = loot[slot]
+    return 1, "x", 1, nil, 1, false, l and l.quest or false, nil, false, false
+  end
+  GetRealZoneText = function()
+    return "Westfall"
+  end
+  C_Item = {
+    GetItemInfoInstant = function(id)
+      local class = ({ [901] = 12, [902] = 2, [903] = 0, [904] = 7 })[id]
+      return id, "", "", "", 0, class, 0
+    end,
+  }
+  local function fire(event, ...)
+    StubFrames[1].scripts.OnEvent(StubFrames[1], event, ...)
+  end
+  local lines = {}
+  local tip = {
+    AddLine = function(_, text)
+      lines[#lines + 1] = text
+    end,
+  }
+  local function tooltip(id)
+    local before = #lines
+    ns.LootLog.OnTooltip(tip, { id = id })
+    return #lines > before and lines[#lines] or nil
+  end
+  IsiStatsCharDB.lootLog = nil
+  check(ns.LootLog.Get(), "loot time in the tooltip: on by default")
+  fire("LOOT_READY", true)
+  fire("LOOT_OPENED", true, false)
+  for slot = 1, 4 do
+    fire("LOOT_SLOT_CLEARED", slot)
+  end
+  fire("LOOT_CLOSED")
+  local today = string.format(ns.L.LOOT_TODAY_FMT, os.date("%H:%M", now))
+  check(
+    tooltip(901) == string.format(ns.L.LOOT_LINE_ZONE_FMT, today, "Westfall"),
+    "quest item: loot time and zone (" .. tostring(lines[#lines]) .. ")"
+  )
+  check(tooltip(902) ~= nil, "weapon: loot time")
+  check(tooltip(903) == nil and tooltip(904) == nil, "consumable and trade goods: not kept")
+  -- a slot opened but not taken (left in the corpse) does not count
+  IsiStatsCharDB.lootLog = nil
+  fire("LOOT_OPENED", false, false)
+  fire("LOOT_CLOSED")
+  check(tooltip(901) == nil, "not taken: not kept")
+  -- yesterday and older
+  fire("LOOT_OPENED", false, false)
+  fire("LOOT_SLOT_CLEARED", 2)
+  now = now + 86400
+  check(tooltip(902):find(string.format(ns.L.LOOT_YESTERDAY_FMT, ""), 1, true), "yesterday")
+  now = now + 3 * 86400
+  check(not tooltip(902):find(ns.L.LOOT_YESTERDAY_FMT:sub(1, 3), 1, true), "older: the date")
+  ns.LootLog.Set(false)
+  check(tooltip(902) == nil, "switched off: no line")
+  ns.LootLog.Set(true)
+  -- at most 500 items per character, the oldest go first
+  IsiStatsCharDB.lootLog = {}
+  for id = 1, 500 do
+    IsiStatsCharDB.lootLog[id] = { t = id }
+  end
+  fire("LOOT_OPENED", false, false)
+  fire("LOOT_SLOT_CLEARED", 1)
+  local count = 0
+  for _ in pairs(IsiStatsCharDB.lootLog) do
+    count = count + 1
+  end
+  check(count == 500 and IsiStatsCharDB.lootLog[1] == nil and IsiStatsCharDB.lootLog[901], "kept: newest 500")
+  IsiStatsCharDB.lootLog = nil
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

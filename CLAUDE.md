@@ -15,7 +15,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 ## Files
 
 `Locale.lua` texts - `ErrorLog.lua` own error log - `Util.lua` guarded calls, secret values,
-formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `QuestItems.lua` quest items no quest needs -
+formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `QuestItems.lua` quest items no quest needs - `LootLog.lua` loot time in item tooltips -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
@@ -64,6 +64,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
   Scan cost (StutterAlert 2026-11-30: a 438 ms frame): `QuestItems.Scan` runs again only after `QUEST_LOG_UPDATE` /
   `BAG_UPDATE_DELAYED` (dirty flag), at most every `SCAN_GAP` 2 s and never in combat; otherwise the last list stands.
+- Loot log (`LootLog.lua`, user request 2026-11-30): one grey tooltip line "Gelootet: heute 14:32 · Zone"
+  for quest items (class 12 or `isQuestItem` / `questID` of the loot slot) and gear (class 2 weapon, 4 armor),
+  never consumables, trade goods or junk. Source = the loot window as Blizzard's Mainline LootFrame.lua reads it:
+  `GetLootSlotLink` / `GetLootSlotInfo` on `LOOT_READY` / `LOOT_OPENED`, kept on `LOOT_SLOT_CLEARED` (taken),
+  so bought, mailed or traded items never count. `IsiStatsCharDB.lootLog[itemID] = { t, zone }` (last loot,
+  `GetRealZoneText`), newest 500. Switch `db.lootTooltip` (default on, general settings). `num()` takes no
+  strings: link IDs via `tonumber`.
 - Hidden VIP helper (`Vip.lua`, user request 2026-11-29, like isiBlightfallTracker's DK crosses): red cross
   over Heroic Strike (all 9 warrior ranks, SkillLineAbility skill line 26) on the action bars (Blizzard, BT4,
   ElvUI, Dominos; also through a macro) while a Protection warrior has 70 rage or less. Off by default, only

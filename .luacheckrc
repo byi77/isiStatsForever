@@ -15,6 +15,10 @@ globals = {
 }
 
 read_globals = {
+  "GetRealZoneText",
+  "GetLootSlotInfo",
+  "GetLootSlotLink",
+  "GetNumLootItems",
   "UnitPower",
   "UnitPowerPercent",
   "GetMacroSpell",

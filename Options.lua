@@ -212,6 +212,7 @@ function Options.Sync()
     panel.ilvlTooltip:SetChecked(ns.ItemLevel.Get("ilvlTooltip"))
     panel.ilvlCharacter:SetChecked(ns.ItemLevel.Get("ilvlCharacter"))
     panel.ilvlBags:SetChecked(ns.ItemLevel.Get("ilvlBags"))
+    panel.lootTooltip:SetChecked(ns.LootLog.Get())
   end
   if panel.flightTimes then
     panel.flightTimes:SetChecked(ns.GetFlightTimes())
@@ -357,6 +358,10 @@ local function build()
   panel.alertSound = checkbox(content, 16 + COL_W, y, L.OPT_ALERT_SOUND, function(checked)
     ns.SetAlertSound(checked)
   end, L.TIP_ALERT_SOUND)
+  y = y - nextLine() - 4
+  panel.lootTooltip = checkbox(content, 16, y, L.OPT_LOOT_TOOLTIP, function(checked)
+    ns.LootLog.Set(checked)
+  end, L.TIP_LOOT_TOOLTIP)
   y = y - nextLine() - 4
 
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)

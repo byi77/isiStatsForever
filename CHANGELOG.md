@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: loot time in the tooltip. Quest items and gear (weapons, armor) you loot get one grey line: when and where you looted them ("Looted: today 14:32 · Westfall"). Not for consumables or trade goods; only items looted from now on. Switchable in the settings.
+
 - Fixed: a short freeze (up to about 0.4 s) from the quest item check, which read all bags and the whole quest log on every quest log or bag update; it now checks again only after a change, at most every 2 seconds and never in combat.
 
 ## 0.15.8 - 2026-11-30

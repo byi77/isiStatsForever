@@ -24,6 +24,7 @@ local DEFAULTS = {
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
+  lootTooltip = true, -- when and where an item was looted, in its tooltip (LootLog.lua)
   ilvlCharacter = true, -- item level on the character window's slots
   ilvlBags = true, -- item level on the bag slots
   flightTimes = true, -- measure and keep flight times (Flights.lua)
@@ -703,6 +704,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.ErrorLog.Install(db)
     ns.Flights.Init(db)
     ns.ItemLevel.Init(db)
+    ns.LootLog.Init(db)
     IsiStatsCharDB = IsiStatsCharDB or {}
     charDB = IsiStatsCharDB
     charDB.rows = charDB.rows or {}
@@ -718,6 +720,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     hookCharacterFrame()
     ns.ItemLevel.Setup()
     ns.QuestItems.Setup()
+    ns.LootLog.Setup()
     ns.Vip.Setup()
     ns.ChatHistory.Setup(db)
     for _, e in ipairs(REFRESH_EVENTS) do
@@ -733,6 +736,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       pcall(self.RegisterEvent, self, e)
     end
     for e in pairs(ns.Session.EVENTS) do
+      pcall(self.RegisterEvent, self, e)
+    end
+    for e in pairs(ns.LootLog.EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
     for e in pairs(ns.Warnings.EVENTS) do
@@ -807,6 +813,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if ns.Flights.EVENTS[event] then
       ns.Flights.OnEvent(event)
+    end
+    if ns.LootLog.EVENTS[event] then
+      ns.LootLog.OnEvent(event, arg1)
     end
     if ns.Session.EVENTS[event] then
       ns.Session.OnEvent(event, arg1)
