@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: more shipped flight times (24 Alliance routes, 3 new, 1 updated), measured in game.
+
 ## 0.15.7 - 2026-11-29
 
 - Changed: the gathering tracking warning now stays on screen, without sound, until Find Herbs / Find Minerals is on again (e.g. after a death, which takes the tracking away); not while dead or a ghost.
