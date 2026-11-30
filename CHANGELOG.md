@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a short freeze (up to about 0.4 s) from the quest item check, which read all bags and the whole quest log on every quest log or bag update; it now checks again only after a change, at most every 2 seconds and never in combat.
+
 ## 0.15.8 - 2026-11-30
 
 - Changed: more shipped flight times (24 Alliance routes, 3 new, 1 updated), measured in game.

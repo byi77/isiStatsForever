@@ -840,6 +840,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if event == "QUEST_LOG_UPDATE" then
       ns.QuestItems.OnQuestLog()
+    elseif event == "BAG_UPDATE_DELAYED" then
+      ns.QuestItems.OnBags()
     end
     if ns.Warnings.EVENTS[event] or ns.Warnings.UNIT_EVENTS[event] then
       ns.Warnings.Update() -- after SetInFight

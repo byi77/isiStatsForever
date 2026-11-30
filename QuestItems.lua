@@ -28,9 +28,22 @@ local BAG_FIRST, BAG_LAST = 0, 4 -- backpack and the four bag slots
 local spare = {} -- itemID -> text for the tooltip: found by the last scan
 local logLoaded = false -- a QUEST_LOG_UPDATE came: the log is filled
 
+-- The scan reads every bag slot and every log quest with its texts. Warnings.Update runs it on many events
+-- (QUEST_LOG_UPDATE comes in bursts, BAG_UPDATE_DELAYED, combat start and end, the 30 s ticker): StutterAlert
+-- showed a 438 ms frame 2026-11-30. Now it scans again only after the log or the bags changed, at most every
+-- SCAN_GAP seconds and never in combat; in between the last result stands.
+local SCAN_GAP = 2
+local dirty, lastScan, lastList = true, nil, nil
+
 -- Core: QUEST_LOG_UPDATE. Before it the log can read empty after a login.
 function QuestItems.OnQuestLog()
   logLoaded = true
+  dirty = true
+end
+
+-- Core: BAG_UPDATE_DELAYED.
+function QuestItems.OnBags()
+  dirty = true
 end
 
 local function questLog()
@@ -161,6 +174,13 @@ function QuestItems.Scan()
   if not logLoaded then
     return nil
   end
+  if not dirty or call(InCombatLockdown) == true then
+    return lastList
+  end
+  local t = num(call(GetTime)) or 0
+  if lastScan and t - lastScan < SCAN_GAP then
+    return lastList -- still dirty: the next update after the gap scans
+  end
   local quests = logQuests()
   if not quests then
     return nil
@@ -184,6 +204,7 @@ function QuestItems.Scan()
     end
   end
   spare = found
+  dirty, lastScan, lastList = false, t, list
   return list
 end
 

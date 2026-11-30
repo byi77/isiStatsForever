@@ -3252,7 +3252,7 @@ end
 
 -- Quest items: only reported once the game confirms their quest is completed.
 do
-  local names = { "C_QuestLog", "C_Container", "C_Item", "GetQuestLogQuestText", "GetTime" }
+  local names = { "C_QuestLog", "C_Container", "C_Item", "GetQuestLogQuestText", "GetTime", "InCombatLockdown" }
   local backup = {}
   for _, name in ipairs(names) do
     backup[name] = _G[name]
@@ -3301,8 +3301,10 @@ do
     [6001] = { { text = "Wolfsfleisch: 3/8", type = "item" } },
     [6003] = { { text = "Geißelstein: 0/1", type = "item" } },
   }
+  local logReads = 0
   C_QuestLog = {
     GetNumQuestLogEntries = function()
+      logReads = logReads + 1
       return #log
     end,
     GetInfo = function(index)
@@ -3355,17 +3357,44 @@ do
   check(tooltip(903) == nil, "quest items: never seen with a quest - not reported")
   check(tooltip(905) == nil, "quest items: starter of an open quest - not reported")
   check(tooltip(901) == nil and tooltip(902) == nil, "quest items: needed by the log - not reported")
+  -- The scan is cached (StutterAlert 2026-11-30: a 438 ms frame): no change, no new read of the log.
+  local function questLogUpdate()
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "QUEST_LOG_UPDATE")
+  end
+  now = now + 6 -- the 5 s hint is over (while it shows, the check doesn't scan)
+  local reads = logReads
+  ns.Warnings.Update(true)
+  ns.Warnings.Update(true)
+  check(logReads == reads, "quest items: no scan without a change of the log or the bags")
+  questLogUpdate()
+  check(logReads == reads + 1, "quest items: a change of the log is scanned")
+  questLogUpdate()
+  check(logReads == reads + 1, "quest items: a change within 2 s of the last scan waits")
+  now = now + 2
+  InCombatLockdown = function()
+    return true
+  end
+  ns.Warnings.Update(true)
+  check(logReads == reads + 1, "quest items: no scan in combat")
+  InCombatLockdown = backup.InCombatLockdown
+  ns.Warnings.Update(true)
+  check(logReads == reads + 2, "quest items: the waiting change is scanned after the gap")
   -- Quests leave the log: abandoned (not completed) keeps the items, completed frees them.
   now = now + 5
   log = { { questID = 6003, title = "Geißelsteine" } }
   objectives[6003] = {}
+  questLogUpdate()
   ns.Warnings.Update(true)
   check(shown() == nil, "quest items: abandoned quests and the repeatable turn-in - nothing")
   check(tooltip(901) == nil and tooltip(902) == nil, "quest items: abandoned quest keeps its items")
   log = {}
+  now = now + 2
+  questLogUpdate()
   ns.Warnings.Update(true)
   check(tooltip(907) == nil, "quest items: repeatable quest - never reported")
   done[6001], done[6002], done[6003] = true, true, true
+  now = now + 2
+  questLogUpdate()
   ns.Warnings.Update(true)
   check(
     shown() == string.format(ns.L.WARN_QUEST_ITEMS_FMT, "Wolfsfleisch, Versiegelter Brief"),

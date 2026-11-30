@@ -62,6 +62,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   no-guarantee line `QUEST_ITEM_RISK` (user request 2026-11-29: the user carries the risk; same note in README
   and `docs/curseforge.md` - keep it there). Not used:
   `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
+  Scan cost (StutterAlert 2026-11-30: a 438 ms frame): `QuestItems.Scan` runs again only after `QUEST_LOG_UPDATE` /
+  `BAG_UPDATE_DELAYED` (dirty flag), at most every `SCAN_GAP` 2 s and never in combat; otherwise the last list stands.
 - Hidden VIP helper (`Vip.lua`, user request 2026-11-29, like isiBlightfallTracker's DK crosses): red cross
   over Heroic Strike (all 9 warrior ranks, SkillLineAbility skill line 26) on the action bars (Blizzard, BT4,
   ElvUI, Dominos; also through a macro) while a Protection warrior has 70 rage or less. Off by default, only
