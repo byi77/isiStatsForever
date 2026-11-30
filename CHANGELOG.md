@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: more shipped flight times (34 Alliance routes, 10 new, 1 updated), measured in game.
+
 ## 0.15.9 - 2026-11-30
 
 - Added: loot time in the tooltip. Quest items and gear (weapons, armor) you loot get one grey line: when and where you looted them ("Looted: today 14:32 · Westfall"). Not for consumables or trade goods; only items looted from now on. Switchable in the settings.
