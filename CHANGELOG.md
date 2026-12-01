@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.11 - 2026-12-01
+
 - Fixed: warriors got "Defensive Stance without a shield" in Battle Stance when the stance bar was ordered differently (e.g. after switching the talent build). The active stance is now read from the bar slot the game marks as active.
 
 ## 0.15.10 - 2026-11-30
