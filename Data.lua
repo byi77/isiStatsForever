@@ -1127,6 +1127,7 @@ function Data.DebugDump(print)
   )
   print("GetExpertise:", type(GetExpertise))
   print("gathering tracking:", ns.Tracking.State())
+  print("stance:", ns.Warnings.StanceDebug())
   local _, classToken = call(UnitClass, "player")
   for _, warning in ipairs(ns.Warnings.LIST) do
     if ns.Warnings.AppliesTo(warning, str(classToken)) then

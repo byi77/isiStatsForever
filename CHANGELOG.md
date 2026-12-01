@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the "Defensive Stance without a shield" warning still came in Battle Stance with some talent builds. The stance is now read from the game's form ID (or the stance's own aura) instead of the stance bar. `/isistats debug` lists what the game reports about the stance.
+
 ## 0.15.11 - 2026-12-01
 
 - Fixed: warriors got "Defensive Stance without a shield" in Battle Stance when the stance bar was ordered differently (e.g. after switching the talent build). The active stance is now read from the bar slot the game marks as active.

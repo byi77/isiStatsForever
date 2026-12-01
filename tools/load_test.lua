@@ -424,17 +424,20 @@ do
       return false
     end,
   }
-  -- Stance bar with Defensive Stance in slot 1 (talent build order); the form
-  -- index stays 1 for any stance, as the game's index need not match the bar.
-  local stanceBar = { 71, 2457 }
+  -- The stance bar lies as in game (bug 2026-12-01, talent build 2): slot 1
+  -- is Defensive Stance and always reads as active. Only the form ID tells.
+  local stanceForm = { [2457] = 17, [71] = 18, [2458] = 19 }
   GetNumShapeshiftForms = function()
-    return #stanceBar
+    return 2
   end
   GetShapeshiftForm = function()
     return stance == 0 and 0 or 1
   end
   GetShapeshiftFormInfo = function(i)
-    return 0, stanceBar[i] == stance, true, stanceBar[i]
+    return 0, i == 1 and stance ~= 0, true, i == 1 and 71 or 2458
+  end
+  GetShapeshiftFormID = function()
+    return stanceForm[stance]
   end
   HasPetUI = function()
     return pet, pet
@@ -531,10 +534,25 @@ do
   check(shown("ammo") == nil and shown("pet_happy") == nil, "warrior: no hunter texts")
   stance = 2457
   after3s("UPDATE_SHAPESHIFT_FORM")
-  check(shown("def_shield") == nil, "battle stance, defensive stance first on the bar: no warning")
+  check(shown("def_shield") == nil, "battle stance, bar says defensive: no warning")
   stance = 71
   after3s("UPDATE_SHAPESHIFT_FORM")
   check(shown("def_shield") == ns.L.WARN_DEF_SHIELD, "defensive stance, no shield")
+  stance = 2457
+  after3s("UPDATE_SHAPESHIFT_FORM")
+  check(shown("def_shield") == nil, "back to battle stance: warning gone")
+  -- Without GetShapeshiftFormID: the stance's aura 71.
+  local formID = GetShapeshiftFormID
+  GetShapeshiftFormID = nil
+  after3s("UPDATE_SHAPESHIFT_FORM")
+  check(shown("def_shield") == nil, "no form ID, no aura 71: no warning")
+  auras[71] = {}
+  after3s("UPDATE_SHAPESHIFT_FORM")
+  check(shown("def_shield") == ns.L.WARN_DEF_SHIELD, "no form ID, aura 71: warning")
+  auras[71] = nil
+  GetShapeshiftFormID = formID
+  stance = 71
+  after3s("UPDATE_SHAPESHIFT_FORM")
   inv.off, inv[2] = 2, { 4, 6 }
   after3s("PLAYER_EQUIPMENT_CHANGED")
   check(shown("def_shield") == nil, "shield on: fine")
@@ -885,7 +903,8 @@ do
   for _, warning in ipairs(ns.Warnings.LIST) do
     check(ns.L["WARN_" .. warning.key:upper() .. "_OPT"], "option text for " .. warning.key)
   end
-  GetShapeshiftForm, GetShapeshiftFormInfo, GetNumShapeshiftForms, HasPetUI, C_PetInfo = nil, nil, nil, nil, nil
+  GetShapeshiftForm, GetShapeshiftFormInfo, GetNumShapeshiftForms, GetShapeshiftFormID = nil, nil, nil, nil
+  HasPetUI, C_PetInfo = nil, nil
   GetInventoryItemCount, GetInventoryAlertStatus, UnitIsDead, C_Secrets = nil, nil, nil, nil
   UnitExists, C_UnitAuras, GetInventoryItemID = backup.UnitExists, nil, backup.GetInventoryItemID
 

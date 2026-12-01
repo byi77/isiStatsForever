@@ -70,6 +70,7 @@ read_globals = {
   "GetRangedHitModifier",
   "GetNumShapeshiftForms",
   "GetShapeshiftForm",
+  "GetShapeshiftFormID",
   "GetShapeshiftFormInfo",
   "GetShieldBlock",
   "GetSkillLineInfo",

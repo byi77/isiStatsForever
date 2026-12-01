@@ -68,7 +68,8 @@ local BATTLE_SHOUT = { 6673, 5242, 6192, 11549, 11550, 11551, 25289 }
 Warnings.BATTLE_SHOUT = BATTLE_SHOUT -- (CombatCache: the shout's attack power in combat)
 local DAZE_ASPECTS = { 5118, 13159 } -- Aspect of the Cheetah, Aspect of the Pack
 local CALL_PET = { 883 }
-local DEFENSIVE_STANCE = { [71] = true }
+local DEFENSIVE_STANCE = { 71 } -- the stance's own aura
+local DEFENSIVE_FORM = 18 -- SpellShapeshiftForm "Defensive Stance" (SpellEffect aura 36 of spell 71)
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true } -- bow, gun, crossbow
 local SLOT_AMMO = 0
 local ALERT_SLOTS = 11 -- INVENTORY_ALERT_STATUS_SLOTS in DurabilityFrame.lua
@@ -446,32 +447,40 @@ local function itemCount(itemID)
   return num(call(item.GetItemCount, itemID))
 end
 
--- The spell ID of the active stance, 0 for none. The stance bar slot is
--- found by its active flag: the index from GetShapeshiftForm does not always
--- match the bar order (a talent build can order the bar differently, and
--- then slot 1 was Defensive Stance while Battle Stance was active).
-local function stanceSpell()
-  local count = num(call(GetNumShapeshiftForms))
-  if count then
-    for i = 1, count do
-      local _, active, _, spellID = call(GetShapeshiftFormInfo, i)
-      if isSecret(active) then
-        return nil
-      elseif active then
-        return num(spellID)
-      end
-    end
-    return 0
-  end
-  -- Without GetNumShapeshiftForms: the old way through the form index.
-  local form = num(call(GetShapeshiftForm))
-  if form == 0 then
-    return 0
-  elseif not form then
+-- Defensive Stance on: true / false, nil = unknown. Bug 2026-12-01: the stance
+-- bar is no source - in talent build 2 Battle Stance read as Defensive Stance
+-- through the form index and also through the bar's active slot. So the form
+-- the game reports (GetShapeshiftFormID, form 18), else the stance's aura 71.
+local function inDefensiveStance()
+  local formID = call(GetShapeshiftFormID)
+  if isSecret(formID) then
     return nil
+  elseif type(GetShapeshiftFormID) == "function" then
+    return num(formID) == DEFENSIVE_FORM
   end
-  local _, _, _, spellID = call(GetShapeshiftFormInfo, form)
-  return num(spellID)
+  return hasAura(DEFENSIVE_STANCE)
+end
+
+local function readable(value)
+  if isSecret(value) then
+    return "<secret>"
+  end
+  return value
+end
+
+-- For /isistats debug: everything the game says about the stance.
+function Warnings.StanceDebug()
+  local parts = {
+    "formID=" .. tostring(readable(call(GetShapeshiftFormID))),
+    "form=" .. tostring(readable(call(GetShapeshiftForm))),
+    "aura71=" .. tostring(hasAura(DEFENSIVE_STANCE)),
+  }
+  local count = num(call(GetNumShapeshiftForms)) or 0
+  for i = 1, count do
+    local _, active, _, spellID = call(GetShapeshiftFormInfo, i)
+    parts[#parts + 1] = string.format("[%d] %s %s", i, tostring(readable(spellID)), tostring(readable(active)))
+  end
+  return table.concat(parts, " ")
 end
 
 -- The highest known spell of a list, nil for none or unknown.
@@ -673,11 +682,11 @@ Warnings.LIST = {
     key = "def_shield",
     class = "WARRIOR",
     check = function()
-      local spellID = stanceSpell()
-      if not spellID then
+      local on = inDefensiveStance()
+      if on == nil then
         return nil
       end
-      return DEFENSIVE_STANCE[spellID] and not ns.Skills.hasShield() and L.WARN_DEF_SHIELD
+      return on and not ns.Skills.hasShield() and L.WARN_DEF_SHIELD
     end,
   },
   {
