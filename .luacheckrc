@@ -68,6 +68,7 @@ read_globals = {
   "GetParryChance",
   "GetRangedCritChance",
   "GetRangedHitModifier",
+  "GetNumShapeshiftForms",
   "GetShapeshiftForm",
   "GetShapeshiftFormInfo",
   "GetShieldBlock",

@@ -93,7 +93,7 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   fields documented there) plus `WARN_<KEY>_OPT` and its texts in enUS and deDE. Sources: soul shard
   item 6265 is a reagent as in classic (SpellReagents 1.60.1.71037); ammo = slot 0; durability =
   `GetInventoryAlertStatus` (DurabilityFrame); pet = `C_PetInfo.GetPetHappiness` (PetHappiness.lua);
-  stance = `GetShapeshiftFormInfo` spell ID (StanceBar); poisons / imbues =
+  stance = `GetShapeshiftFormInfo` spell ID of the slot marked active (StanceBar; never the `GetShapeshiftForm` index - bug 2026-12-01: talent build 2 ordered the bar differently, Battle Stance read as Defensive); poisons / imbues =
   `C_Item.GetWeaponEnchantInfo` (BuffFrame). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.

@@ -446,8 +446,24 @@ local function itemCount(itemID)
   return num(call(item.GetItemCount, itemID))
 end
 
--- The spell ID of the active stance, 0 for none.
+-- The spell ID of the active stance, 0 for none. The stance bar slot is
+-- found by its active flag: the index from GetShapeshiftForm does not always
+-- match the bar order (a talent build can order the bar differently, and
+-- then slot 1 was Defensive Stance while Battle Stance was active).
 local function stanceSpell()
+  local count = num(call(GetNumShapeshiftForms))
+  if count then
+    for i = 1, count do
+      local _, active, _, spellID = call(GetShapeshiftFormInfo, i)
+      if isSecret(active) then
+        return nil
+      elseif active then
+        return num(spellID)
+      end
+    end
+    return 0
+  end
+  -- Without GetNumShapeshiftForms: the old way through the form index.
   local form = num(call(GetShapeshiftForm))
   if form == 0 then
     return 0

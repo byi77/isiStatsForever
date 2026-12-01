@@ -424,11 +424,17 @@ do
       return false
     end,
   }
+  -- Stance bar with Defensive Stance in slot 1 (talent build order); the form
+  -- index stays 1 for any stance, as the game's index need not match the bar.
+  local stanceBar = { 71, 2457 }
+  GetNumShapeshiftForms = function()
+    return #stanceBar
+  end
   GetShapeshiftForm = function()
     return stance == 0 and 0 or 1
   end
-  GetShapeshiftFormInfo = function()
-    return 0, true, true, stance
+  GetShapeshiftFormInfo = function(i)
+    return 0, stanceBar[i] == stance, true, stanceBar[i]
   end
   HasPetUI = function()
     return pet, pet
@@ -523,6 +529,9 @@ do
   ns.ResetRows()
   after3s()
   check(shown("ammo") == nil and shown("pet_happy") == nil, "warrior: no hunter texts")
+  stance = 2457
+  after3s("UPDATE_SHAPESHIFT_FORM")
+  check(shown("def_shield") == nil, "battle stance, defensive stance first on the bar: no warning")
   stance = 71
   after3s("UPDATE_SHAPESHIFT_FORM")
   check(shown("def_shield") == ns.L.WARN_DEF_SHIELD, "defensive stance, no shield")
@@ -876,7 +885,7 @@ do
   for _, warning in ipairs(ns.Warnings.LIST) do
     check(ns.L["WARN_" .. warning.key:upper() .. "_OPT"], "option text for " .. warning.key)
   end
-  GetShapeshiftForm, GetShapeshiftFormInfo, HasPetUI, C_PetInfo = nil, nil, nil, nil
+  GetShapeshiftForm, GetShapeshiftFormInfo, GetNumShapeshiftForms, HasPetUI, C_PetInfo = nil, nil, nil, nil, nil
   GetInventoryItemCount, GetInventoryAlertStatus, UnitIsDead, C_Secrets = nil, nil, nil, nil
   UnitExists, C_UnitAuras, GetInventoryItemID = backup.UnitExists, nil, backup.GetInventoryItemID
 
