@@ -9,6 +9,7 @@
 local dir, file, path = ...
 assert(dir and file, "usage: lua tools/import_flights.lua <dir> <SavedVariables file> [table path]")
 path = path or "IsiStatsDB.flights"
+local COLUMN_WIDTH = 120 -- stylua column_width
 
 local function load(fileName, env)
   local chunk = assert(loadfile(fileName, "t", env))
@@ -82,7 +83,18 @@ for _, faction in ipairs(sortedKeys(seeds)) do
       parts[#parts + 1] = string.format("[%d] = %d", to, seeds[faction][from][to])
       total = total + 1
     end
-    emit(string.format("    [%d] = { %s },", from, table.concat(parts, ", ")))
+    -- As stylua writes it (column_width 120 in .stylua.toml): one line while it
+    -- fits, else one route per line, so the pre-commit check passes as written.
+    local line = string.format("    [%d] = { %s },", from, table.concat(parts, ", "))
+    if #line <= COLUMN_WIDTH then
+      emit(line)
+    else
+      emit(string.format("    [%d] = {", from))
+      for _, part in ipairs(parts) do
+        emit("      " .. part .. ",")
+      end
+      emit("    },")
+    end
   end
   emit("  },")
 end
