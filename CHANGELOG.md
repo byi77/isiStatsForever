@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.13 - 2026-12-02
+
 - Changed: more shipped flight times (46 Alliance routes, 12 new), measured in game.
 
 ## 0.15.12 - 2026-12-01
