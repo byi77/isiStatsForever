@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed: the quest item check (hint and tooltip line for quest items of completed quests). Its saved data is cleared on login.
+
 ## 0.15.13 - 2026-12-02
 
 - Changed: more shipped flight times (46 Alliance routes, 12 new), measured in game.

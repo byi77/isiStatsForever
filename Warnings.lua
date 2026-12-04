@@ -82,8 +82,6 @@ local RES_SICKNESS = { 15007 } -- Resurrection Sickness (10 min after the spirit
 local BAGS_LOW = 2 -- free slots in the normal bags
 local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon and character
 local bagHint -- { text, ends } of that hint while it is shown
-local QUEST_HINT_SECONDS = 5 -- quest items no quest needs: once per item and character
-local questHint -- { text, ends } of that hint while it is shown
 local SKILLUP_SECONDS = 5 -- equipped weapon skill can rise: once per weapon and login
 local skillupHint -- { text, ends } of that text while it is shown
 
@@ -963,41 +961,6 @@ Warnings.LIST = {
     end,
   },
   {
-    key = "quest_items",
-    calm = true,
-    silent = true,
-    color = "warn",
-    notice = QUEST_HINT_SECONDS,
-    -- User decision 2026-11-29: brief, silent, each item once per character
-    -- (IsiStatsCharDB.questItemTold[itemID] = true); the tooltip keeps saying it.
-    check = function()
-      local t = type(GetTime) == "function" and GetTime() or 0
-      if questHint and t < questHint.ends then
-        return questHint.text -- the one being shown right now
-      end
-      questHint = nil
-      local db = type(IsiStatsCharDB) == "table" and IsiStatsCharDB
-      local list = db and ns.QuestItems.Scan()
-      if not list then
-        return nil
-      end
-      db.questItemTold = type(db.questItemTold) == "table" and db.questItemTold or {}
-      local names = {}
-      for _, item in ipairs(list) do
-        if not db.questItemTold[item.id] then
-          db.questItemTold[item.id] = true
-          names[#names + 1] = item.name
-        end
-      end
-      if #names == 0 then
-        return false
-      end
-      local text = string.format(L.WARN_QUEST_ITEMS_FMT, table.concat(names, ", "))
-      questHint = { text = text, ends = t + QUEST_HINT_SECONDS }
-      return text
-    end,
-  },
-  {
     -- User request 2026-11-29: on screen, without a sound, until it is gone.
     key = "res_sickness",
     delay = 0,
@@ -1047,7 +1010,6 @@ Warnings.EVENTS = {
   PLAYER_LEVEL_UP = true,
   CHARACTER_POINTS_CHANGED = true,
   SKILL_LINES_CHANGED = true,
-  QUEST_LOG_UPDATE = true,
 }
 Warnings.UNIT_EVENTS = {
   UNIT_PET = "player",

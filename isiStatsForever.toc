@@ -20,7 +20,6 @@ Session.lua
 ChatHistory.lua
 Skills.lua
 Tracking.lua
-QuestItems.lua
 LootLog.lua
 Warnings.lua
 Buffs.lua

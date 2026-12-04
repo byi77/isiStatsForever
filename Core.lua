@@ -709,6 +709,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     charDB = IsiStatsCharDB
     charDB.rows = charDB.rows or {}
     charDB.swings = nil -- left over from test builds that counted swings
+    charDB.questItemQuests, charDB.questItemTold = nil, nil -- quest item check, removed 2026-12-05
     ns.LevelTime.Init(charDB)
     ns.Session.Init(charDB)
     ns.Buffs.Init(charDB)
@@ -719,7 +720,6 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.Options.Register()
     hookCharacterFrame()
     ns.ItemLevel.Setup()
-    ns.QuestItems.Setup()
     ns.LootLog.Setup()
     ns.Vip.Setup()
     ns.ChatHistory.Setup(db)
@@ -846,11 +846,6 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       if db.combatBanner then
         ns.UI.ShowCombatBanner(L.COMBAT_END, "good")
       end
-    end
-    if event == "QUEST_LOG_UPDATE" then
-      ns.QuestItems.OnQuestLog()
-    elseif event == "BAG_UPDATE_DELAYED" then
-      ns.QuestItems.OnBags()
     end
     if ns.Warnings.EVENTS[event] or ns.Warnings.UNIT_EVENTS[event] then
       ns.Warnings.Update() -- after SetInFight

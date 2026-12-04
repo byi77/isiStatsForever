@@ -15,7 +15,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 ## Files
 
 `Locale.lua` texts - `ErrorLog.lua` own error log - `Util.lua` guarded calls, secret values,
-formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `QuestItems.lua` quest items no quest needs - `LootLog.lua` loot time in item tooltips -
+formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
@@ -49,21 +49,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
   unless cvar `loadDeprecationFallbacks` is set. Before using a classic global, check that
   Blizzard's source defines it outside `Blizzard_Deprecated*`.
-- Quest items (`QuestItems.lua`, user request 2026-11-29): never risk an item that is still needed (user
-  decision 2026-11-29): reported only when the game confirms it is done with it. Starter item
-  (`C_Container.GetContainerItemQuestInfo` `questID`): its quest `IsQuestFlaggedCompleted`. Other items of
-  class Quest (12) or marked `isQuestItem`: seen named by log quests (`C_QuestLog.GetQuestObjectives` text,
-  `GetQuestLogQuestText(logIndex)` description / objective text for delivery letters; kept in
-  `IsiStatsCharDB.questItemQuests[itemID][questID]`), all of those quests flagged completed, none repeatable
-  (`IsRepeatableQuest`), and no log quest names it now. Never seen with a quest / abandoned / repeatable =
-  silent. Objectives carry no item ID: the name is the only link. Only after a `QUEST_LOG_UPDATE` (empty log at
-  login). Hint `quest_items` 5 s, silent, yellow, each item once per character (`IsiStatsCharDB.questItemTold`);
-  tooltip line with the quest title via `TooltipDataProcessor` while the warning is on, plus the grey
-  no-guarantee line `QUEST_ITEM_RISK` (user request 2026-11-29: the user carries the risk; same note in README
-  and `docs/curseforge.md` - keep it there). Not used:
-  `C_QuestLog.SetAbandonQuest` / `GetAbandonQuestItems` (works on the selected quest, changes UI state).
-  Scan cost (StutterAlert 2026-11-30: a 438 ms frame): `QuestItems.Scan` runs again only after `QUEST_LOG_UPDATE` /
-  `BAG_UPDATE_DELAYED` (dirty flag), at most every `SCAN_GAP` 2 s and never in combat; otherwise the last list stands.
+- Quest item check (hint + tooltip line for items of completed quests, 0.15.6) removed again 2026-12-05
+  (user request); `IsiStatsCharDB.questItemQuests` / `questItemTold` are cleared on load. Don't rebuild it.
 - Loot log (`LootLog.lua`, user request 2026-11-30): one grey tooltip line "Gelootet: heute 14:32 · Zone"
   for quest items (class 12 or `isQuestItem` / `questID` of the loot slot) and gear (class 2 weapon, 4 armor),
   never consumables, trade goods or junk. Source = the loot window as Blizzard's Mainline LootFrame.lua reads it:
