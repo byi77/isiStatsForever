@@ -1662,12 +1662,6 @@ function UI.Create()
   badge.text:SetPoint("CENTER", 0, 0)
   badge:Hide()
   frame.levelBadge = badge
-  -- The layer (Layer.lua), set apart from the level badge.
-  local layer = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  layer:SetPoint("LEFT", badge, "RIGHT", 12, 0)
-  setColor(layer, "dim")
-  layer:Hide()
-  frame.layerText = layer
 
   bar:RegisterForDrag("LeftButton")
   bar:RegisterForClicks("RightButtonUp")
@@ -1788,27 +1782,6 @@ function UI.SetTitle(className, level, classToken)
   end
   titleLine.color = c and { c[1], c[2], c[3], 0.7 } or C.border
   paint(titleLine)
-end
-
--- Title bar: the layer right of the level badge, or nothing (unknown, off).
-function UI.SetLayer(zone)
-  if not frame then
-    return
-  end
-  local text = frame.layerText
-  text:ClearAllPoints()
-  if frame.levelBadge:IsShown() then
-    text:SetPoint("LEFT", frame.levelBadge, "RIGHT", 12, 0)
-  else
-    text:SetPoint("LEFT", frame.subtitle, "RIGHT", 12, 0)
-  end
-  if zone then
-    text:SetText(string.format(ns.L.LAYER_FMT, zone))
-    text:Show()
-  else
-    text:SetText("")
-    text:Hide()
-  end
 end
 
 function UI.GetFrame()

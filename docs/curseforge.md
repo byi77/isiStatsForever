@@ -25,7 +25,6 @@
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Gear durability**, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs per session, flight statistics.
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.
-- **Layer**: the layer you are on, in the title bar next to your level.
 - **Damage meter reset**: Blizzard's damage meter starts empty in every group you join.
 - **Chat history**: Up / Down in the chat input step through your sent lines, also after a restart.
 - **Leveling**: XP to the next level in thousands, time on this level and the estimated time to the next level.
