@@ -930,6 +930,19 @@ do
   tipLines[2] = { leftText = "Erhält die folgenden Lagerboni: Räucherkerze: Intelligenz um 25 erhöht." }
   after3s("UNIT_AURA")
   check(shown("mage_buffs") == nil, "candle line in the camp benefits tooltip: not missing")
+  -- The real tooltip from the game (2026-12-05, /dump of the lines): one line, CR LF between the bonuses.
+  tipLines = {
+    { leftText = "Lagervorteile" },
+    {
+      leftText = "Erhält die folgenden Lagerboni:\r\n\r\nFischglas: Alle Werte um 8% erhöht.\r\n\r\n"
+        .. "Räucherkerze: Intelligenz um 2 erhöht.\r\n\r\n",
+      wrapText = true,
+    },
+    { leftText = "Noch 38 |Minuten" },
+  }
+  auras[1229741] = { auraInstanceID = 41 }
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == nil, "real camp benefits tooltip (fish bowl + candle): not missing")
   class = "PRIEST"
   ns.ResetRows()
   knownSpells = { [1243] = true }
