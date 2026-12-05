@@ -20,6 +20,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Gold per hour, hearthstone cooldown**, repair costs at a vendor (automatic repair optional) and the time per level (`/isistats levels`).
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Loot time**: quest items and gear you loot show in their tooltip when and where you looted them (one grey line; not for consumables or trade goods); switchable.
+- **Destroyed items**: a chat line (only for you) with the item you just destroyed and how many, and a "Last destroyed" line in that item's tooltip; both switchable.
 - **Gear durability** as a row, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs in the session, flight statistics.
 - **Combat banner**: a big text in the middle of the screen that fades in and out while floating upwards when combat starts and ends; on by default, switchable.
 - **Damage meter reset**: Blizzard's damage meter is cleared once each time you join a group, as soon as the group has lasted 6 seconds (not when someone just pops in and out, not on /reload); switchable.

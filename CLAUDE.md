@@ -58,6 +58,14 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   so bought, mailed or traded items never count. `IsiStatsCharDB.lootLog[itemID] = { t, zone }` (last loot,
   `GetRealZoneText`), newest 500. Switch `db.lootTooltip` (default on, general settings). `num()` takes no
   strings: link IDs via `tonumber`.
+- Destroyed items (`LootLog.lua`, user request 2026-12-05): Forever asks before every destroy (Camelot
+  `GameEvent.HandleDeleteItemConfirm`: `DELETE_ITEM_CONFIRM` (name, quality, bonding, questWarn, itemGUID) ->
+  StaticPopup). There the item is read from the cursor (`GetCursorInfo`, `C_Cursor.GetCursorItem`,
+  `C_Item.GetStackCount`). On accept the dialog calls `C_Item.DeleteItem(itemGUID)`, else `DeleteCursorItem()`
+  (Mainline GameDialogDefs.lua): both post-hooked; reported only once `C_Item.IsItemGUIDInInventory` (else
+  `DoesItemExist` of the slot) says gone, checked at once, on `BAG_UPDATE_DELAYED` and after 0.5 / 2 s (then
+  dropped). Chat line: switch `db.destroyChat` (default on); tooltip line "Zuletzt zerstört" under
+  `db.lootTooltip`; `IsiStatsCharDB.destroyLog[itemID] = { t, count }`, newest 500. Not checked in game.
 - Hidden VIP helper (`Vip.lua`, user request 2026-11-29, like isiBlightfallTracker's DK crosses): red cross
   over Heroic Strike (all 9 warrior ranks, SkillLineAbility skill line 26) on the action bars (Blizzard, BT4,
   ElvUI, Dominos; also through a macro) while a Protection warrior has 70 rage or less. Off by default, only

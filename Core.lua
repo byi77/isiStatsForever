@@ -25,6 +25,7 @@ local DEFAULTS = {
   autoRepair = false, -- repair everything at such a vendor (own gold)
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
   lootTooltip = true, -- when and where an item was looted, in its tooltip (LootLog.lua)
+  destroyChat = true, -- a chat line for each destroyed item (LootLog.lua)
   ilvlCharacter = true, -- item level on the character window's slots
   ilvlBags = true, -- item level on the bag slots
   flightTimes = true, -- measure and keep flight times (Flights.lua)
@@ -826,7 +827,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       ns.Flights.OnEvent(event)
     end
     if ns.LootLog.EVENTS[event] then
-      ns.LootLog.OnEvent(event, arg1)
+      ns.LootLog.OnEvent(event, arg1, arg2, ...)
     end
     if ns.Session.EVENTS[event] then
       ns.Session.OnEvent(event, arg1)

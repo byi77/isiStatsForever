@@ -3679,7 +3679,18 @@ end
 
 -- Loot log: when and where quest items and gear were looted, in the tooltip.
 do
-  local names = { "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo", "GetRealZoneText", "C_Item", "time" }
+  local names = {
+    "GetNumLootItems",
+    "GetLootSlotLink",
+    "GetLootSlotInfo",
+    "GetRealZoneText",
+    "C_Item",
+    "time",
+    "GetCursorInfo",
+    "C_Cursor",
+    "DeleteCursorItem",
+    "print",
+  }
   local backup = {}
   for _, name in ipairs(names) do
     backup[name] = _G[name]
@@ -3770,6 +3781,112 @@ do
   end
   check(count == 500 and IsiStatsCharDB.lootLog[1] == nil and IsiStatsCharDB.lootLog[901], "kept: newest 500")
   IsiStatsCharDB.lootLog = nil
+
+  -- Destroyed items (user request 2026-12-05): chat line and tooltip line, only once the item is gone.
+  local printed, timers, afterBackup = {}, {}, C_Timer.After
+  print = function(text)
+    printed[#printed + 1] = text
+  end
+  C_Timer.After = function(_, fn)
+    timers[#timers + 1] = fn
+  end
+  local function runTimers()
+    local due = timers
+    timers = {}
+    for _, fn in ipairs(due) do
+      fn()
+    end
+  end
+  local inBags, cursorItem = {}, nil
+  GetCursorInfo = function()
+    if cursorItem then
+      return "item", cursorItem.id, cursorItem.link
+    end
+  end
+  C_Cursor = {
+    GetCursorItem = function()
+      return cursorItem and { slot = cursorItem.guid } or nil
+    end,
+  }
+  C_Item.GetStackCount = function(location)
+    return location and location.slot == "G-904" and 5 or 1
+  end
+  C_Item.IsItemGUIDInInventory = function(guid)
+    return inBags[guid] == true
+  end
+  local deleted = 0
+  C_Item.DeleteItem = function(guid)
+    deleted = deleted + 1
+    inBags[guid] = nil
+  end
+  DeleteCursorItem = function()
+    if cursorItem then
+      inBags[cursorItem.guid] = nil
+    end
+  end
+  ns.LootLog.Setup() -- hooks both destroy calls
+  local function pickUp(id, name, guid)
+    cursorItem = { id = id, link = "|Hitem:" .. id .. "::|h[" .. name .. "]|h", guid = guid }
+    inBags[guid] = true
+    fire("DELETE_ITEM_CONFIRM", name, 1, 0, 0, guid)
+  end
+  local function chatHas(text)
+    for _, line in ipairs(printed) do
+      if line:find(text, 1, true) then
+        return true
+      end
+    end
+    return false
+  end
+  check(ns.LootLog.GetDestroyChat(), "destroyed items in the chat: on by default")
+  -- 5 linen cloth, accepted (the dialog calls C_Item.DeleteItem with the GUID).
+  pickUp(904, "Leinenstoff", "G-904")
+  check(#printed == 0, "dialog open: nothing yet")
+  C_Item.DeleteItem("G-904")
+  check(deleted == 1, "the hook keeps the game's own call")
+  check(chatHas(string.format(ns.L.DESTROYED_COUNT_FMT, "|Hitem:904::|h[Leinenstoff]|h", 5)), "chat: link and count")
+  check(
+    tooltip(904) == string.format(ns.L.DESTROYED_LINE_COUNT_FMT, string.format(ns.L.LOOT_TODAY_FMT, "14:32"), 5),
+    "tooltip: last destroyed"
+  )
+  runTimers()
+  check(#printed == 1, "reported once")
+  -- Cancelled: the item stays, no line.
+  printed = {}
+  pickUp(902, "Schwert", "G-902")
+  cursorItem = nil -- ClearCursor on cancel
+  fire("BAG_UPDATE_DELAYED")
+  runTimers()
+  check(#printed == 0 and not ns.LootLog.DestroyedEntry(902), "cancelled: nothing")
+  -- Without a GUID path: DeleteCursorItem; the item is gone only after the bag update.
+  DeleteCursorItem = function() end -- the server takes it a moment later
+  ns.LootLog.Setup()
+  pickUp(903, "Brot", "G-903")
+  DeleteCursorItem()
+  check(#printed == 0, "still in the bags: not yet")
+  inBags["G-903"] = nil
+  fire("BAG_UPDATE_DELAYED")
+  check(chatHas(string.format(ns.L.DESTROYED_FMT, "|Hitem:903::|h[Brot]|h")), "gone after the bag update: reported")
+  check(
+    tooltip(903) == string.format(ns.L.DESTROYED_LINE_FMT, string.format(ns.L.LOOT_TODAY_FMT, "14:32")),
+    "single item: no count"
+  )
+  -- Accepted but never gone (refused by the game): dropped after the last look.
+  printed = {}
+  pickUp(901, "Wolfsfleisch", "G-901")
+  DeleteCursorItem()
+  runTimers()
+  inBags["G-901"] = nil
+  fire("BAG_UPDATE_DELAYED")
+  check(#printed == 0, "still there at the last look: never reported")
+  -- Chat switch off: still in the tooltip.
+  ns.LootLog.SetDestroyChat(false)
+  pickUp(905, "Kupfererz", "G-905")
+  C_Item.DeleteItem("G-905")
+  check(#printed == 0 and ns.LootLog.DestroyedEntry(905), "chat off: no line, tooltip entry kept")
+  ns.LootLog.SetDestroyChat(true)
+  IsiStatsCharDB.destroyLog = nil
+  C_Timer.After = afterBackup
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end

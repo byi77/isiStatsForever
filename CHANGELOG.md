@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a chat line when you destroy an item ("Destroyed: [item] x5", only for you) and a "Last destroyed" line in that item's tooltip. Chat line on its own switch (on by default); the tooltip line follows the loot time switch.
+
 ## 0.15.16 - 2026-12-05
 
 - Fixed: Arcane Intellect, Power Word: Fortitude and Mark of the Wild were reported missing while a camp bonus that excludes them was on (Incense Candle, First Aid Kit, Enchanted Lute in "Camp Benefits").
