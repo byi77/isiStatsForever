@@ -26,6 +26,7 @@ local DEFAULTS = {
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
   lootTooltip = true, -- when and where an item was looted, in its tooltip (LootLog.lua)
   destroyChat = true, -- a chat line for each destroyed item (LootLog.lua)
+  showLayer = true, -- the layer in the title bar (Layer.lua)
   ilvlCharacter = true, -- item level on the character window's slots
   ilvlBags = true, -- item level on the bag slots
   flightTimes = true, -- measure and keep flight times (Flights.lua)
@@ -299,6 +300,22 @@ end
 
 function ns.SetCombatBanner(value)
   db.combatBanner = value and true or false
+end
+
+-- The layer in the title bar (Layer.lua).
+function ns.GetShowLayer()
+  return db and db.showLayer ~= false
+end
+
+function ns.SetShowLayer(value)
+  db.showLayer = value and true or false
+  ns.UI.SetLayer(db.showLayer and ns.Layer.Get() or nil)
+end
+
+function ns.UpdateLayer(event, arg1)
+  if ns.Layer.OnEvent(event, arg1) then
+    ns.UI.SetLayer(db.showLayer and ns.Layer.Get() or nil)
+  end
 end
 
 function ns.GetRepairCost()
@@ -607,6 +624,7 @@ function ns.Refresh()
   local level = ns.Util.num(ns.Util.call(UnitLevel, "player"))
   local class, classToken = ns.Util.call(UnitClass, "player")
   ns.UI.SetTitle(ns.Util.str(class), level, db.classAccent and ns.Util.str(classToken) or nil)
+  ns.UI.SetLayer(db.showLayer and ns.Layer.Get() or nil)
   ns.UI.SetFlashEnabled(db.flashChanges)
   ns.UI.Render(ns.Data.Collect(), db.collapsed, layoutOptions())
 end
@@ -808,6 +826,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     for e in pairs(ns.Buffs.MAP_EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
+    for e in pairs(ns.Layer.EVENTS) do
+      pcall(self.RegisterEvent, self, e)
+    end
     ns.Data.Prime()
     pcall(self.RegisterEvent, self, "LOADING_SCREEN_ENABLED")
     pcall(self.RegisterEvent, self, "GROUP_JOINED")
@@ -845,6 +866,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       return
     elseif event == "GROUP_ROSTER_UPDATE" then
       meterCheck()
+      return
+    elseif event == "NAME_PLATE_UNIT_ADDED" or event == "UPDATE_MOUSEOVER_UNIT" then
+      ns.UpdateLayer(event, arg1) -- often: no window refresh for these
       return
     elseif event == "ITEM_DATA_LOAD_RESULT" then
       ns.Warnings.OnItemLoaded(arg1)
@@ -895,6 +919,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if ns.Buffs.MAP_EVENTS[event] then
       ns.Buffs.CheckMap()
+    end
+    if ns.Layer.EVENTS[event] ~= nil then
+      ns.UpdateLayer(event, arg1)
     end
     if event == "LOADING_SCREEN_ENABLED" then
       ns.Buffs.SetLoading(true)

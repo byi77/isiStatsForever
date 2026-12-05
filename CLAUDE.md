@@ -16,7 +16,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 
 `Locale.lua` texts - `ErrorLog.lua` own error log - `Util.lua` guarded calls, secret values,
 formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
-`Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
+`Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Layer.lua` layer in the title bar - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
 `Vip.lua` hidden VIP helpers.
@@ -115,6 +115,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   learned blocker. Checked in game 2026-12-05: `GetPlayerAuraBySpellID(1229513)` returns nil with the candle on
   (Do Not Display auras are not handed to addons), so the tooltip line is the way that counts; with it the
   Arcane Intellect warning is gone under the candle (checked in game 2026-12-05).
+- Layer (`Layer.lua`, user request 2026-12-05): no layer API; the zoneUID (5th field) of creature GUIDs
+  from target, mouseover and `NAME_PLATE_UNIT_ADDED`, believed once 2 different creatures agree
+  (readings of another layer count 30 s). Player-controlled units (pets, totems) skipped: they keep the
+  layer they were made on. Cleared on `PLAYER_ENTERING_WORLD` / `ZONE_CHANGED_NEW_AREA`. Nameplate and
+  mouseover events return before the window refresh. Shown right of the level badge (`UI.SetLayer`),
+  switch `showLayer`.
 - Damage meter: `C_DamageMeter.ResetAllCombatSessions()` (Blizzard's own "reset all sessions"
   menu entry) on `GROUP_JOINED` / `GROUP_FORMED`, once per `partyGUID`. Neither fires on a login or
   `/reload` inside a group (user request 2026-11-22: clear once per group join). Only after the group
