@@ -37,6 +37,7 @@ read_globals = {
   "C_Spell",
   "C_Timer",
   "C_UnitAuras",
+  "C_Map",
   "Constants",
   "CreateColor",
   "CreateFont",

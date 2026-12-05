@@ -753,6 +753,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       pcall(self.RegisterUnitEvent, self, e, unit)
     end
     pcall(self.RegisterEvent, self, ns.Warnings.ERROR_EVENT)
+    for e in pairs(ns.Buffs.MAP_EVENTS) do
+      pcall(self.RegisterEvent, self, e)
+    end
     ns.Data.Prime()
     pcall(self.RegisterEvent, self, "LOADING_SCREEN_ENABLED")
     pcall(self.RegisterEvent, self, "GROUP_JOINED")
@@ -761,6 +764,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     pcall(self.RegisterEvent, self, "ITEM_DATA_LOAD_RESULT")
     pcall(self.RegisterEvent, self, "MERCHANT_SHOW")
     ns.Buffs.SetLoading(false)
+    ns.Buffs.CheckMap()
     ns.Tracking.Schedule()
     ns.SetInFight(inCombat()) -- a reload during a fight
     ns.Warnings.Update() -- after the fight flag
@@ -832,6 +836,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if ns.Tracking.EVENTS[event] and ns.Tracking.Relevant(event, arg1) then
       ns.Tracking.Schedule()
+    end
+    if ns.Buffs.MAP_EVENTS[event] then
+      ns.Buffs.CheckMap()
     end
     if event == "LOADING_SCREEN_ENABLED" then
       ns.Buffs.SetLoading(true)

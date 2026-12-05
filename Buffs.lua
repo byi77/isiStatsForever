@@ -26,6 +26,10 @@ ns.Buffs = Buffs
 --                  message with sound; the row turns yellow then (else at 5)
 --   warnMissing    optional: true = the screen text is kept while the buff is
 --                  missing (shown briefly, back every 3 minutes: UI.SetAlert)
+--   seenMap        optional: uiMapID; row and warnings only once this character
+--                  has been on that map (or while the buff is on). Kept per
+--                  character in IsiStatsCharDB.buffMapsSeen (user request
+--                  2026-12-05: no "missing" before the player could get it)
 --
 -- IDs, stacks and durations: game data 1.60.1.71037 (SpellName, SpellMisc,
 -- SpellAuraOptions).
@@ -47,6 +51,7 @@ Buffs.LIST = {
     minutes = 60,
     faction = "Alliance",
     warnMinutes = 5,
+    seenMap = 1453, -- Stormwind City (UiMap 1.60.1.71309)
   },
 }
 
@@ -56,6 +61,7 @@ local EXPIRES_SOON = 5 * 60 -- yellow row, for a buff without warnMinutes
 
 -- key -> the last readable state: { present, count, expires }
 local known = {}
+local mapsSeen = {} -- uiMapID -> true once this character was there (seenMap)
 
 function Buffs.RowId(buff)
   return "buff_" .. buff.key
@@ -138,8 +144,12 @@ local function soonSeconds(buff)
   return buff.warnMinutes and buff.warnMinutes * 60 or EXPIRES_SOON
 end
 
-local function appliesTo(buff, faction, level)
+-- state: the buff's state (a buff that is on always counts for seenMap).
+local function appliesTo(buff, faction, level, state)
   if buff.faction and buff.faction ~= faction then
+    return false
+  end
+  if buff.seenMap and not mapsSeen[buff.seenMap] and not (state and state.present) then
     return false
   end
   return not (buff.hideFromLevel and level and level >= buff.hideFromLevel)
@@ -163,6 +173,32 @@ local wakeAt
 function Buffs.Init(charDB)
   charDB.buffNoticed = charDB.buffNoticed or {}
   noticed = charDB.buffNoticed
+  charDB.buffMapsSeen = type(charDB.buffMapsSeen) == "table" and charDB.buffMapsSeen or {}
+  mapsSeen = charDB.buffMapsSeen
+end
+
+-- Events after which the player may be on a new map (registered by Core).
+Buffs.MAP_EVENTS = {
+  PLAYER_ENTERING_WORLD = true,
+  ZONE_CHANGED_NEW_AREA = true,
+  ZONE_CHANGED = true,
+}
+
+-- Notes the map the player is on when a buff waits for it. true: newly seen.
+function Buffs.CheckMap()
+  local getMap = type(C_Map) == "table" and C_Map.GetBestMapForUnit or nil
+  local mapID = num(call(getMap, "player"))
+  if not mapID or mapsSeen[mapID] then
+    return false
+  end
+  for _, buff in ipairs(Buffs.LIST) do
+    if buff.seenMap == mapID then
+      mapsSeen[mapID] = true
+      Buffs.Update()
+      return true
+    end
+  end
+  return false
 end
 
 local function wake(at, now)
@@ -261,7 +297,7 @@ function Buffs.Update()
   for _, buff in ipairs(Buffs.LIST) do
     local state, old = resolvedState(buff, getAura, now)
     local alertId = Buffs.AlertId(buff)
-    if not alertId or not ns.IsRowEnabled(alertId) or not appliesTo(buff, faction, level) then
+    if not alertId or not ns.IsRowEnabled(alertId) or not appliesTo(buff, faction, level, state) then
       hideAlert(buff)
       missingSince[buff.key] = nil
     elseif settled and state then
@@ -345,7 +381,7 @@ function Buffs.Section()
   local now = num(call(GetTime))
   local rows = {}
   for _, buff in ipairs(Buffs.LIST) do
-    if ns.IsRowEnabled(Buffs.RowId(buff)) and appliesTo(buff, faction, level) then
+    if ns.IsRowEnabled(Buffs.RowId(buff)) and appliesTo(buff, faction, level, (resolvedState(buff, getAura, now))) then
       rows[#rows + 1] = buffRow(buff, getAura, now)
     end
   end

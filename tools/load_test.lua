@@ -1848,6 +1848,29 @@ do
   local missing = ns.L.BUFF_MISSING
 
   check(ns.IsRowEnabled("buff_well_rested") and ns.IsRowEnabled("buff_might_stormwind"), "both buffs on by default")
+  -- Might of Stormwind only once the character was in Stormwind (user request 2026-12-05).
+  local mapID = 1429 -- Elwynn Forest
+  C_Map = {
+    GetBestMapForUnit = function()
+      return mapID
+    end,
+  }
+  IsiStatsCharDB.buffMapsSeen = {}
+  ns.Buffs.Init(IsiStatsCharDB)
+  fire("ZONE_CHANGED_NEW_AREA")
+  check(buff("might_stormwind") == nil and buff("well_rested") ~= nil, "never in Stormwind: no row")
+  auras[460939] = { applications = 0, expirationTime = now + 3600 }
+  expect("never in Stormwind but the buff is on: row", "might_stormwind", "1h 0m", "good")
+  auras[460939] = nil
+  check(buff("might_stormwind") == nil, "buff gone, still never there: no row")
+  mapID = 1453
+  fire("ZONE_CHANGED_NEW_AREA")
+  check(IsiStatsCharDB.buffMapsSeen[1453] == true, "Stormwind kept per character")
+  mapID = 1429
+  fire("ZONE_CHANGED_NEW_AREA")
+  ns.Buffs.Init(IsiStatsCharDB) -- a new login keeps it
+  check(buff("might_stormwind") ~= nil, "after a visit: row also elsewhere")
+  C_Map = nil
   local top = ns.Data.Collect()[1]
   check(top.key == "buffs" and #top.rows == 2, "buffs at the very top")
   check(top.rows[1].label == "Gut erholt" and top.rows[2].label == "Macht von Stormwind", "names from the game")

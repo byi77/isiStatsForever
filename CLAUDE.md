@@ -74,6 +74,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   catalog, locale or option edits. Take every spell ID of the name from the game data.
 - Buff warnings (user decision 2026-11-22): `warnMissing` = text kept like the tracking warning (brief, repeats);
   `warnMinutes` = one message before the end (10 s, once per buff run, also across a reload).
+- Might of Stormwind (user request 2026-12-05): `seenMap = 1453` (Stormwind City, only uiMapID of the city in
+  UiMap 1.60.1.71309): row and warnings only once the character was there (`C_Map.GetBestMapForUnit` on login,
+  `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`; kept in `IsiStatsCharDB.buffMapsSeen`) or
+  while the buff is on. Characters only count from the first visit after this change.
 - Auras: `C_UnitAuras.GetPlayerAuraBySpellID` returns **nil for a hidden aura** in combat. Treat nil
   as missing only when `C_Secrets.ShouldSpellAuraBeSecret(id)` is false.
 - Class and gear warnings (user request 2026-11-22): one entry in `Warnings.LIST` (`Warnings.lua`,

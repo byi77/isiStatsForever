@@ -11,7 +11,7 @@
 
 **isiStatsForever** shows the numbers the character sheet hides, in one compact window, free or docked to your character frame.
 
-- **Buff reminder**: Well-Rested (sleeping bag, with stacks, below level 60) and Might of Stormwind with time left at the top of the window, red when missing. A screen warning before they run out (15 / 5 minutes), and a brief reminder while Well-Rested is missing.
+- **Buff reminder**: Well-Rested (sleeping bag, with stacks, below level 60) and Might of Stormwind (once you have been in Stormwind City) with time left at the top of the window, red when missing. A screen warning before they run out (15 / 5 minutes), and a brief reminder while Well-Rested is missing.
 - **Fishing pole warning**: red row while a fishing pole is equipped; when combat starts with it, a screen warning, once per fight.
 - **Warnings that don't nag**: every screen warning shows for 5 seconds, then goes away, and comes back briefly every 3 minutes while the cause lasts (gathering tracking off and Resurrection Sickness stay on screen silently). Silent by default, a warning sound can be switched on in the settings.
 - **Gathering tracking warning**: a text that stays on screen, without sound, while you have herbalism or mining and Find Herbs / Find Minerals is off (e.g. after a death).
