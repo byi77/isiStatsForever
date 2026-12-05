@@ -3716,6 +3716,87 @@ do
   end
 end
 
+-- Spell hit: talents for one school only are listed in the tooltip (user request 2026-12-05).
+do
+  local names = {
+    "C_ClassTalents",
+    "C_Traits",
+    "C_Spell",
+    "GetSpellHitModifier",
+    "UnitPowerMax",
+    "DAMAGE_SCHOOL2",
+    "DAMAGE_SCHOOL6",
+    "issecretvalue",
+  }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local ranks, hit, SECRET = { [110851] = 3, [110852] = 2 }, 2, 2.5 -- a number the game marks secret
+  UnitPowerMax = function(_, power)
+    return power == 0 and 3000 or 0
+  end
+  GetSpellHitModifier = function()
+    return hit
+  end
+  issecretvalue = function(v)
+    return v == SECRET
+  end
+  DAMAGE_SCHOOL2, DAMAGE_SCHOOL6 = "Heilig", "Schatten"
+  C_Spell = {
+    GetSpellName = function(id)
+      return ({ [15260] = "Schattenfokus", [1309957] = "Heilige Präzision" })[id]
+    end,
+  }
+  C_ClassTalents = {
+    GetActiveConfigID = function()
+      return 7
+    end,
+  }
+  C_Traits = {
+    GetNodeInfo = function(configID, nodeID)
+      return configID == 7 and { activeRank = ranks[nodeID] or 0 } or nil
+    end,
+  }
+  ns.SetRowEnabled("s_hit", true)
+  local function hitRow()
+    for _, section in ipairs(ns.Data.Collect()) do
+      for _, row in ipairs(section.rows) do
+        if row.key == "s_hit" then
+          return row
+        end
+      end
+    end
+  end
+  local row = hitRow()
+  local L = ns.L
+  check(row and row.value == "2.00%", "spell hit: the game's value")
+  check(
+    row.tip and row.tip:find(string.format(L.SPELL_HIT_SCHOOL_FMT, "Schatten", "5.00%", "Schattenfokus", 3), 1, true),
+    "shadow focus rank 3: +3% on shadow spells"
+  )
+  check(
+    (row.tip or ""):find(string.format(L.SPELL_HIT_SCHOOL_FMT, "Heilig", "14.00%", "Heilige Präzision", 12), 1, true),
+    "holy precision rank 2: +12% (game data curve)"
+  )
+  check(not (row.tip or ""):find("#1310904", 1, true), "talent not taken: no line")
+  hit = SECRET
+  row = hitRow()
+  check(
+    row.tip and row.tip:find(string.format(L.SPELL_HIT_SCHOOL_BONUS_FMT, "Schatten", "Schattenfokus", 3), 1, true),
+    "hidden spell hit: only the bonus, no sum"
+  )
+  hit, ranks = 2, {}
+  row = hitRow()
+  check(row.tip == nil, "no school talent: the plain description")
+  C_Traits = nil
+  check(hitRow().tip == nil, "no trait API: no guessing")
+  ns.ResetRows()
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: the Spell Hit tooltip lists talents that only add hit for one school (Shadow Focus and Holy Precision for priests, Divine Precision for paladins) with the hit chance for that school. The game's spell hit value leaves them out; general hit talents (Precision, Surefooted, Suppression and the like) were already in it.
 - Changed: the Might of Stormwind row (and its warning) only shows once the character has been in Stormwind City, or while the buff is on. Before that it said "missing" for a buff the character could not get yet.
 - Fixed: the self buff warnings (e.g. Arcane Intellect, Power Word: Fortitude) said a buff was missing while another buff kept it out and the game answered "A more powerful spell is already active". Scrolls of Intellect and Stamina now count as the buff, and any other blocker is learned from that error message when you cast the buff on yourself (for every class). `/isistats debug` lists the learned blockers; `/isistats reset` clears them.
 

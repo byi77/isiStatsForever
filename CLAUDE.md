@@ -134,6 +134,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and
   `UPDATE_INVENTORY_DURABILITY` while the vendor is open (Core hands MERCHANT_SHOW to Session first).
+- Hit talents (user request 2026-12-05, game data 1.60.1.71309): general ones (aura 54 / 55: Precision rogue /
+  paladin / mage, Surefooted, Nature's Reach, Tidal Focus, Suppression) are in `GetHitModifier` /
+  `GetSpellHitModifier`; Furious Precision (warrior) has the off-hand attribute -> `GetOffhandHitModifier`.
+  School-only ones (spell mod 107, misc 16) are not: `SCHOOL_HIT_TALENTS` in `Data.lua` lists them for the
+  `s_hit` tooltip (node ID + value per rank from TraitDefinitionEffectPoints -> CurvePoint; rank =
+  `C_Traits.GetNodeInfo(GetActiveConfigID(), node).activeRank`). Arcane Focus only sits in mage tree 1058
+  (TraitSystemID 0, unused); Survival Tactics (traps, Feign Death) is no spell hit. Not checked in game.
 - Talents: Forever ("Camelot" in Blizzard's source) uses the trait trees; unspent points come from
   `C_ClassTalents.HasUnspentTalentPoints()` (bool, class points, spec points).
 - Kills (`Session.lua`): a `CHAT_MSG_COMBAT_XP_GAIN` event counts, its text is never read (may be

@@ -577,6 +577,46 @@ end
 
 local SCHOOLS = { 2, 3, 4, 5, 6, 7 } -- holy, fire, nature, frost, shadow, arcane
 
+-- Talents that add hit for one school only (spell mod "resist miss chance"),
+-- so GetSpellHitModifier leaves them out (user request 2026-12-05). Node IDs and
+-- the value per rank: game data 1.60.1.71309 (TraitNode of the trees with a
+-- trait system, TraitDefinitionEffectPoints -> CurvePoint). Arcane Focus is
+-- only in an unused mage tree (TraitSystemID 0); Survival Tactics (traps,
+-- Feign Death) is no spell hit.
+local SCHOOL_HIT_TALENTS = {
+  { node = 110851, spell = 15260, school = 6, ranks = { 1, 2, 3, 4, 5 } }, -- Shadow Focus (priest)
+  { node = 110852, spell = 1309957, school = 2, ranks = { 6, 12, 18 } }, -- Holy Precision (priest)
+  { node = 105324, spell = 1310904, school = 2, ranks = { 4, 8 } }, -- Divine Precision (paladin)
+}
+
+-- Tooltip lines for the school talents the active build has; nil for none.
+-- general: the plain spell hit (nil while hidden) for the school's total.
+local function schoolHitLines(general)
+  local talents = type(C_ClassTalents) == "table" and C_ClassTalents or {}
+  local traits = type(C_Traits) == "table" and C_Traits or {}
+  local configID = num(call(talents.GetActiveConfigID))
+  if not configID then
+    return nil
+  end
+  local lines = {}
+  for _, talent in ipairs(SCHOOL_HIT_TALENTS) do
+    local info = call(traits.GetNodeInfo, configID, talent.node)
+    local rank = type(info) == "table" and num(info.activeRank)
+    local bonus = rank and talent.ranks[math.min(rank, #talent.ranks)]
+    if rank and rank > 0 and bonus then
+      local school = str(_G["DAMAGE_SCHOOL" .. talent.school]) or ("School " .. talent.school)
+      local getName = type(C_Spell) == "table" and C_Spell.GetSpellName or nil
+      local name = str(call(getName, talent.spell)) or ("#" .. talent.spell)
+      if general then
+        lines[#lines + 1] = string.format(L.SPELL_HIT_SCHOOL_FMT, school, pct(general + bonus), name, bonus)
+      else
+        lines[#lines + 1] = string.format(L.SPELL_HIT_SCHOOL_BONUS_FMT, school, name, bonus)
+      end
+    end
+  end
+  return #lines > 0 and table.concat(lines, "\n") or nil
+end
+
 local function spellSection()
   if not positive("mana", call(UnitPowerMax, "player", 0)) then
     return nil
@@ -610,7 +650,9 @@ local function spellSection()
   end
   addRow(rows, "s_crit", L.SPELL_CRIT, crit and pct(crit) or show(secretCrit, "%.2f%%"))
 
-  addRow(rows, "s_hit", L.SPELL_HIT, show(call(GetSpellHitModifier), "%.2f%%"))
+  local rawHit = call(GetSpellHitModifier)
+  local hitTip = schoolHitLines(num(rawHit))
+  addRow(rows, "s_hit", L.SPELL_HIT, show(rawHit, "%.2f%%"), nil, hitTip and (L.DESC_S_HIT .. "\n\n" .. hitTip))
 
   local regenBase, regenCasting = call(GetManaRegen)
   regenBase, regenCasting = num(regenBase), num(regenCasting)
