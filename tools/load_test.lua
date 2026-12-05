@@ -1127,40 +1127,77 @@ do
       t.fn()
     end
   end
+  local members = 1
+  GetNumGroupMembers = function()
+    return members
+  end
   local function group(event, guid)
     StubFrames[1].scripts.OnEvent(StubFrames[1], event, 1, guid)
   end
+  local function roster(n)
+    members = n
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "GROUP_ROSTER_UPDATE")
+  end
   check(IsiStatsDB.resetMeterOnJoin == true, "meter reset on by default")
+  -- Bug 2026-12-05: GROUP_FORMED comes with the invite; the other one accepts later.
   group("GROUP_FORMED", "Party-1")
-  check(resets == 0, "own group: not cleared before it lasted 6 s")
+  check(#held == 0, "invite sent, alone in the group: no timer yet")
+  roster(2)
+  check(#held == 1 and resets == 0, "second member in: the 6 s start now")
   hold()
-  check(resets == 1, "own group after 6 s: meter cleared")
+  check(resets == 1, "own group after 6 s with two members: meter cleared")
   check(lines[1] and lines[1]:find(ns.L.METER_RESET_DONE, 1, true), "chat line says so")
   group("GROUP_JOINED", "Party-1")
+  roster(3)
   hold()
   check(resets == 1, "formed and joined for one group: one reset")
+  -- Invite declined: the group never had a second member.
+  group("GROUP_LEFT")
+  members = 1
+  group("GROUP_FORMED", "Party-6")
+  hold()
+  group("GROUP_LEFT")
+  check(resets == 1, "invite declined: kept")
+  -- Joined someone else's group: two members at once.
+  members = 2
   group("GROUP_FORMED", "Party-5")
   group("GROUP_JOINED", "Party-5")
   check(#held == 1, "formed and joined while waiting: one timer")
   group("GROUP_LEFT", "Party-5")
   hold()
   check(resets == 1, "someone joined and left within 6 s: kept")
+  members = 1
+  group("GROUP_FORMED", "Party-7")
+  roster(2)
+  roster(1) -- the other one left again
+  hold()
+  check(resets == 1, "back to one member within 6 s: kept")
+  roster(2)
+  hold()
+  check(resets == 2, "a member who stays 6 s: cleared")
+  group("GROUP_LEFT")
+  members = 4
   group("GROUP_JOINED", "Party-2")
   hold()
-  check(resets == 2, "next group: cleared again")
+  check(resets == 3, "next group: cleared again")
   ns.SetResetMeterOnJoin(false)
   group("GROUP_JOINED", "Party-3")
   hold()
-  check(resets == 2 and IsiStatsDB.resetMeterOnJoin == false, "switched off: kept")
+  check(resets == 3 and IsiStatsDB.resetMeterOnJoin == false, "switched off: kept")
   ns.SetResetMeterOnJoin(true)
   group("GROUP_JOINED", nil)
   group("GROUP_FORMED", nil)
   hold()
-  check(resets == 3, "unreadable group id: one reset for both events")
+  check(resets == 4, "unreadable group id: one reset for both events")
+  members = nil
+  group("GROUP_JOINED", "Party-8")
+  check(#held == 0, "no member count from the game: no guessing")
+  members = 2
   C_DamageMeter = {}
   group("GROUP_JOINED", "Party-4")
   hold()
-  check(#lines == 3, "no meter API: nothing happens")
+  check(#lines == 4, "no meter API: nothing happens")
+  GetNumGroupMembers = nil
   C_DamageMeter = nil
   C_Timer.After = afterBackup
   print, GetTime = printBackup, timeBackup

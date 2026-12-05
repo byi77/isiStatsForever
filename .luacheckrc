@@ -81,6 +81,7 @@ read_globals = {
   "GetSpellCritChance",
   "GetSpellHitModifier",
   "GetTime",
+  "GetNumGroupMembers",
   "GetXPExhaustion",
   "HasPetUI",
   "InCombatLockdown",

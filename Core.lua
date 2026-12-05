@@ -232,10 +232,14 @@ end
 -- makes that one reset; without a readable GUID, one per JOIN_SAME_GROUP seconds.
 -- The group must last METER_GROUP_HOLD seconds first (user request 2026-11-29:
 -- someone joining and leaving at once must not clear it); GROUP_LEFT cancels.
+-- The hold counts from the moment a second member is in (GetNumGroupMembers on
+-- GROUP_ROSTER_UPDATE), not from GROUP_FORMED: that one comes when the player
+-- sends an invite, so the meter was cleared the moment the other one accepted,
+-- or even when nobody came (bug 2026-12-05). Back to one member cancels.
 local JOIN_SAME_GROUP = 2
 local METER_GROUP_HOLD = 6
 local meterGroup, meterResetAt
-local meterRun, meterPending = 0, nil -- run counter of the hold timer; group it waits for
+local meterRun, meterWatch = 0, nil -- run counter of the hold timer; { group, timer } of the group waited for
 
 function ns.GetResetMeterOnJoin()
   return db and db.resetMeterOnJoin and true or false
@@ -358,35 +362,62 @@ local function resetMeterNow(group)
   end
 end
 
--- GROUP_JOINED / GROUP_FORMED: clear only once the group has lasted
--- METER_GROUP_HOLD seconds without a GROUP_LEFT.
+local function groupMembers()
+  return ns.Util.num(ns.Util.call(GetNumGroupMembers))
+end
+
+-- The group waited for: the hold timer runs while it has two members or more.
+local function meterCheck()
+  local watch = meterWatch
+  if not watch or not db.resetMeterOnJoin then
+    return
+  end
+  local members = groupMembers()
+  if not members or members < 2 then
+    if watch.timer then
+      meterRun = meterRun + 1 -- back to one: the running hold no longer counts
+      watch.timer = nil
+    end
+    return
+  end
+  local after = type(C_Timer) == "table" and C_Timer.After or nil
+  if watch.timer or type(after) ~= "function" then
+    return
+  end
+  meterRun = meterRun + 1
+  local run = meterRun
+  watch.timer = run
+  after(METER_GROUP_HOLD, function()
+    if meterRun ~= run or meterWatch ~= watch then
+      return
+    end
+    local now = groupMembers()
+    if not now or now < 2 then
+      watch.timer = nil
+      return
+    end
+    meterWatch = nil
+    resetMeterNow(watch.group or nil)
+  end)
+end
+
+-- GROUP_JOINED / GROUP_FORMED: clear only once the group has had a second
+-- member for METER_GROUP_HOLD seconds without a GROUP_LEFT.
 local function resetMeterOnJoin(partyGUID)
   if not db.resetMeterOnJoin then
     return
   end
   local group = ns.Util.str(partyGUID) or false
-  if meterPending ~= nil and meterPending == group then
-    return -- formed and joined for one group: the first timer is enough
+  if not (meterWatch and meterWatch.group == group) then -- formed and joined for one group: one watch
+    meterRun = meterRun + 1
+    meterWatch = { group = group }
   end
-  local after = type(C_Timer) == "table" and C_Timer.After or nil
-  if type(after) ~= "function" then
-    return
-  end
-  meterRun = meterRun + 1
-  local run = meterRun
-  meterPending = group
-  after(METER_GROUP_HOLD, function()
-    if meterRun ~= run then
-      return
-    end
-    meterPending = nil
-    resetMeterNow(group or nil)
-  end)
+  meterCheck()
 end
 
 local function meterGroupLeft()
   meterRun = meterRun + 1
-  meterPending = nil
+  meterWatch = nil
 end
 
 function ns.IsLocked()
@@ -762,6 +793,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     pcall(self.RegisterEvent, self, "GROUP_JOINED")
     pcall(self.RegisterEvent, self, "GROUP_FORMED")
     pcall(self.RegisterEvent, self, "GROUP_LEFT")
+    pcall(self.RegisterEvent, self, "GROUP_ROSTER_UPDATE")
     pcall(self.RegisterEvent, self, "ITEM_DATA_LOAD_RESULT")
     pcall(self.RegisterEvent, self, "MERCHANT_SHOW")
     ns.Buffs.SetLoading(false)
@@ -790,6 +822,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       return
     elseif event == "GROUP_LEFT" then
       meterGroupLeft()
+      return
+    elseif event == "GROUP_ROSTER_UPDATE" then
+      meterCheck()
       return
     elseif event == "ITEM_DATA_LOAD_RESULT" then
       ns.Warnings.OnItemLoaded(arg1)

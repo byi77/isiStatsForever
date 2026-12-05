@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the damage meter was cleared the moment someone accepted your invite (or even when nobody came): the 6 seconds started with the invite. They now start once a second member is in the group, and going back to one member cancels.
 - Added: a chat line when you destroy an item ("Destroyed: [item] x5", only for you) and a "Last destroyed" line in that item's tooltip. Chat line on its own switch (on by default); the tooltip line follows the loot time switch.
 
 ## 0.15.16 - 2026-12-05
