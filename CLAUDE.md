@@ -98,6 +98,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   helpful auras that are no SELF_BUFFS aura. Covered while all of them last (instance IDs, session); exactly
   one candidate is kept by spell ID in `IsiStatsDB.buffBlockers[first know spell]` (`/isistats debug`
   shows it, `/isistats reset` clears it). Not checked in game: event order and the target name for self casts.
+- Camp bonuses (bug 2026-12-05, user saw it in "Lagervorteile" 1229741): camp elements say "Excludes '<class
+  buff>'" in their description. Group field `camp`: Incense Candle -> Arcane Intellect (hidden aura 1229513),
+  First Aid Kit -> Fortitude (1230124, deDE tooltip label "Sanitätskasten"), Enchanted Lute -> Mark of the Wild
+  (1230653). The bonus auras are Do Not Display: first `GetPlayerAuraBySpellID`, else the line "<element>:" in
+  the Camp Benefits tooltip (`C_TooltipInfo.GetUnitBuffByAuraInstanceID`); no camp benefits = no bonus. Fish
+  Bowl / Lodestone (Kings / Might) left out: the paladin can cast another blessing. Camp Benefits is never a
+  learned blocker. Not checked in game which of the two ways reads the bonus.
 - Damage meter: `C_DamageMeter.ResetAllCombatSessions()` (Blizzard's own "reset all sessions"
   menu entry) on `GROUP_JOINED` / `GROUP_FORMED`, once per `partyGUID`. Neither fires on a login or
   `/reload` inside a group (user request 2026-11-22: clear once per group join). Only after the group

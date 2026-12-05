@@ -163,6 +163,12 @@ local REAGENTS = {
 -- magic like it (game data 1.60.1.71309: Item, ItemXItemEffect, SpellEffect,
 -- SpellCategories). Elixirs are potion class and stack. Every other blocker
 -- is learned from the game's own error text (bounced casts, below).
+-- camp: the camp element whose bonus excludes the buff (its description says
+-- "Excludes 'Arcane Intellect'"; bug 2026-12-05): aura = the hidden bonus aura
+-- (Do Not Display), element = the element's spell, whose name the "Camp
+-- Benefits" tooltip shows in front of the bonus; label = that name where the
+-- tooltip uses another one (game data 1.60.1.71309: Spell, SpellName deDE/enUS).
+-- Blessings are left out: the paladin can still cast another one.
 local SELF_BUFFS = {
   MAGE = {
     { -- Frost Armor / Ice Armor / Mage Armor
@@ -191,6 +197,7 @@ local SELF_BUFFS = {
       know = { 1459, 1460, 1461, 10156, 10157, 23028 },
       auras = { 1459, 1460, 1461, 10156, 10157, 13326, 16876, 23028, 364161 },
       blockers = { 8096, 8097, 8098, 12176 }, -- Scroll of Intellect I-IV
+      camp = { aura = 1229513, element = 1307251 }, -- Incense Candle
     },
   },
   PRIEST = {
@@ -202,11 +209,13 @@ local SELF_BUFFS = {
       know = { 1243, 1244, 1245, 2791, 10937, 21562, 10938, 21564 },
       auras = { 1243, 1244, 1245, 2791, 10937, 10938, 10939, 10940, 13864, 21562, 21564, 23947, 23948, 450086 },
       blockers = { 8099, 8100, 8101, 12178 }, -- Scroll of Stamina I-IV
+      camp = { aura = 1230124, element = 1307244, label = { deDE = "Sanitätskasten" } }, -- First Aid Kit
     },
   },
   DRUID = {
     { -- Mark of the Wild / Gift of the Wild
       know = { 1126, 5232, 6756, 5234, 8907, 9884, 21849, 9885, 21850 },
+      camp = { aura = 1230653, element = 1307234 }, -- Enchanted Lute
       auras = {
         1126,
         5232,
@@ -563,7 +572,8 @@ end
 local CAST_WINDOW = 1 -- seconds between the cast, its failure and the error text
 local MAX_AURAS = 255
 local GROUP_OF_SPELL = {} -- know spell -> its group
-local CLASS_AURAS = {} -- every class buff in SELF_BUFFS: never a learned blocker
+local CAMP_BENEFITS = 1229741 -- "Camp Benefits": shown with or without a blocking bonus
+local CLASS_AURAS = { [CAMP_BENEFITS] = true } -- class buffs and camp benefits: never a learned blocker
 for _, groups in pairs(SELF_BUFFS) do
   for _, group in ipairs(groups) do
     for _, spellID in ipairs(group.know) do
@@ -633,6 +643,50 @@ local function coveredByBounce(group)
   return true
 end
 
+-- The group's camp bonus: true / false / nil. First the hidden bonus aura;
+-- should the game not hand it to addons, the "Camp Benefits" tooltip, which
+-- shows a line "<element>: ..." only while that bonus is on.
+local function campOn(group)
+  local camp = group.camp
+  if not camp then
+    return false
+  end
+  local direct = hasAura({ camp.aura })
+  if direct then
+    return true
+  end
+  local getAura = type(C_UnitAuras) == "table" and C_UnitAuras.GetPlayerAuraBySpellID or nil
+  local benefits = call(getAura, CAMP_BENEFITS)
+  if isSecret(benefits) then
+    return nil
+  elseif type(benefits) ~= "table" then
+    -- The bonus only comes with the camp benefits: none there means none.
+    if auraHidden(CAMP_BENEFITS) then
+      return nil
+    end
+    return false
+  end
+  local instance = benefits.auraInstanceID
+  local tooltips = type(C_TooltipInfo) == "table" and C_TooltipInfo or {}
+  local tip = not isSecret(instance)
+    and instance ~= nil
+    and call(tooltips.GetUnitBuffByAuraInstanceID, "player", instance)
+  if isSecret(tip) or type(tip) ~= "table" or type(tip.lines) ~= "table" then
+    return nil
+  end
+  local locale = U.str(call(GetLocale))
+  local label = camp.label and locale and camp.label[locale] or spellName(camp.element)
+  for _, line in ipairs(tip.lines) do
+    local text = type(line) == "table" and line.leftText or nil
+    if isSecret(text) then
+      return nil
+    elseif type(text) == "string" and text:find(label .. ":", 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
 -- The group's buff, a known blocker or a learned one: true / false / nil.
 -- withBounce: also the buffs seen at a bounce in this session.
 local function groupOn(group, withBounce)
@@ -647,6 +701,12 @@ local function groupOn(group, withBounce)
         unknown = true
       end
     end
+  end
+  local camp = campOn(group)
+  if camp then
+    return true
+  elseif camp == nil then
+    unknown = true
   end
   if withBounce then
     local on = coveredByBounce(group)

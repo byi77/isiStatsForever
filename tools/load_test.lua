@@ -908,6 +908,47 @@ do
   after3s("UNIT_AURA")
   check(shown("mage_buffs") == aiMissing, "scroll gone: missing again")
 
+  -- Camp elements (bug 2026-12-05): the Incense Candle's hidden bonus excludes Arcane Intellect.
+  auras[1229513] = {}
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == nil, "incense candle bonus readable: not missing")
+  local tipLines = {}
+  C_TooltipInfo = {
+    GetUnitBuffByAuraInstanceID = function(unit, instance)
+      return unit == "player" and instance == 41 and { lines = tipLines } or nil
+    end,
+  }
+  C_Spell = {
+    GetSpellName = function(id)
+      return ({ [1307251] = "Räucherkerze", [1307244] = "Verbandtasche" })[id]
+    end,
+  }
+  auras = { [1229741] = { auraInstanceID = 41 } } -- the bonus aura itself not handed out
+  tipLines = { { leftText = "Lagervorteile" }, { leftText = "Erhält die folgenden Lagerboni: Manabrunnen: ..." } }
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "camp benefits without the candle: missing")
+  tipLines[2] = { leftText = "Erhält die folgenden Lagerboni: Räucherkerze: Intelligenz um 25 erhöht." }
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == nil, "candle line in the camp benefits tooltip: not missing")
+  class = "PRIEST"
+  ns.ResetRows()
+  knownSpells = { [1243] = true }
+  tipLines[2] = { leftText = "Erhält die folgenden Lagerboni: Sanitätskasten: Ausdauer um 20 erhöht." }
+  local getLocale = GetLocale
+  GetLocale = function()
+    return "deDE"
+  end
+  after3s("UNIT_AURA")
+  check(shown("priest_buffs") == nil, "first aid kit (deDE label): fortitude not missing")
+  GetLocale = getLocale
+  class = "MAGE"
+  ns.ResetRows()
+  knownSpells = { [10157] = true }
+  auras = {}
+  C_TooltipInfo, C_Spell = nil, nil
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "camp gone: missing again")
+
   -- Any other blocker: learned from the game's error text at the bounce.
   local castClock, buffList = 100, {}
   local getTime, unitName = GetTime, UnitName
@@ -940,6 +981,11 @@ do
     ev.scripts.OnEvent(ev, "UI_ERROR_MESSAGE", 53, errorText or SPELL_FAILED_AURA_BOUNCED)
     ev.scripts.OnEvent(ev, "UNIT_SPELLCAST_FAILED", "player", "Cast-1", spellID)
   end
+  local campBuff = { spellId = 1229741, auraInstanceID = 79 } -- Camp Benefits: never learned
+  playerBuffs({ campBuff })
+  cast("Isi", 10157)
+  check(not (IsiStatsDB.buffBlockers and IsiStatsDB.buffBlockers["1459"]), "camp benefits never kept as a blocker")
+  castClock = castClock + 5
   local familiar = { spellId = 1296202, auraInstanceID = 77 } -- Rat Familiar, intellect
   local mark = { spellId = 9885, auraInstanceID = 78 } -- Mark of the Wild: a class buff
   playerBuffs({ familiar, mark })
