@@ -11,7 +11,7 @@
 
 **isiStatsForever** shows the numbers the character sheet hides, in one compact window, free or docked to your character frame.
 
-- **Buff reminder**: Well-Rested (sleeping bag, with stacks, below level 60) and Might of Stormwind (once you have been in Stormwind City) with time left at the top of the window, red when missing. A screen warning before they run out (15 / 5 minutes), and a brief reminder while Well-Rested is missing.
+- **Buff reminder**: Well-Rested (with stacks, below level 60, only while the sleeping bag is in your bags) and Might of Stormwind (once you have been in Stormwind City) with time left at the top of the window, red when missing. A screen warning before they run out (15 / 5 minutes), and a brief reminder while Well-Rested is missing.
 - **Fishing pole warning**: red row while a fishing pole is equipped; when combat starts with it, a screen warning, once per fight.
 - **Warnings that don't nag**: every screen warning shows for 5 seconds, then goes away, and comes back briefly every 3 minutes while the cause lasts (gathering tracking off and Resurrection Sickness stay on screen silently). Silent by default, a warning sound can be switched on in the settings.
 - **Gathering tracking warning**: a text that stays on screen, without sound, while you have herbalism or mining and Find Herbs / Find Minerals is off (e.g. after a death).
@@ -25,7 +25,7 @@
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Gear durability**, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs per session, flight statistics.
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.
-- **Damage meter reset**: Blizzard's damage meter starts empty in every group you join.
+- **Damage meter reset**: Blizzard's damage meter starts empty in every group you join, at the first fight or after 60 seconds, so short layer-hop groups keep your numbers.
 - **Chat history**: Up / Down in the chat input step through your sent lines, also after a restart.
 - **Leveling**: XP to the next level in thousands, time on this level and the estimated time to the next level.
 - **Weapon skills** of every learned weapon type as *current / max*. Skills below the cap are yellow, equipped weapons have a dot.
