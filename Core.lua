@@ -236,8 +236,12 @@ end
 -- GROUP_ROSTER_UPDATE), not from GROUP_FORMED: that one comes when the player
 -- sends an invite, so the meter was cleared the moment the other one accepted,
 -- or even when nobody came (bug 2026-12-05). Back to one member cancels.
+-- Layer hops: a short group only to change the layer, left again after a few
+-- seconds (up to about 20 s for the inviting side) and never fighting. So the
+-- hold is 60 s, and the first fight in the group clears at once (user request
+-- 2026-12-05: clearing for every layer hop makes no sense).
 local JOIN_SAME_GROUP = 2
-local METER_GROUP_HOLD = 6
+local METER_GROUP_HOLD = 60
 local meterGroup, meterResetAt
 local meterRun, meterWatch = 0, nil -- run counter of the hold timer; { group, timer } of the group waited for
 
@@ -418,6 +422,22 @@ end
 local function meterGroupLeft()
   meterRun = meterRun + 1
   meterWatch = nil
+end
+
+-- PLAYER_REGEN_DISABLED: a fight with two members or more makes the group a
+-- real one; a layer hop group does not fight.
+local function meterFight()
+  local watch = meterWatch
+  if not watch or not db.resetMeterOnJoin then
+    return
+  end
+  local members = groupMembers()
+  if not members or members < 2 then
+    return
+  end
+  meterRun = meterRun + 1
+  meterWatch = nil
+  resetMeterNow(watch.group or nil)
 end
 
 function ns.IsLocked()
@@ -888,6 +908,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if event == "PLAYER_REGEN_DISABLED" then
       ns.SetInFight(true)
+      meterFight()
       if db.combatBanner then
         ns.UI.ShowCombatBanner(L.COMBAT_START, "bad")
       end

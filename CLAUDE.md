@@ -118,8 +118,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
 - Damage meter: `C_DamageMeter.ResetAllCombatSessions()` (Blizzard's own "reset all sessions"
   menu entry) on `GROUP_JOINED` / `GROUP_FORMED`, once per `partyGUID`. Neither fires on a login or
   `/reload` inside a group (user request 2026-11-22: clear once per group join). Only after the group
-  lasted `METER_GROUP_HOLD` 6 s (`C_Timer.After` + run counter, `GROUP_LEFT` cancels; user request
-  2026-11-29: someone joining and leaving at once must not clear it). The 6 s count from the second member
+  lasted `METER_GROUP_HOLD` 60 s (`C_Timer.After` + run counter, `GROUP_LEFT` cancels; user request
+  2026-11-29: someone joining and leaving at once must not clear it), or at once on the first
+  `PLAYER_REGEN_DISABLED` with 2+ members (`meterFight`). 60 s, not 6: layer hop groups (user request
+  2026-12-05) leave after ~6 s (inviting side up to ~20 s) and never fight. The hold counts from the second member
   (`GetNumGroupMembers() >= 2` on `GROUP_ROSTER_UPDATE`; back to 1 cancels): `GROUP_FORMED` already comes with
   the invite (bug 2026-12-05: cleared the moment the invite was accepted, or with nobody joining).
 - Flight times (`Flights.lua`, user request 2026-11-27): only measurements, never guessed. Shipped times in

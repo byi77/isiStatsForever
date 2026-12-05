@@ -1123,8 +1123,9 @@ do
     local due = held
     held = {}
     for _, t in ipairs(due) do
-      check(t.delay == 6, "meter waits 6 s for the group")
-      t.fn()
+      if t.delay == 60 then -- the 60 s hold; a fight starts other short timers
+        t.fn()
+      end
     end
   end
   local members = 1
@@ -1143,7 +1144,7 @@ do
   group("GROUP_FORMED", "Party-1")
   check(#held == 0, "invite sent, alone in the group: no timer yet")
   roster(2)
-  check(#held == 1 and resets == 0, "second member in: the 6 s start now")
+  check(#held == 1 and held[1].delay == 60 and resets == 0, "second member in: the 60 s start now")
   hold()
   check(resets == 1, "own group after 6 s with two members: meter cleared")
   check(lines[1] and lines[1]:find(ns.L.METER_RESET_DONE, 1, true), "chat line says so")
@@ -1197,6 +1198,36 @@ do
   group("GROUP_JOINED", "Party-4")
   hold()
   check(#lines == 4, "no meter API: nothing happens")
+  -- Layer hop: in a group for a few seconds, no fight, left again.
+  C_DamageMeter = {
+    ResetAllCombatSessions = function()
+      resets = resets + 1
+    end,
+  }
+  local function fight()
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "PLAYER_REGEN_DISABLED")
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "PLAYER_REGEN_ENABLED")
+  end
+  group("GROUP_LEFT")
+  members = 2
+  group("GROUP_JOINED", "Party-9")
+  group("GROUP_LEFT", "Party-9")
+  hold()
+  check(resets == 4, "layer hop without a fight: kept")
+  -- A real group fights before the 60 s: cleared at the pull, once.
+  group("GROUP_JOINED", "Party-10")
+  fight()
+  check(resets == 5, "first fight in a new group: cleared at once")
+  hold()
+  fight()
+  check(resets == 5, "later fights and the old timer: no second reset")
+  -- Fighting alone after the invite, before anyone accepted: kept.
+  group("GROUP_LEFT")
+  members = 1
+  group("GROUP_FORMED", "Party-11")
+  fight()
+  check(resets == 5, "fight while still alone in the group: kept")
+  group("GROUP_LEFT")
   GetNumGroupMembers = nil
   C_DamageMeter = nil
   C_Timer.After = afterBackup
