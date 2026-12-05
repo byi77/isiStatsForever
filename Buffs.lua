@@ -30,6 +30,11 @@ ns.Buffs = Buffs
 --                  has been on that map (or while the buff is on). Kept per
 --                  character in IsiStatsCharDB.buffMapsSeen (user request
 --                  2026-12-05: no "missing" before the player could get it)
+--   item           optional: itemID; row and warnings only while it is in the
+--                  bags (C_Item.GetItemCount, bank not counted: from there it
+--                  cannot be used) or the buff is on (user request 2026-12-05:
+--                  no sleeping bag in the bags, no message).
+--                  A count the game does not give keeps the row.
 --
 -- IDs, stacks and durations: game data 1.60.1.71037 (SpellName, SpellMisc,
 -- SpellAuraOptions).
@@ -43,6 +48,7 @@ Buffs.LIST = {
     hideFromLevel = 60,
     warnMinutes = 15,
     warnMissing = true,
+    item = 211527, -- Cozy Sleeping Bag (ItemEffect 181192 -> spell 429961, 1.60.1.71309)
   },
   -- Might of Stormwind, world buff (three versions in the game data)
   {
@@ -152,6 +158,13 @@ local function appliesTo(buff, faction, level, state)
   if buff.seenMap and not mapsSeen[buff.seenMap] and not (state and state.present) then
     return false
   end
+  if buff.item and not (state and state.present) then
+    local item = type(C_Item) == "table" and C_Item or nil
+    local count = num(call(item and item.GetItemCount, buff.item))
+    if count and count < 1 then
+      return false
+    end
+  end
   return not (buff.hideFromLevel and level and level >= buff.hideFromLevel)
 end
 
@@ -178,6 +191,9 @@ function Buffs.Init(charDB)
 end
 
 -- Events after which the player may be on a new map (registered by Core).
+-- Bags changed: a buff with an item may come or go (registered by Core).
+Buffs.ITEM_EVENT = "BAG_UPDATE_DELAYED"
+
 Buffs.MAP_EVENTS = {
   PLAYER_ENTERING_WORLD = true,
   ZONE_CHANGED_NEW_AREA = true,

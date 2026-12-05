@@ -78,6 +78,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
   Mainline Minimap.lua that Forever loads; bug 2026-11-29: no warning after switching off), plus the 30 s ticker
   in Core as a safety net; herbs 2383 / 8387, minerals 2580 / 8388.
+- Buff reminder: Well-Rested has `item = 211527` (Cozy Sleeping Bag): row and warnings only with the bag in the
+  bags (not the bank) or the buff on; `BAG_UPDATE_DELAYED` re-checks (user request 2026-12-05).
 - Buff reminder: a new buff is one entry in `Buffs.LIST` (`Buffs.lua`, fields documented there); no
   catalog, locale or option edits. Take every spell ID of the name from the game data.
 - Buff warnings (user decision 2026-11-22): `warnMissing` = text kept like the tracking warning (brief, repeats);

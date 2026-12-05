@@ -1991,6 +1991,13 @@ do
     return faction
   end
   local names = { [429959] = "Gut erholt", [460939] = "Macht von Stormwind", [12345] = "Dritter Buff" }
+  local bags, countBackup = 1, C_Item.GetItemCount -- the sleeping bag
+  C_Item.GetItemCount = function(id, ...)
+    if id == 211527 then
+      return bags
+    end
+    return countBackup(id, ...)
+  end
   C_Spell = {
     GetSpellName = function(id)
       return names[id]
@@ -2053,6 +2060,15 @@ do
   ns.Buffs.Init(IsiStatsCharDB) -- a new login keeps it
   check(buff("might_stormwind") ~= nil, "after a visit: row also elsewhere")
   C_Map = nil
+  -- Well-Rested only with a sleeping bag (user request 2026-12-05).
+  bags = 0
+  check(buff("well_rested") == nil, "no sleeping bag: no row")
+  auras[429959] = { applications = 1, expirationTime = now + 3600 }
+  check(buff("well_rested") ~= nil, "no bag but the buff is on: row")
+  auras[429959] = nil
+  bags = nil -- the game gives no count: keep the row
+  check(buff("well_rested") ~= nil, "unknown count: row kept")
+  bags = 1
   local top = ns.Data.Collect()[1]
   check(top.key == "buffs" and #top.rows == 2, "buffs at the very top")
   check(top.rows[1].label == "Gut erholt" and top.rows[2].label == "Macht von Stormwind", "names from the game")
@@ -2203,6 +2219,10 @@ do
     return faction
   end
   local names = { [429959] = "Gut erholt", [460939] = "Macht von Stormwind" }
+  local countBackup = C_Item.GetItemCount
+  C_Item.GetItemCount = function(id, ...)
+    return id == 211527 and 1 or countBackup(id, ...)
+  end
   C_Spell = {
     GetSpellName = function(id)
       return names[id]

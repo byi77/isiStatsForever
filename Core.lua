@@ -829,6 +829,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     for e in pairs(ns.Layer.EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
+    pcall(self.RegisterEvent, self, ns.Buffs.ITEM_EVENT)
     ns.Data.Prime()
     pcall(self.RegisterEvent, self, "LOADING_SCREEN_ENABLED")
     pcall(self.RegisterEvent, self, "GROUP_JOINED")
@@ -904,6 +905,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if ns.Flights.EVENTS[event] then
       ns.Flights.OnEvent(event)
+    end
+    if event == ns.Buffs.ITEM_EVENT then
+      ns.Buffs.Update() -- the sleeping bag came or went
     end
     if ns.LootLog.EVENTS[event] then
       ns.LootLog.OnEvent(event, arg1, arg2, ...)
