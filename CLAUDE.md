@@ -105,7 +105,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   the Camp Benefits tooltip (`C_TooltipInfo.GetUnitBuffByAuraInstanceID`); no camp benefits = no bonus. Fish
   Bowl / Lodestone (Kings / Might) left out: the paladin can cast another blessing. Camp Benefits is never a
   learned blocker. Checked in game 2026-12-05: `GetPlayerAuraBySpellID(1229513)` returns nil with the candle on
-  (Do Not Display auras are not handed to addons), so the tooltip line is the way that counts.
+  (Do Not Display auras are not handed to addons), so the tooltip line is the way that counts; with it the
+  Arcane Intellect warning is gone under the candle (checked in game 2026-12-05).
 - Damage meter: `C_DamageMeter.ResetAllCombatSessions()` (Blizzard's own "reset all sessions"
   menu entry) on `GROUP_JOINED` / `GROUP_FORMED`, once per `partyGUID`. Neither fires on a login or
   `/reload` inside a group (user request 2026-11-22: clear once per group join). Only after the group
