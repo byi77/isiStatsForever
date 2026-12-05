@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.17 - 2026-12-06
+
 - Fixed: the damage meter was cleared the moment someone accepted your invite (or even when nobody came): the 6 seconds started with the invite. They now start once a second member is in the group, and going back to one member cancels.
 - Changed: Well-Rested (row and warnings) only shows while the sleeping bag is in your bags or the buff is on: without the bag you cannot get it.
 - Changed: short groups only to change the layer no longer clear the damage meter. It is now cleared at the first fight in a new group, or once the group has lasted 60 seconds (was 6).
