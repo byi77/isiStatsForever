@@ -6,9 +6,11 @@ local call, str = U.call, U.str
 -- next to the level. The game has no layer API: a creature's GUID is
 -- Creature-0-[server]-[map]-[zoneUID]-[npc]-[spawn], and zoneUID is the same
 -- for every creature of one layer and differs between layers. Read from the
--- target, the mouseover and the nameplates as they come into view. A layer is
--- only believed when two different creatures agree, so one creature left over
--- from the old layer does not flip it. Pets and totems carry the layer they
+-- target, the mouseover and the nameplates as they come into view. While no
+-- layer is known, the first creature shows it (in game 2026-12-05 often only one
+-- creature came in view: with nameplates off only target and mouseover read).
+-- A change to another layer needs two different creatures that agree, so one
+-- creature left over from the old layer does not flip it. Pets and totems carry the layer they
 -- were made on: units the player controls do not count. Unknown after a
 -- loading screen or a new zone until two creatures agree again.
 local Layer = {}
@@ -22,7 +24,7 @@ Layer.EVENTS = {
   ZONE_CHANGED_NEW_AREA = false,
 }
 
-local VOTES = 2 -- different creatures that must agree
+local VOTES = 2 -- different creatures that must agree for a change
 local VOTE_TTL = 30 -- seconds a reading for another layer stays counted
 
 local current -- the zoneUID believed, or nil
@@ -89,7 +91,7 @@ function Layer.Observe(unit)
       count = count + 1
     end
   end
-  if count < VOTES then
+  if current and count < VOTES then
     return false
   end
   current = zone

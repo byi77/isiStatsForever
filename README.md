@@ -23,7 +23,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Destroyed items**: a chat line (only for you) with the item you just destroyed and how many, and a "Last destroyed" line in that item's tooltip; both switchable.
 - **Gear durability** as a row, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs in the session, flight statistics.
 - **Combat banner**: a big text in the middle of the screen that fades in and out while floating upwards when combat starts and ends; on by default, switchable.
-- **Layer** in the title bar, right of the level: the id read from the creatures around you (target, mouse, nameplates), shown once two of them agree; empty after a loading screen or a new zone until then. Switchable.
+- **Layer** in the title bar, right of the level: the id read from the creatures around you (target, mouse, nameplates), shown from the first creature read, a change needs two that agree; empty after a loading screen or a new zone until a creature is read. Switchable.
 - **Damage meter reset**: Blizzard's damage meter is cleared once each time you join a group, at the first fight in the group or once it has lasted 60 seconds (not for short layer hop groups, not when someone just pops in and out, not on /reload); switchable.
 - **Chat history**: Up / Down in the chat input step through the lines you sent, kept across /reload and restarts (last 100; `/isistats chat clear`).
 - **Leveling** near the top: XP still needed for the next level in thousands (e.g. `12.4k`) with a progress bar, played time on this level and the estimated time to the next level (from your XP rate on this level). Hidden at the maximum level.
