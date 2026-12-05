@@ -27,6 +27,8 @@ local VOTE_TTL = 30 -- seconds a reading for another layer stays counted
 
 local current -- the zoneUID believed, or nil
 local votes = {} -- [zoneUID] = { [guid] = GetTime() }
+local last = "nothing read" -- the last reading, for /isistats debug
+local reads = 0 -- units looked at since login
 
 function Layer.Get()
   return current
@@ -59,14 +61,19 @@ function Layer.Observe(unit)
   if type(unit) ~= "string" then
     return false
   end
-  local guid = str(call(UnitGUID, unit))
+  reads = reads + 1
+  local raw = call(UnitGUID, unit)
+  local guid = str(raw)
   local zone = Layer.FromGUID(guid)
   if not zone then
+    last = unit .. ": " .. (U.isSecret(raw) and "secret" or tostring(guid)) .. " (no creature)"
     return false
   end
   if call(UnitPlayerControlled, unit) == true then
+    last = unit .. ": " .. guid .. " (player controlled)"
     return false
   end
+  last = unit .. ": " .. guid
   if zone == current then
     return false
   end
@@ -88,6 +95,29 @@ function Layer.Observe(unit)
   current = zone
   votes = {}
   return true
+end
+
+-- One line for /isistats debug: the layer, the readings, the title text.
+function Layer.Debug()
+  local parts = {}
+  for zone, seen in pairs(votes) do
+    local n = 0
+    for _ in pairs(seen) do
+      n = n + 1
+    end
+    parts[#parts + 1] = zone .. "=" .. n
+  end
+  local frame = ns.UI.GetFrame()
+  local text = frame and frame.layerText
+  return string.format(
+    "current %s, %d reads, last %s, votes {%s}, title %s %s",
+    tostring(current),
+    reads,
+    last,
+    table.concat(parts, " "),
+    text and text.IsShown and (text:IsShown() and "shown" or "hidden") or "none",
+    text and text.GetText and tostring(text:GetText()) or ""
+  )
 end
 
 -- An event of Layer.EVENTS; true when the title needs a refresh.
