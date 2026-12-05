@@ -6,11 +6,9 @@ local call, str = U.call, U.str
 -- next to the level. The game has no layer API: a creature's GUID is
 -- Creature-0-[server]-[map]-[zoneUID]-[npc]-[spawn], and zoneUID is the same
 -- for every creature of one layer and differs between layers. Read from the
--- target, the mouseover and the nameplates as they come into view. While no
--- layer is known, the first creature shows it (in game 2026-12-05 often only one
--- creature came in view: with nameplates off only target and mouseover read).
--- A change to another layer needs two different creatures that agree, so one
--- creature left over from the old layer does not flip it. Pets and totems carry the layer they
+-- target, the mouseover and the nameplates as they come into view. A layer is
+-- only believed when two different creatures agree, so one creature left over
+-- from the old layer does not flip it. Pets and totems carry the layer they
 -- were made on: units the player controls do not count. Unknown after a
 -- loading screen or a new zone until two creatures agree again.
 local Layer = {}
@@ -24,13 +22,11 @@ Layer.EVENTS = {
   ZONE_CHANGED_NEW_AREA = false,
 }
 
-local VOTES = 2 -- different creatures that must agree for a change
+local VOTES = 2 -- different creatures that must agree
 local VOTE_TTL = 30 -- seconds a reading for another layer stays counted
 
 local current -- the zoneUID believed, or nil
 local votes = {} -- [zoneUID] = { [guid] = GetTime() }
-local last = "nothing read" -- the last reading, for /isistats debug
-local reads = 0 -- units looked at since login
 
 function Layer.Get()
   return current
@@ -63,19 +59,14 @@ function Layer.Observe(unit)
   if type(unit) ~= "string" then
     return false
   end
-  reads = reads + 1
-  local raw = call(UnitGUID, unit)
-  local guid = str(raw)
+  local guid = str(call(UnitGUID, unit))
   local zone = Layer.FromGUID(guid)
   if not zone then
-    last = unit .. ": " .. (U.isSecret(raw) and "secret" or tostring(guid)) .. " (no creature)"
     return false
   end
   if call(UnitPlayerControlled, unit) == true then
-    last = unit .. ": " .. guid .. " (player controlled)"
     return false
   end
-  last = unit .. ": " .. guid
   if zone == current then
     return false
   end
@@ -91,35 +82,12 @@ function Layer.Observe(unit)
       count = count + 1
     end
   end
-  if current and count < VOTES then
+  if count < VOTES then
     return false
   end
   current = zone
   votes = {}
   return true
-end
-
--- One line for /isistats debug: the layer, the readings, the title text.
-function Layer.Debug()
-  local parts = {}
-  for zone, seen in pairs(votes) do
-    local n = 0
-    for _ in pairs(seen) do
-      n = n + 1
-    end
-    parts[#parts + 1] = zone .. "=" .. n
-  end
-  local frame = ns.UI.GetFrame()
-  local text = frame and frame.layerText
-  return string.format(
-    "current %s, %d reads, last %s, votes {%s}, title %s %s",
-    tostring(current),
-    reads,
-    last,
-    table.concat(parts, " "),
-    text and text.IsShown and (text:IsShown() and "shown" or "hidden") or "none",
-    text and text.GetText and tostring(text:GetText()) or ""
-  )
 end
 
 -- An event of Layer.EVENTS; true when the title needs a refresh.

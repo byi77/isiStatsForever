@@ -118,9 +118,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   (Do Not Display auras are not handed to addons), so the tooltip line is the way that counts; with it the
   Arcane Intellect warning is gone under the candle (checked in game 2026-12-05).
 - Layer (`Layer.lua`, user request 2026-12-05): no layer API; the zoneUID (5th field) of creature GUIDs
-  from target, mouseover and `NAME_PLATE_UNIT_ADDED`, the first creature sets it while none is known,
-  a change needs 2 different creatures that agree (readings count 30 s; in game 2026-12-05 often only one creature
-  came in view). Player-controlled units (pets, totems) skipped: they keep the
+  from target, mouseover and `NAME_PLATE_UNIT_ADDED`, believed once 2 different creatures agree
+  (readings of another layer count 30 s). Player-controlled units (pets, totems) skipped: they keep the
   layer they were made on. Cleared on `PLAYER_ENTERING_WORLD` / `ZONE_CHANGED_NEW_AREA`. Nameplate and
   mouseover events return before the window refresh. Shown right of the level badge (`UI.SetLayer`),
   switch `showLayer`.
