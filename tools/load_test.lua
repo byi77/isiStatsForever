@@ -891,6 +891,127 @@ do
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_INVENTORY_CHANGED", "player")
   check(shown("imbue") == nil, "imbued: gone at once")
   fight(false)
+
+  -- Bug 2026-12-05: Arcane Intellect "missing" while a buff of another name
+  -- keeps it out ("A more powerful spell is already active").
+  class = "MAGE"
+  ns.ResetRows()
+  knownSpells = { [10157] = true }
+  auras = {}
+  local aiMissing = ns.L.WARN_BUFFS_MISSING_FMT:format("#10157")
+  after3s()
+  check(shown("mage_buffs") == aiMissing, "mage: arcane intellect missing")
+  auras[12176] = {}
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == nil, "scroll of intellect keeps it out: not missing")
+  auras = {}
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "scroll gone: missing again")
+
+  -- Any other blocker: learned from the game's error text at the bounce.
+  local castClock, buffList = 100, {}
+  local getTime, unitName = GetTime, UnitName
+  GetTime = function()
+    return castClock
+  end
+  UnitName = function()
+    return "Isi", nil
+  end
+  SPELL_FAILED_AURA_BOUNCED = "Ein mächtigerer Zauber ist bereits aktiv."
+  local function playerBuffs(list)
+    buffList, auras = list, {}
+    for _, b in ipairs(list) do
+      auras[b.spellId] = b
+    end
+  end
+  C_UnitAuras.GetAuraDataByIndex = function(_, i)
+    return buffList[i]
+  end
+  C_UnitAuras.GetAuraDataByAuraInstanceID = function(_, id)
+    for _, b in ipairs(buffList) do
+      if b.auraInstanceID == id then
+        return b
+      end
+    end
+  end
+  local function cast(target, spellID, errorText)
+    local ev = StubFrames[1]
+    ev.scripts.OnEvent(ev, "UNIT_SPELLCAST_SENT", "player", target, "Cast-1", spellID)
+    ev.scripts.OnEvent(ev, "UI_ERROR_MESSAGE", 53, errorText or SPELL_FAILED_AURA_BOUNCED)
+    ev.scripts.OnEvent(ev, "UNIT_SPELLCAST_FAILED", "player", "Cast-1", spellID)
+  end
+  local familiar = { spellId = 1296202, auraInstanceID = 77 } -- Rat Familiar, intellect
+  local mark = { spellId = 9885, auraInstanceID = 78 } -- Mark of the Wild: a class buff
+  playerBuffs({ familiar, mark })
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "unknown blocker: missing before any cast")
+  local unitExists = UnitExists
+  UnitExists = function(unit)
+    return unit ~= "target" and (unit ~= "pet" or pet)
+  end
+  cast("Freund", 10157)
+  check(shown("mage_buffs") == aiMissing, "bounce on another player: learns nothing")
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UI_ERROR_MESSAGE", 53, SPELL_FAILED_AURA_BOUNCED)
+  check(shown("mage_buffs") == aiMissing and not IsiStatsDB.buffBlockers, "its trailing failure is no new cast")
+  UnitExists = unitExists
+  castClock = castClock + 5
+  cast("Isi", 10157, "Nicht genug Mana")
+  check(shown("mage_buffs") == aiMissing, "other error text: learns nothing")
+  cast("Isi", 133)
+  check(shown("mage_buffs") == aiMissing, "bounce of another spell: learns nothing")
+  cast("Isi", 10157)
+  check(shown("mage_buffs") == nil, "bounce on self: not missing at once")
+  local learnedIds = IsiStatsDB.buffBlockers and IsiStatsDB.buffBlockers["1459"] or {}
+  check(learnedIds[1296202] and not learnedIds[9885], "single candidate kept, class buffs never")
+  playerBuffs({ mark })
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "blocker gone: missing again")
+  playerBuffs({ { spellId = 1296202, auraInstanceID = 90 }, mark })
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == nil, "learned blocker counts next time without a cast")
+
+  -- Two candidates: covered while both last, none kept.
+  IsiStatsDB.buffBlockers = nil
+  local food = { spellId = 555001, auraInstanceID = 91, duration = 900 }
+  local other = { spellId = 555002, auraInstanceID = 92, duration = 1800 }
+  playerBuffs({ food, other, mark })
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "two unknown buffs: missing before a cast")
+  cast("Isi", 10157)
+  check(shown("mage_buffs") == nil, "two candidates: covered")
+  check(IsiStatsDB.buffBlockers == nil, "two candidates: nothing kept")
+  playerBuffs({ other, mark })
+  after3s("UNIT_AURA")
+  check(shown("mage_buffs") == aiMissing, "one of them gone: missing again")
+
+  -- The error text too late after the cast; a bounce while the buff is on.
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_SPELLCAST_SENT", "player", "Isi", "Cast-2", 10157)
+  castClock = castClock + 5
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UI_ERROR_MESSAGE", 53, SPELL_FAILED_AURA_BOUNCED)
+  check(shown("mage_buffs") == aiMissing, "error text seconds after the cast: learns nothing")
+  playerBuffs({ { spellId = 10156, auraInstanceID = 93 }, other })
+  cast("Isi", 1459) -- a lower rank under a higher one
+  check(IsiStatsDB.buffBlockers == nil, "bounce under the own buff: learns nothing")
+  -- Without a target name (refused before it was sent): self when nothing friendly is targeted.
+  castClock = castClock + 5 -- not the trailing failure of the cast before
+  playerBuffs({ other, mark })
+  UnitExists = function(unit)
+    return unit ~= "target" and (unit ~= "pet" or pet)
+  end
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UI_ERROR_MESSAGE", 53, SPELL_FAILED_AURA_BOUNCED)
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_SPELLCAST_FAILED", "player", "Cast-3", 10157)
+  check(IsiStatsDB.buffBlockers and IsiStatsDB.buffBlockers["1459"][555002], "no target: self, learned")
+  check(shown("mage_buffs") == nil, "no target: covered")
+  SlashCmdList.ISISTATS("reset")
+  check(IsiStatsDB.buffBlockers == nil, "/isistats reset clears the learned blockers")
+  UnitExists = function(unit)
+    return unit ~= "pet" or pet
+  end
+  GetTime, UnitName, SPELL_FAILED_AURA_BOUNCED = getTime, unitName, nil
+  C_UnitAuras.GetAuraDataByIndex, C_UnitAuras.GetAuraDataByAuraInstanceID = nil, nil
+  auras = {}
+  class = "SHAMAN"
+  ns.ResetRows()
   UnitIsDeadOrGhost = nil
 
   local catalogIds = {}

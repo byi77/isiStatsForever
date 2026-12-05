@@ -157,6 +157,12 @@ local REAGENTS = {
 -- spells is known and none of its "auras" is on. label: a locale key for the
 -- group, else the name of the highest known spell. Same sources as REAGENTS
 -- plus SpellName (auras: every spell of these names).
+-- blockers: buffs of other names that keep the group's buff out ("A more
+-- powerful spell is already active", bug 2026-12-05): the scrolls of the same
+-- stat - consumable subclass 4 with the class buff's EffectAura 29 and stat,
+-- magic like it (game data 1.60.1.71309: Item, ItemXItemEffect, SpellEffect,
+-- SpellCategories). Elixirs are potion class and stack. Every other blocker
+-- is learned from the game's own error text (bounced casts, below).
 local SELF_BUFFS = {
   MAGE = {
     { -- Frost Armor / Ice Armor / Mage Armor
@@ -184,6 +190,7 @@ local SELF_BUFFS = {
     { -- Arcane Intellect / Arcane Brilliance
       know = { 1459, 1460, 1461, 10156, 10157, 23028 },
       auras = { 1459, 1460, 1461, 10156, 10157, 13326, 16876, 23028, 364161 },
+      blockers = { 8096, 8097, 8098, 12176 }, -- Scroll of Intellect I-IV
     },
   },
   PRIEST = {
@@ -194,6 +201,7 @@ local SELF_BUFFS = {
     { -- Power Word: Fortitude / Prayer of Fortitude
       know = { 1243, 1244, 1245, 2791, 10937, 21562, 10938, 21564 },
       auras = { 1243, 1244, 1245, 2791, 10937, 10938, 10939, 10940, 13864, 21562, 21564, 23947, 23948, 450086 },
+      blockers = { 8099, 8100, 8101, 12178 }, -- Scroll of Stamina I-IV
     },
   },
   DRUID = {
@@ -542,13 +550,263 @@ local function weaponWithoutEnchant(slot, weaponSlot)
   return true
 end
 
+-- ---------------------------------------------------------------- bounced casts
+
+-- A self buff the game refuses with SPELL_FAILED_AURA_BOUNCED ("A more powerful
+-- spell is already active") is kept out by a buff the player has: the group
+-- counts as on then (bug 2026-12-05: Arcane Intellect "missing" under a scroll).
+-- Which buff blocks is decided by the server, not in the game data. So at the
+-- error the player's own buffs that are no class buff are the candidates: the
+-- group counts as on while all of them last (aura instance IDs, this session),
+-- and a single candidate is kept as the group's blocker by spell ID
+-- (IsiStatsDB.buffBlockers[first know spell], cleared by /isistats reset).
+local CAST_WINDOW = 1 -- seconds between the cast, its failure and the error text
+local MAX_AURAS = 255
+local GROUP_OF_SPELL = {} -- know spell -> its group
+local CLASS_AURAS = {} -- every class buff in SELF_BUFFS: never a learned blocker
+for _, groups in pairs(SELF_BUFFS) do
+  for _, group in ipairs(groups) do
+    for _, spellID in ipairs(group.know) do
+      GROUP_OF_SPELL[spellID] = group
+    end
+    for _, spellID in ipairs(group.auras) do
+      CLASS_AURAS[spellID] = true
+    end
+  end
+end
+local covered = {} -- group -> aura instance IDs that kept its buff out
+local lastCast -- { group, self = true / false / nil, at }
+local bouncedAt
+local handled -- { group, at } of the last cast weighed: its trailing FAILED is no new cast
+
+local function clock()
+  return type(GetTime) == "function" and GetTime() or 0
+end
+
+local function groupId(group)
+  return tostring(group.know[1])
+end
+
+-- The spell IDs learned for a group (a list), nil for none.
+local function learned(group)
+  local db = type(IsiStatsDB) == "table" and IsiStatsDB or nil
+  local byGroup = db and type(db.buffBlockers) == "table" and db.buffBlockers[groupId(group)]
+  if type(byGroup) ~= "table" then
+    return nil
+  end
+  local list = {}
+  for spellID in pairs(byGroup) do
+    list[#list + 1] = spellID
+  end
+  return #list > 0 and list or nil
+end
+
+local function remember(group, spellID)
+  local db = type(IsiStatsDB) == "table" and IsiStatsDB or nil
+  if not db then
+    return
+  end
+  if type(db.buffBlockers) ~= "table" then
+    db.buffBlockers = {}
+  end
+  local id = groupId(group)
+  db.buffBlockers[id] = type(db.buffBlockers[id]) == "table" and db.buffBlockers[id] or {}
+  db.buffBlockers[id][spellID] = true
+end
+
+-- true while every buff seen at the bounce is still on, nil when unreadable.
+local function coveredByBounce(group)
+  local ids = covered[group]
+  if not ids then
+    return false
+  end
+  local get = type(C_UnitAuras) == "table" and C_UnitAuras.GetAuraDataByAuraInstanceID or nil
+  for _, id in ipairs(ids) do
+    local aura = call(get, "player", id)
+    if isSecret(aura) then
+      return nil
+    elseif type(aura) ~= "table" then
+      covered[group] = nil
+      return false
+    end
+  end
+  return true
+end
+
+-- The group's buff, a known blocker or a learned one: true / false / nil.
+-- withBounce: also the buffs seen at a bounce in this session.
+local function groupOn(group, withBounce)
+  local unknown = false
+  local lists = { group.auras, group.blockers or false, learned(group) or false }
+  for _, list in ipairs(lists) do
+    if list then
+      local on = hasAura(list)
+      if on then
+        return true
+      elseif on == nil then
+        unknown = true
+      end
+    end
+  end
+  if withBounce then
+    local on = coveredByBounce(group)
+    if on then
+      return true
+    elseif on == nil then
+      unknown = true
+    end
+  end
+  if unknown then
+    return nil
+  end
+  return false
+end
+
+local function plain(value)
+  if isSecret(value) then
+    return nil
+  end
+  return value
+end
+
+-- Whether a cast went to the player: true / false / nil (unknown). target is
+-- the name UNIT_SPELLCAST_SENT gives; without one the spell goes to the
+-- player unless a friendly other unit is targeted.
+local function castOnSelf(target)
+  if isSecret(target) then
+    return nil
+  end
+  if type(target) == "string" and target ~= "" then
+    local me = U.str(call(UnitName, "player"))
+    if not me then
+      return nil
+    end
+    return target == me or target:match("^([^%-]+)%-") == me
+  end
+  local exists = call(UnitExists, "target")
+  if isSecret(exists) then
+    return nil
+  elseif not exists then
+    return true
+  end
+  local isMe, friend = plain(call(UnitIsUnit, "target", "player")), plain(call(UnitIsFriend, "player", "target"))
+  if isMe == nil or friend == nil then
+    return nil
+  end
+  return isMe or not friend
+end
+
+local function learn(group)
+  if groupOn(group, false) ~= false then
+    return -- its buff is on (a bounce by a higher rank) or unreadable
+  end
+  local getByIndex = type(C_UnitAuras) == "table" and C_UnitAuras.GetAuraDataByIndex or nil
+  local ids, spells = {}, {}
+  for i = 1, MAX_AURAS do
+    local aura = call(getByIndex, "player", i, "HELPFUL")
+    if isSecret(aura) then
+      return
+    elseif type(aura) ~= "table" then
+      break
+    end
+    local spellID, instance = aura.spellId, aura.auraInstanceID
+    if isSecret(spellID) or isSecret(instance) then
+      return -- unreadable: learn nothing
+    end
+    if type(spellID) == "number" and instance ~= nil and not CLASS_AURAS[spellID] then
+      ids[#ids + 1] = instance
+      spells[#spells + 1] = spellID
+    end
+  end
+  if #ids == 0 then
+    return
+  end
+  covered[group] = ids
+  if #spells == 1 then
+    remember(group, spells[1])
+  end
+end
+
+local function tryLearn()
+  if not (lastCast and bouncedAt) then
+    return
+  end
+  local now = clock()
+  if now - lastCast.at > CAST_WINDOW or now - bouncedAt > CAST_WINDOW then
+    return
+  end
+  local cast = lastCast
+  lastCast, bouncedAt = nil, nil
+  handled = { group = cast.group, at = now }
+  if cast.self == true then
+    learn(cast.group)
+    Warnings.Update()
+  end
+end
+
+local function groupOfSpell(spellID)
+  if isSecret(spellID) then
+    return nil
+  end
+  return GROUP_OF_SPELL[spellID]
+end
+
+-- Registered by Core: UNIT_SPELLCAST_* for the player, UI_ERROR_MESSAGE.
+Warnings.CAST_EVENTS = {
+  UNIT_SPELLCAST_SENT = "player",
+  UNIT_SPELLCAST_FAILED = "player",
+}
+Warnings.ERROR_EVENT = "UI_ERROR_MESSAGE"
+
+function Warnings.OnCastEvent(event, _, arg2, arg3, arg4)
+  if event == "UNIT_SPELLCAST_SENT" then -- unit, target name, castGUID, spellID
+    local group = groupOfSpell(arg4)
+    lastCast = group and { group = group, self = castOnSelf(arg2), at = clock() } or nil
+  elseif event == "UNIT_SPELLCAST_FAILED" then -- unit, castGUID, spellID
+    local group = groupOfSpell(arg3)
+    if not group then
+      return
+    end
+    if handled and handled.group == group and clock() - handled.at <= CAST_WINDOW and not lastCast then
+      return -- the failure of the cast just weighed (error text came first)
+    end
+    if not (lastCast and lastCast.group == group and clock() - lastCast.at <= CAST_WINDOW) then
+      lastCast = { group = group, self = castOnSelf(nil), at = clock() } -- refused before it was sent
+    end
+    tryLearn()
+  elseif event == Warnings.ERROR_EVENT then -- errorType, message
+    local bounced = type(SPELL_FAILED_AURA_BOUNCED) == "string" and SPELL_FAILED_AURA_BOUNCED or nil
+    if bounced and not isSecret(arg2) and arg2 == bounced then
+      bouncedAt = clock()
+      tryLearn()
+    end
+  end
+end
+
+-- For /isistats debug: the learned blockers.
+function Warnings.BlockerDebug()
+  local db = type(IsiStatsDB) == "table" and IsiStatsDB or nil
+  local parts = {}
+  if db and type(db.buffBlockers) == "table" then
+    for id, spells in pairs(db.buffBlockers) do
+      if type(spells) == "table" then
+        for spellID in pairs(spells) do
+          parts[#parts + 1] = id .. ">" .. tostring(spellID)
+        end
+      end
+    end
+  end
+  table.sort(parts)
+  return #parts > 0 and table.concat(parts, " ") or "-"
+end
+
 local function selfBuffsCheck(classToken)
   return function()
     local missing = {}
     for _, group in ipairs(SELF_BUFFS[classToken]) do
       local best = bestKnown(group.know)
       if best then
-        local on = hasAura(group.auras)
+        local on = groupOn(group, true)
         if on == nil then
           return nil
         elseif not on then
@@ -1066,10 +1324,6 @@ local pending = {} -- key -> run of the timer that may show it
 local noticeEnd = {} -- key -> GetTime() when a `notice` warning is hidden again
 local noticeText = {} -- key -> the text that notice was shown with
 local runs = 0
-
-local function clock()
-  return type(GetTime) == "function" and GetTime() or 0
-end
 
 -- Shows a warning's text; a `notice` warning only for its seconds (again for a
 -- new text with `renotice`), then hidden while the cause lasts.

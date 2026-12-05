@@ -84,6 +84,16 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `C_Item.GetWeaponEnchantInfo` (BuffFrame). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
+- Self buff blockers (bug 2026-12-05: Arcane Intellect "missing" under a buff that bounces it with
+  `SPELL_FAILED_AURA_BOUNCED`): stacking is decided by the server, not in the game data, and the same
+  EffectAura is no rule (Scroll of Protection shares one with armors and auras and stacks). Fixed `blockers`
+  per group = only the scrolls of the same stat (Intellect -> Arcane Intellect, Stamina -> Fortitude;
+  consumable subclass 4, magic; elixirs are potion class and stack; 1.60.1.71309). Everything else is learned
+  in `Warnings.lua` "bounced casts": `UNIT_SPELLCAST_SENT` (target name = self) / `UNIT_SPELLCAST_FAILED` +
+  `UI_ERROR_MESSAGE` with that text within 1 s, only while the group is missing; candidates = the player's
+  helpful auras that are no SELF_BUFFS aura. Covered while all of them last (instance IDs, session); exactly
+  one candidate is kept by spell ID in `IsiStatsDB.buffBlockers[first know spell]` (`/isistats debug`
+  shows it, `/isistats reset` clears it). Not checked in game: event order and the target name for self casts.
 - Damage meter: `C_DamageMeter.ResetAllCombatSessions()` (Blizzard's own "reset all sessions"
   menu entry) on `GROUP_JOINED` / `GROUP_FORMED`, once per `partyGUID`. Neither fires on a login or
   `/reload` inside a group (user request 2026-11-22: clear once per group join). Only after the group

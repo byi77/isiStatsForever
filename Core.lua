@@ -749,6 +749,10 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     for e, unit in pairs(ns.Warnings.UNIT_EVENTS) do
       pcall(self.RegisterUnitEvent, self, e, unit)
     end
+    for e, unit in pairs(ns.Warnings.CAST_EVENTS) do
+      pcall(self.RegisterUnitEvent, self, e, unit)
+    end
+    pcall(self.RegisterEvent, self, ns.Warnings.ERROR_EVENT)
     ns.Data.Prime()
     pcall(self.RegisterEvent, self, "LOADING_SCREEN_ENABLED")
     pcall(self.RegisterEvent, self, "GROUP_JOINED")
@@ -788,6 +792,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     elseif event == "MERCHANT_SHOW" then
       ns.Session.OnEvent(event) -- the costs before an automatic repair
       onMerchantShow()
+      return
+    elseif ns.Warnings.CAST_EVENTS[event] or event == ns.Warnings.ERROR_EVENT then
+      ns.Warnings.OnCastEvent(event, arg1, arg2, ...)
       return
     elseif event == "UNIT_AURA" then
       if not auraPending then

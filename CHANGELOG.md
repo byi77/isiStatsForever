@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the self buff warnings (e.g. Arcane Intellect, Power Word: Fortitude) said a buff was missing while another buff kept it out and the game answered "A more powerful spell is already active". Scrolls of Intellect and Stamina now count as the buff, and any other blocker is learned from that error message when you cast the buff on yourself (for every class). `/isistats debug` lists the learned blockers; `/isistats reset` clears them.
+
 ## 0.15.15 - 2026-12-05
 
 - Changed: more shipped flight times (55 Alliance routes, 9 new), measured in game.
