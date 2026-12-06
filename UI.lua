@@ -20,6 +20,9 @@ local C = {
   bad = { 1, 0.42, 0.38 },
   dim = { 0.44, 0.51, 0.62 },
   close = { 1, 0.35, 0.35 },
+  brand = { 0.118, 0.565, 1 }, -- the blue of "Stats" in the name (#1e90ff)
+  brandMuted = { 0.541, 0.588, 0.659 }, -- "Forever" in the name (#8a96a8)
+  track = { 0.20, 0.23, 0.29, 0.9 }, -- slider track (settings page)
   bar = { 0.30, 0.62, 1.0, 0.85 },
   barTrack = { 1, 1, 1, 0.06 },
   shadow = { 0, 0, 0 },
@@ -1662,7 +1665,7 @@ function UI.Create()
 
   local title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("LEFT", 9, 0)
-  title:SetText("isi|cff1e90ffStats|r|cff8a96a8Forever|r")
+  title:SetText(ns.Util.brandTitle())
   setColor(title, "heading")
 
   -- Class name, then the level in a small badge.

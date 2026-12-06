@@ -362,7 +362,7 @@ local function resetMeterNow(group)
   end
   meterGroup, meterResetAt = group, now
   if pcall(reset) then
-    print("|cff1e90ffisiStatsForever|r: " .. L.METER_RESET_DONE)
+    print(ns.Util.chatPrefix() .. ": " .. L.METER_RESET_DONE)
   end
 end
 
@@ -505,7 +505,7 @@ function ns.IsDocked()
 end
 
 local function out(msg)
-  print("|cff1e90ffisiStatsForever|r: " .. tostring(msg))
+  print(ns.Util.chatPrefix() .. ": " .. tostring(msg))
 end
 ns.Print = out
 
@@ -1083,7 +1083,7 @@ SlashCmdList.ISISTATS = function(msg)
       end
       local line = table.concat(parts, " ")
       lines[#lines + 1] = line
-      print("|cff1e90ffisiStatsForever|r " .. line)
+      print(ns.Util.chatPrefix() .. " " .. line)
     end)
     db.lastDebug = { time = type(date) == "function" and date("%Y-%m-%d %H:%M:%S") or "", lines = lines }
     out(L.DEBUG_SAVED)

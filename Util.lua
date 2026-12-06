@@ -103,11 +103,37 @@ local function pct(v)
   return string.format("%.2f%%", v)
 end
 
+-- Text in a palette color (ns.Colors from UI.lua, read when called): the one
+-- place for color codes in strings (design rule, CLAUDE.md "UI style").
+local function hexOf(key)
+  local c = ns.Colors and ns.Colors[key]
+  if not c then
+    return "ffffff"
+  end
+  local function byte(v)
+    return math.floor(v * 255 + 0.5)
+  end
+  return string.format("%02x%02x%02x", byte(c[1]), byte(c[2]), byte(c[3]))
+end
+
+local function paint(key, text)
+  return "|cff" .. hexOf(key) .. text .. "|r"
+end
+
+-- "isiStatsForever" in the brand colors: chat prefix and window titles.
+local function brandTitle()
+  return "isi" .. paint("brand", "Stats") .. paint("brandMuted", "Forever")
+end
+
+local function chatPrefix()
+  return paint("brand", "isiStatsForever")
+end
+
 local function signed(v)
   if v > 0 then
-    return "|cff73d973+" .. v .. "|r"
+    return paint("good", "+" .. v)
   elseif v < 0 then
-    return "|cffff6b61" .. v .. "|r"
+    return paint("bad", tostring(v))
   end
   return ""
 end
@@ -177,9 +203,9 @@ end
 local function signedPct(v)
   local text = string.format("%+.2f%%", v)
   if v < 0 then
-    return "|cffff6b61" .. text .. "|r"
+    return paint("bad", text)
   elseif v > 0 then
-    return "|cff73d973" .. text .. "|r"
+    return paint("good", text)
   end
   return text
 end
@@ -203,6 +229,10 @@ local function armorReduction(armor, attackerLevel)
 end
 
 ns.Util = {
+  hexOf = hexOf,
+  paint = paint,
+  brandTitle = brandTitle,
+  chatPrefix = chatPrefix,
   secretFns = secretFns,
   call = call,
   isSecret = isSecret,

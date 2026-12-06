@@ -175,11 +175,14 @@ local function addTooltipLine(slot)
     if not (current and bySlot[slot]) or current.id == bySlot[slot].id then
       return -- the point the character is at, or not a flight point of this map
     end
-    GameTooltip:AddLine(L.FLIGHT_TIP_UNKNOWN, 0.6, 0.6, 0.6)
+    local c = ns.Colors.label
+    GameTooltip:AddLine(L.FLIGHT_TIP_UNKNOWN, c[1], c[2], c[3])
   elseif estimated then
-    GameTooltip:AddLine(string.format(L.FLIGHT_TIP_ESTIMATE_FMT, clock(seconds)), 1, 1, 1)
+    local c = ns.Colors.value
+    GameTooltip:AddLine(string.format(L.FLIGHT_TIP_ESTIMATE_FMT, clock(seconds)), c[1], c[2], c[3])
   else
-    GameTooltip:AddLine(string.format(L.FLIGHT_TIP_FMT, clock(seconds)), 1, 1, 1)
+    local c = ns.Colors.value
+    GameTooltip:AddLine(string.format(L.FLIGHT_TIP_FMT, clock(seconds)), c[1], c[2], c[3])
   end
   GameTooltip:Show()
 end

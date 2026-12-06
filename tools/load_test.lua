@@ -3600,10 +3600,10 @@ do
   )
   check(r.r_ap.value == "777" and not r.r_ap.stale, "combat: ranged attack power live")
   check(
-    r.m_dmg.value == "111 - 222 |cff8a96a8/|r 55 - 66" and not r.m_dmg.stale,
+    r.m_dmg.value == "111 - 222 |cff70829e/|r 55 - 66" and not r.m_dmg.stale,
     "combat: damage of both hands live (" .. tostring(r.m_dmg.value) .. ")"
   )
-  check(r.m_speed.value == "2.25 |cff8a96a8/|r 1.50" and not r.m_speed.stale, "combat: speed of both hands live")
+  check(r.m_speed.value == "2.25 |cff70829e/|r 1.50" and not r.m_speed.stale, "combat: speed of both hands live")
   check(r.r_dmg.value == "91 - 133" and r.r_speed.value == "2.75", "combat: ranged damage and speed live")
   check(
     r.m_dps.stale and r.m_dps.value == "92.7",

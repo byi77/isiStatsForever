@@ -263,7 +263,7 @@ function LootLog.OnTooltip(tooltip, data)
     local when = LootLog.FormatTime(t)
     local zone = str(e.zone)
     local text = zone and string.format(L.LOOT_LINE_ZONE_FMT, when, zone) or string.format(L.LOOT_LINE_FMT, when)
-    tooltip:AddLine(text, 0.6, 0.6, 0.6)
+    tooltip:AddLine(text, ns.Colors.label[1], ns.Colors.label[2], ns.Colors.label[3])
   end
   local d = LootLog.DestroyedEntry(id)
   local dt = d and num(d.t)
@@ -272,7 +272,7 @@ function LootLog.OnTooltip(tooltip, data)
     local when = LootLog.FormatTime(dt)
     local text = count > 1 and string.format(L.DESTROYED_LINE_COUNT_FMT, when, count)
       or string.format(L.DESTROYED_LINE_FMT, when)
-    tooltip:AddLine(text, 0.6, 0.6, 0.6)
+    tooltip:AddLine(text, ns.Colors.label[1], ns.Colors.label[2], ns.Colors.label[3])
   end
 end
 

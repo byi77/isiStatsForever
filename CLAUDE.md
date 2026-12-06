@@ -305,6 +305,11 @@ isiLive "modern" look: graphite surfaces, hairline borders, cool blue accent (`C
 - Key and mouse hints in tooltips (user request 2026-12-06): one hint per line `Keys: action` in the
   locale string (`\n` between hints), shown with `addHints` in `UI.lua`: keys in `C.accent`, the
   action in `C.label`; a tooltip title in `C.heading`. No hard-coded tooltip colors.
+- Color codes in strings only via `Util.paint(key, text)` (palette key), the name via `Util.brandTitle()`
+  / `Util.chatPrefix()` (tokens `brand`, `brandMuted`); textures via `ns.Colors` (settings page too, `track`
+  for the slider). Lines added to Blizzard tooltips (loot, destroyed, flight time) use `label` / `value`.
+  Deliberate exceptions: item level line in Blizzard gold (item tooltip), coin colors (Session.lua),
+  the VIP cross (red overlay).
 
 Layout 1 (user decision 2026-11-28, mockup in the chat):
 

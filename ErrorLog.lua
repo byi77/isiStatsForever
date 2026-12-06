@@ -68,7 +68,7 @@ local function record(message)
   end
   if not notified then
     notified = true
-    print("|cff1e90ffisiStatsForever|r: " .. L.ERR_NOTICE)
+    print(ns.Util.chatPrefix() .. ": " .. L.ERR_NOTICE)
   end
 end
 

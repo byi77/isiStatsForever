@@ -2,6 +2,11 @@ local _, ns = ...
 local L = ns.L
 local Data = ns.Data
 local U = ns.Util
+
+-- Main hand / off hand separator, in the palette's dim color.
+local function handSep()
+  return U.paint("dim", "/")
+end
 local call = U.call
 local isSecret = U.isSecret
 local show = U.show
@@ -453,7 +458,7 @@ local function meleeSection(level, skills, hit)
   if minD and maxD then
     local text = string.format("%d - %d", minD, maxD)
     if dualWield then
-      text = text .. string.format(" |cff8a96a8/|r %d - %d", minOff, maxOff)
+      text = text .. string.format(" %s %d - %d", handSep(), minOff, maxOff)
     end
     local dmgRow = addRow(rows, "m_dmg", L.DAMAGE, text)
     if dmgRow then
@@ -463,7 +468,7 @@ local function meleeSection(level, skills, hit)
     -- In combat: the game's own values, live (so every buff of the fight is in).
     local text
     if offSpeed and offDamage and isSecret(rawMinOff) and isSecret(rawMaxOff) then
-      text = format("%d - %d |cff8a96a8/|r %d - %d", rawMin, rawMax, rawMinOff, rawMaxOff)
+      text = format("%d - %d " .. handSep() .. " %d - %d", rawMin, rawMax, rawMinOff, rawMaxOff)
     else
       text = format("%d - %d", rawMin, rawMax)
     end
@@ -472,7 +477,7 @@ local function meleeSection(level, skills, hit)
   if speedMain and speedMain > 0 then
     local text = string.format("%.2f", speedMain)
     if dualWield then
-      text = text .. string.format(" |cff8a96a8/|r %.2f", speedOff)
+      text = text .. string.format(" %s %.2f", handSep(), speedOff)
     end
     addRow(rows, "m_speed", L.SPEED, text)
     if minD and maxD then
@@ -488,7 +493,7 @@ local function meleeSection(level, skills, hit)
   elseif isSecret(rawSpeed) then
     local text
     if offSpeed and offDamage and isSecret(rawSpeedOff) then
-      text = format("%.2f |cff8a96a8/|r %.2f", rawSpeed, rawSpeedOff)
+      text = format("%.2f " .. handSep() .. " %.2f", rawSpeed, rawSpeedOff)
     else
       text = format("%.2f", rawSpeed)
     end
