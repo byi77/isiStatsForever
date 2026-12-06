@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.19 - 2026-12-06
+
 - Changed: colors follow the window palette everywhere: the main hand / off hand "/" in damage and speed, the loot, destroyed and flight time lines in tooltips, and the settings page.
 
 - Changed: key and mouse hints in tooltips (title bar, resize grip, flight bar) use one line per hint, with the keys in the accent color.
