@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.18 - 2026-12-06
+
 - Changed: the "learn the next rank" hint for professions no longer stays on screen. It shows for 10 seconds once per session (not again after fights), and again when you open the window of a profession that is at its rank's maximum.
 
 ## 0.15.17 - 2026-12-06
