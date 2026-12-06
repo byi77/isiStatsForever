@@ -759,6 +759,10 @@ do
   profClock = profClock + 10
   after3s("SKILL_LINES_CHANGED")
   check(shown("profession") == nil, "profession: gone after 10 s")
+  fight(true)
+  fight(false)
+  after3s("SKILL_LINES_CHANGED")
+  check(shown("profession") == nil, "profession: not again after a fight")
   profClock = profClock + 10 * 60
   after3s("SKILL_LINES_CHANGED")
   check(shown("profession") == nil, "profession: not again after 10 min")

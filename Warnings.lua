@@ -901,7 +901,9 @@ end
 --            1 free, full; user decision 2026-11-27: 5 s)
 --   again    seconds: a notice comes again this long after it was shown, while
 --            the cause lasts (profession: once after login, then at the
---            earliest 15 min later; user decision 2026-12-06)
+--            earliest 15 min later; user decision 2026-12-06). The time is kept
+--            while the text is off (a fight hides a calm one: it came back
+--            after every fight); a new text shows at once
 --   check()  text to show, false for none, nil when the game does not say
 Warnings.LIST = {
   {
@@ -1197,6 +1199,7 @@ Warnings.LIST = {
     calm = true,
     notice = 10,
     again = 15 * 60,
+    renotice = true, -- another profession or rank: at once
     check = function()
       local level = num(call(UnitLevel, "player"))
       if not level then
@@ -1436,7 +1439,9 @@ function Warnings.Update(now)
       end
     elseif not result then
       pending[key] = nil
-      noticeEnd[key], noticeText[key] = nil, nil
+      if not warning.again then
+        noticeEnd[key], noticeText[key] = nil, nil
+      end
       ns.UI.SetAlert(key, nil)
     elseif ns.UI.GetAlert(key) or noticeEnd[key] or now or (warning.delay or DEFAULT_DELAY) == 0 then
       pending[key] = nil
