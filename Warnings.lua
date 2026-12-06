@@ -899,6 +899,9 @@ end
 --            2026-11-27 for the weapon skill text: once per fight, briefly)
 --   renotice true: a notice comes again when its text changes (bags: 2 free,
 --            1 free, full; user decision 2026-11-27: 5 s)
+--   again    seconds: a notice comes again this long after it was shown, while
+--            the cause lasts (profession: once after login, then at the
+--            earliest 15 min later; user decision 2026-12-06)
 --   check()  text to show, false for none, nil when the game does not say
 Warnings.LIST = {
   {
@@ -1192,6 +1195,8 @@ Warnings.LIST = {
   {
     key = "profession",
     calm = true,
+    notice = 10,
+    again = 15 * 60,
     check = function()
       local level = num(call(UnitLevel, "player"))
       if not level then
@@ -1391,7 +1396,8 @@ local function show(warning, text)
   local key = warning.key
   if warning.notice then
     local t = clock()
-    if not noticeEnd[key] or (warning.renotice and noticeText[key] ~= text) then
+    local due = warning.again and noticeEnd[key] and t >= noticeEnd[key] - warning.notice + warning.again
+    if not noticeEnd[key] or due or (warning.renotice and noticeText[key] ~= text) then
       noticeEnd[key], noticeText[key] = t + warning.notice, text
       if type(C_Timer) == "table" and C_Timer.After then
         C_Timer.After(warning.notice, function()

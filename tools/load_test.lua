@@ -746,11 +746,29 @@ do
       return skillInfo.GetSkillLineInfoByID(id)
     end,
   }
+  local profTime, profClock = GetTime, 1000
+  GetTime = function()
+    return profClock
+  end
   after3s("SKILL_LINES_CHANGED")
   check(
     shown("profession") == string.format(ns.L.WARN_PROFESSION_FMT, "Kräuterkunde 75/75"),
     "profession at its rank's cap"
   )
+  -- User decision 2026-12-06: 10 s once after login, then at the earliest 15 min later.
+  profClock = profClock + 10
+  after3s("SKILL_LINES_CHANGED")
+  check(shown("profession") == nil, "profession: gone after 10 s")
+  profClock = profClock + 10 * 60
+  after3s("SKILL_LINES_CHANGED")
+  check(shown("profession") == nil, "profession: not again after 10 min")
+  profClock = profClock + 5 * 60
+  after3s("SKILL_LINES_CHANGED")
+  check(shown("profession") ~= nil, "profession: again after 15 min")
+  profClock = profClock + 10
+  after3s("SKILL_LINES_CHANGED")
+  check(shown("profession") == nil, "profession: and gone again after 10 s")
+  GetTime = profTime
   local unitLevel = UnitLevel
   UnitLevel = function()
     return 8

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the "learn the next rank" hint for professions no longer stays on screen. It shows for 10 seconds once after login, then at the earliest every 15 minutes while a profession is still at its rank's maximum.
+
 ## 0.15.17 - 2026-12-06
 
 - Fixed: the damage meter was cleared the moment someone accepted your invite (or even when nobody came): the 6 seconds started with the invite. They now start once a second member is in the group, and going back to one member cancels.

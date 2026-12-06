@@ -144,7 +144,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `FlightMap_FlightPointPinTemplate` pins. Never name other flight addons in repo files. Landing notice:
   `C_Timer.After(total - 5)`, cancelled by a run counter.
 - Professions: skill line IDs through `Data.GetSkill`; a rank cap of 75 / 150 / 225 warns from level
-  10 / 20 / 35 (classic trainer rules, not checked in game data). Repair: `CanMerchantRepair`,
+  10 / 20 / 35 (classic trainer rules, not checked in game data). All professions in one text, a `notice`
+  of 10 s with `again` 15 min: once after login, then at the earliest every 15 min (user decision 2026-12-06:
+  the lasting text was annoying). Repair: `CanMerchantRepair`,
   `GetRepairAllCost`, `RepairAllItems` on `MERCHANT_SHOW` (as MerchantFrame does). Hearthstone item 6948:
   `C_Container.GetItemCooldown`, `GetBindLocation`. Level times in `IsiStatsCharDB.levelTimes` (only
   when the played time was in at the level-up).
