@@ -805,6 +805,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       pcall(self.RegisterUnitEvent, self, e, unit)
     end
     pcall(self.RegisterEvent, self, ns.Warnings.ERROR_EVENT)
+    pcall(self.RegisterEvent, self, ns.Warnings.TRADE_EVENT)
     for e in pairs(ns.Buffs.MAP_EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
@@ -846,6 +847,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       return
     elseif event == "GROUP_ROSTER_UPDATE" then
       meterCheck()
+      return
+    elseif event == ns.Warnings.TRADE_EVENT then
+      ns.Warnings.OnTradeSkillShow()
       return
     elseif event == "ITEM_DATA_LOAD_RESULT" then
       ns.Warnings.OnItemLoaded(arg1)

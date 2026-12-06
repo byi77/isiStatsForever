@@ -38,6 +38,7 @@ read_globals = {
   "C_Timer",
   "C_UnitAuras",
   "C_TooltipInfo",
+  "C_TradeSkillUI",
   "C_Map",
   "Constants",
   "CreateColor",

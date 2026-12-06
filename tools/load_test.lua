@@ -755,7 +755,8 @@ do
     shown("profession") == string.format(ns.L.WARN_PROFESSION_FMT, "Kräuterkunde 75/75"),
     "profession at its rank's cap"
   )
-  -- User decision 2026-12-06: 10 s once after login, then at the earliest 15 min later.
+  -- User decision 2026-12-06: 10 s once per session, again only when that
+  -- profession's window opens.
   profClock = profClock + 10
   after3s("SKILL_LINES_CHANGED")
   check(shown("profession") == nil, "profession: gone after 10 s")
@@ -763,15 +764,30 @@ do
   fight(false)
   after3s("SKILL_LINES_CHANGED")
   check(shown("profession") == nil, "profession: not again after a fight")
-  profClock = profClock + 10 * 60
+  profClock = profClock + 3600
   after3s("SKILL_LINES_CHANGED")
-  check(shown("profession") == nil, "profession: not again after 10 min")
-  profClock = profClock + 5 * 60
-  after3s("SKILL_LINES_CHANGED")
-  check(shown("profession") ~= nil, "profession: again after 15 min")
+  check(shown("profession") == nil, "profession: not again an hour later")
+  local child, base = { professionID = 0 }, { professionID = 185 } -- cooking window
+  C_TradeSkillUI = {
+    GetChildProfessionInfo = function()
+      return child
+    end,
+    GetBaseProfessionInfo = function()
+      return base
+    end,
+  }
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "TRADE_SKILL_SHOW")
+  check(shown("profession") == nil, "another profession's window: nothing")
+  child = { professionID = 2550, parentProfessionID = 182 } -- herbalism, child first
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "TRADE_SKILL_SHOW")
+  check(
+    shown("profession") == string.format(ns.L.WARN_PROFESSION_FMT, "Kräuterkunde 75/75"),
+    "its own window: the text again"
+  )
   profClock = profClock + 10
   after3s("SKILL_LINES_CHANGED")
-  check(shown("profession") == nil, "profession: and gone again after 10 s")
+  check(shown("profession") == nil, "window text gone after 10 s")
+  C_TradeSkillUI = nil
   GetTime = profTime
   local unitLevel = UnitLevel
   UnitLevel = function()

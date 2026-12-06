@@ -107,6 +107,28 @@ local PROFESSIONS = { 171, 164, 333, 202, 182, 165, 186, 393, 197, 185, 129, 356
 -- Rank caps below the last rank -> the level the next rank needs at the
 -- trainer (classic rules: Journeyman 10, Expert 20, Artisan 35).
 local PROFESSION_TRAIN_LEVEL = { [75] = 10, [150] = 20, [225] = 35 }
+local PROFESSION_SECONDS = 10
+local professionHint -- { text, ends } while the opened profession's text is shown
+
+-- "Kochkunst 75/75, ..." for the professions at their rank's cap (only the one
+-- skill line when given); false for none, nil when the game does not say.
+local function professionText(only)
+  local level = num(call(UnitLevel, "player"))
+  if not level then
+    return nil
+  end
+  local full = {}
+  for _, id in ipairs(PROFESSIONS) do
+    if not only or id == only then
+      local s = ns.Data.GetSkill(id)
+      local need = s and s.max and PROFESSION_TRAIN_LEVEL[s.max]
+      if need and s.rank >= s.max and level >= need then
+        full[#full + 1] = string.format("%s %d/%d", s.name, s.rank, s.max)
+      end
+    end
+  end
+  return #full > 0 and string.format(L.WARN_PROFESSION_FMT, table.concat(full, ", "))
+end
 
 -- Reagents: per spell family { spell, reagent item } by rank, lowest level
 -- first; only the highest known rank's reagent counts. Situational spells
@@ -899,11 +921,10 @@ end
 --            2026-11-27 for the weapon skill text: once per fight, briefly)
 --   renotice true: a notice comes again when its text changes (bags: 2 free,
 --            1 free, full; user decision 2026-11-27: 5 s)
---   again    seconds: a notice comes again this long after it was shown, while
---            the cause lasts (profession: once after login, then at the
---            earliest 15 min later; user decision 2026-12-06). The time is kept
---            while the text is off (a fight hides a calm one: it came back
---            after every fight); a new text shows at once
+--   session  true: a notice comes once per session, also when the cause goes
+--            and comes back (a fight hides a calm one: it came back after every
+--            fight). Profession: Warnings.OnTradeSkillShow shows it again for
+--            the profession whose window opens (user decision 2026-12-06)
 --   check()  text to show, false for none, nil when the game does not say
 Warnings.LIST = {
   {
@@ -1197,23 +1218,15 @@ Warnings.LIST = {
   {
     key = "profession",
     calm = true,
-    notice = 10,
-    again = 15 * 60,
-    renotice = true, -- another profession or rank: at once
+    notice = PROFESSION_SECONDS,
+    session = true,
     check = function()
-      local level = num(call(UnitLevel, "player"))
-      if not level then
-        return nil
+      local t = clock()
+      if professionHint and t < professionHint.ends then
+        return professionHint.text -- the window's profession, shown right now
       end
-      local full = {}
-      for _, id in ipairs(PROFESSIONS) do
-        local s = ns.Data.GetSkill(id)
-        local need = s and s.max and PROFESSION_TRAIN_LEVEL[s.max]
-        if need and s.rank >= s.max and level >= need then
-          full[#full + 1] = string.format("%s %d/%d", s.name, s.rank, s.max)
-        end
-      end
-      return #full > 0 and string.format(L.WARN_PROFESSION_FMT, table.concat(full, ", "))
+      professionHint = nil
+      return professionText()
     end,
   },
   {
@@ -1399,8 +1412,7 @@ local function show(warning, text)
   local key = warning.key
   if warning.notice then
     local t = clock()
-    local due = warning.again and noticeEnd[key] and t >= noticeEnd[key] - warning.notice + warning.again
-    if not noticeEnd[key] or due or (warning.renotice and noticeText[key] ~= text) then
+    if not noticeEnd[key] or (warning.renotice and noticeText[key] ~= text) then
       noticeEnd[key], noticeText[key] = t + warning.notice, text
       if type(C_Timer) == "table" and C_Timer.After then
         C_Timer.After(warning.notice, function()
@@ -1413,6 +1425,32 @@ local function show(warning, text)
     end
   end
   ns.UI.SetAlert(key, text, warning.silent, warning.color or "bad", warning.sticky)
+end
+
+-- TRADE_SKILL_SHOW (registered by Core): the profession window opened. Its
+-- profession at its rank's cap: the text once more, for this one only (as the
+-- game's ProfessionsFrame reads it: child info, else base info; parent first).
+Warnings.TRADE_EVENT = "TRADE_SKILL_SHOW"
+function Warnings.OnTradeSkillShow()
+  local ui = type(C_TradeSkillUI) == "table" and C_TradeSkillUI or nil
+  if not ui or not ns.IsRowEnabled("warn_profession") then
+    return
+  end
+  local info = call(ui.GetChildProfessionInfo)
+  if type(info) ~= "table" or not num(info.professionID) or num(info.professionID) == 0 then
+    info = call(ui.GetBaseProfessionInfo)
+  end
+  if type(info) ~= "table" then
+    return
+  end
+  local line = num(info.parentProfessionID) or num(info.professionID)
+  local text = line and professionText(line)
+  if not text then
+    return
+  end
+  professionHint = { text = text, ends = clock() + PROFESSION_SECONDS }
+  noticeEnd.profession, noticeText.profession = nil, nil
+  Warnings.Update(true)
 end
 
 -- ITEM_DATA_LOAD_RESULT (registered by Core): only for a name asked for.
@@ -1439,7 +1477,7 @@ function Warnings.Update(now)
       end
     elseif not result then
       pending[key] = nil
-      if not warning.again then
+      if not warning.session then
         noticeEnd[key], noticeText[key] = nil, nil
       end
       ns.UI.SetAlert(key, nil)

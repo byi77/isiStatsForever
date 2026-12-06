@@ -16,7 +16,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Warnings** also for almost full bags, unspent talent points and (briefly at the start of a fight, yellow, silent) an equipped weapon skill more than 10 below its maximum.
 - **XP per hour, kills to the next level and session values** (time, XP, gold, kills since the login): optional rows, off by default; `/isistats session reset`.
 - **Landing notice** 5 seconds before a known arrival; `/isistats flights` also lists routes from the last flight master you never flew.
-- **Professions** at their rank's maximum: a 10 second hint to learn the next rank, once after login and then at the earliest every 15 minutes. Weapon skill tooltips show the time to the maximum.
+- **Professions** at their rank's maximum: a 10 second hint to learn the next rank, once per session and again when you open that profession's window. Weapon skill tooltips show the time to the maximum.
 - **Gold per hour, hearthstone cooldown**, repair costs at a vendor (automatic repair optional) and the time per level (`/isistats levels`).
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Loot time**: quest items and gear you loot show in their tooltip when and where you looted them (one grey line; not for consumables or trade goods); switchable.
