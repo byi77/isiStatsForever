@@ -26,7 +26,7 @@ local C = {
   bar = { 0.30, 0.62, 1.0, 0.85 },
   barTrack = { 1, 1, 1, 0.06 },
   shadow = { 0, 0, 0 },
-  tile = { 0.105, 0.115, 0.145, 0.95 },
+  tile = { 0.150, 0.188, 0.248, 0.95 }, -- graphite with 12 % accent: the key value cards stand out
   chip = { 1, 1, 1, 0.06 }, -- neutral pill
   alertBg = { 0.043, 0.047, 0.060, 0.82 },
   -- Resistance schools in the combined row (fire, nature, frost, shadow, arcane).
@@ -37,6 +37,9 @@ local C = {
   resArcane = { 0.90, 0.88, 1 },
 }
 local CHIP_ALPHA = 0.16 -- tint of a colored pill
+-- Key value cards keep at least this opacity when the window background is
+-- turned down (user decision 2026-12-06: at 30 % they were no longer cards).
+local TILE_MIN_ALPHA = 0.6
 ns.Colors = C
 
 local WIDTH = 270
@@ -785,7 +788,7 @@ local function layoutTiles(tileRows, y)
       tile.value:SetFontObject(fonts.tileValue)
       tile.font = fonts.tileValue
     end
-    tile.box:SetColor(C.tile, C.tile[4] * bgAlpha)
+    tile.box:SetColor(C.tile, math.max(TILE_MIN_ALPHA, C.tile[4] * bgAlpha))
     -- A label wider than its tile (label inset 7 left, 5 right) gets the
     -- smaller font instead of being cut off with "...". Labels are locale
     -- texts; only re-measured when text, width or font set change.

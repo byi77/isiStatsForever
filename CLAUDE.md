@@ -317,7 +317,8 @@ Layout 1 (user decision 2026-11-28, mockup in the chat):
   melee / ranged / spell - weapon skills - defense (defense skill first, resistances last) - gear -
   session (XP per hour, kills to the next level, hearthstone at the end). The settings catalog
   (`Catalog.lua`) follows the same order.
-- Tiles: `CLASS_TILES` / `Data.GetTileIds()`; their rows are collected even when off as rows
+- Tiles: `C.tile` is graphite with 12 % accent and keeps at least `TILE_MIN_ALPHA` 0.6 opacity at any background
+  opacity (user decision 2026-12-06: at 30 % they were no longer cards). `CLASS_TILES` / `Data.GetTileIds()`; their rows are collected even when off as rows
   (`tileOnly`) and shown only once. Combined rows (`PAIRS`, resistances) are built in `UI.lua` at
   render time, after the combat cache, so the cache and the tests keep the single row keys. Values
   are joined only with `string.format` (may be secret), never `..`.
