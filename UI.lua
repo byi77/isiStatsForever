@@ -347,6 +347,26 @@ local function hex(c)
   return string.format("%02x%02x%02x", byte(c[1]), byte(c[2]), byte(c[3]))
 end
 
+-- Key and mouse hints in a tooltip (user request 2026-12-06): one hint per
+-- line "Keys: what it does"; the keys in the accent color, the rest as label.
+local function addHints(tooltip, text)
+  for line in string.gmatch(text, "[^\n]+") do
+    local keys, rest = line:match("^(.-):%s*(.+)$")
+    if keys then
+      tooltip:AddLine(
+        string.format("|cff%s%s:|r %s", hex(C.accent), keys, rest),
+        C.label[1],
+        C.label[2],
+        C.label[3],
+        true
+      )
+    else
+      tooltip:AddLine(line, C.label[1], C.label[2], C.label[3], true)
+    end
+  end
+end
+UI.AddHints = addHints
+
 -- ---------------------------------------------------------------- rows
 
 -- Every row, pill and tile has a tooltip: its own, else what the row shows
@@ -1437,12 +1457,8 @@ local function createFlightBar()
   f:SetScript("OnEnter", function(self)
     if type(GameTooltip) == "table" then
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      if self.route then
-        GameTooltip:SetText(self.route, 1, 1, 1, 1, true)
-        GameTooltip:AddLine(L.FLIGHT_BAR_TIP, 0.7, 0.7, 0.7, true)
-      else
-        GameTooltip:SetText(L.FLIGHT_BAR_TIP, 1, 1, 1, 1, true)
-      end
+      GameTooltip:SetText(self.route or "isiStatsForever", C.heading[1], C.heading[2], C.heading[3], 1, true)
+      addHints(GameTooltip, L.FLIGHT_BAR_TIP)
       GameTooltip:Show()
     end
   end)
@@ -1580,7 +1596,7 @@ local function createResizeGrip()
   end)
   grip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L.RESIZE_HINT, 1, 1, 1)
+    addHints(GameTooltip, L.RESIZE_HINT)
     GameTooltip:Show()
   end)
   grip:SetScript("OnLeave", function()
@@ -1686,8 +1702,8 @@ function UI.Create()
   end)
   bar:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine("isiStatsForever", 1, 1, 1)
-    GameTooltip:AddLine(L.DRAG_HINT, C.label[1], C.label[2], C.label[3], true)
+    GameTooltip:AddLine("isiStatsForever", C.heading[1], C.heading[2], C.heading[3])
+    addHints(GameTooltip, L.DRAG_HINT)
     GameTooltip:Show()
   end)
   bar:SetScript("OnLeave", function()

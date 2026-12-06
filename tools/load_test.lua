@@ -1272,6 +1272,21 @@ do
   print, GetTime = printBackup, timeBackup
 end
 
+-- Key hints in tooltips: one line each, the keys in the accent color.
+do
+  local added = {}
+  local tip = {
+    AddLine = function(_, text, r)
+      added[#added + 1] = { text = text, r = r }
+    end,
+  }
+  ns.UI.AddHints(tip, ns.L.FLIGHT_BAR_TIP)
+  local accent = string.format("%02x", math.floor(ns.Colors.accent[1] * 255 + 0.5))
+  check(#added == 2, "flight bar tip: two hint lines")
+  check(added[1].text:find("^|cff" .. accent) and added[1].text:find(":|r ", 1, true), "keys in the accent color")
+  check(added[1].r == ns.Colors.label[1], "the action in the label color")
+end
+
 -- Chat history: sent lines are saved, a repeat moves to the end, and the
 -- saved lines go back into the edit box history (oldest first) on login.
 check(IsiStatsDB.chatHistoryArrows == true, "chat history arrows on by default")

@@ -302,6 +302,10 @@ isiLive "modern" look: graphite surfaces, hairline borders, cool blue accent (`C
 `UI.lua`), dimmed labels. No gold glow, no scale bouncing. Colors only via the palette tokens
 (class color only from `RAID_CLASS_COLORS` in the title bar).
 
+- Key and mouse hints in tooltips (user request 2026-12-06): one hint per line `Keys: action` in the
+  locale string (`\n` between hints), shown with `addHints` in `UI.lua`: keys in `C.accent`, the
+  action in `C.label`; a tooltip title in `C.heading`. No hard-coded tooltip colors.
+
 Layout 1 (user decision 2026-11-28, mockup in the chat):
 
 - Order (`Data.Collect`): buffs + warnings (pills, no header) - XP (no header) - tiles - attributes -
