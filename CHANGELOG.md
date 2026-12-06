@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.20 - 2026-12-06
+
 - Changed: the key value cards (e.g. main stat, spell damage, spell crit) have a light blue tint and stay visible as cards when the window background opacity is turned down.
 
 ## 0.15.19 - 2026-12-06
