@@ -4241,13 +4241,16 @@ do
   check(IsiStatsDB.lowWarning == true, "low warning: on by default")
   W.CheckLow()
   check(not blinking(), "low warning: 50% health, 50% mana - nothing")
-  mana = 50
+  mana = 300
   W.CheckLow()
-  check(not blinking(), "low warning: 5% mana, 50% health - nothing")
-  health = 700
+  check(not blinking(), "low warning: 30% mana, 50% health - nothing")
+  health = 1240
+  W.CheckLow()
+  check(not blinking(), "low warning: 31% health, 30% mana - nothing")
+  health = 1200
   W.CheckLow()
   local f = ns.UI.LowFrames()
-  check(blinking(), "low warning: 17.5% health and 5% mana - blinks")
+  check(blinking(), "low warning: exactly 30% health and 30% mana - blinks")
   check(f and f.blink.shownText == ns.L.LOW_HEALTH_MANA, "low warning: its text")
   check(f and f.health.alpha == 1 and f.mana.alpha == 1, "low warning: plain values open both gates")
   check(#timers == 1 and timers[1].delay == 10, "low warning: looks again after 10 s")
@@ -4268,18 +4271,18 @@ do
   check(blinking(), "low warning: again after 10 s while it lasts")
   finish()
   clock = 125
-  mana = 200
+  mana = 310
   W.CheckLow()
-  check(not blinking(), "low warning: 20% mana - nothing")
+  check(not blinking(), "low warning: 31% mana - nothing")
   mana, secretHealth = 50, true
   W.CheckLow()
   check(blinking(), "low warning: secret health - blink behind the gate")
   check(f.health.alpha == SECRET and f.mana.alpha == 1, "low warning: secret health goes straight into SetAlpha")
   finish()
   clock = 140
-  mana = 200
+  mana = 400
   W.CheckLow()
-  check(not blinking(), "low warning: secret health, plain mana above 10% - nothing")
+  check(not blinking(), "low warning: secret health, plain mana above 30% - nothing")
   mana = 50
   dead = true
   W.CheckLow()

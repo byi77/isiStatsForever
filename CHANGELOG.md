@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the low health and mana warning now comes at 30% health and 30% mana or less (was below 20% health and 10% mana).
+
 ## 0.15.22 - 2026-12-07
 
 - Changed: the profession hint (a profession at its rank's maximum) shows again for 10 seconds every time you enter Stormwind, Ironforge or Darnassus, in any client language.

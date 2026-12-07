@@ -24,7 +24,7 @@
 - **Professions** at their rank's maximum, time to the maximum weapon skill, gold per hour, hearthstone cooldown, repair costs (automatic repair optional), time per level.
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Gear durability**, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs per session, flight statistics.
-- **Low health and mana**: a blinking text in the middle of the screen below 20% health and 10% mana.
+- **Low health and mana**: a pulsing card in the middle of the screen at 30% health and 30% mana or less.
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.
 - **Damage meter reset**: Blizzard's damage meter starts empty in every group you join, at the first fight or after 60 seconds, so short layer-hop groups keep your numbers.
 - **Chat history**: Up / Down in the chat input step through your sent lines, also after a restart.

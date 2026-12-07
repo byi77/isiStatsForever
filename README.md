@@ -22,7 +22,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Loot time**: quest items and gear you loot show in their tooltip when and where you looted them (one grey line; not for consumables or trade goods); switchable.
 - **Destroyed items**: a chat line (only for you) with the item you just destroyed and how many, and a "Last destroyed" line in that item's tooltip; both switchable.
 - **Gear durability** as a row, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs in the session, flight statistics.
-- **Low health and mana**: below 20% health and 10% mana, a text in the middle of the screen blinks twice, at most once every 10 seconds; on by default, switchable.
+- **Low health and mana**: at 30% health and 30% mana or less, a card in the middle of the screen pulses twice, at most once every 10 seconds; on by default, switchable.
 - **Combat banner**: a big text in the middle of the screen that fades in and out while floating upwards when combat starts and ends; on by default, switchable.
 - **Damage meter reset**: Blizzard's damage meter is cleared once each time you join a group, at the first fight in the group or once it has lasted 60 seconds (not for short layer hop groups, not when someone just pops in and out, not on /reload); switchable.
 - **Chat history**: Up / Down in the chat input step through the lines you sent, kept across /reload and restarts (last 100; `/isistats chat clear`).

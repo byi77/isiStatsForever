@@ -1538,17 +1538,19 @@ end
 
 -- ---------------------------------------------------------------- low health and mana
 
--- User request 2026-12-07: health under 20 % and mana under 10 % at once ->
+-- User request 2026-12-07: health and mana both at 30 % or less (raised from
+-- 20 % / 10 % on 2026-12-08) ->
 -- a line in the middle blinks twice and is gone (UI.BlinkLow), at most once
 -- every LOW_EVERY seconds, again after that while it lasts. Only for a
 -- character with mana. UnitHealth is declared SecretReturns (secret in combat)
 -- and mana may be secret too: a secret is never compared. Then the line sits
 -- behind gates from UnitHealthPercent / UnitPowerPercent with a step curve
--- (1 below the limit, 0 above) and is only seen while both are low. The addon
+-- (1 up to the limit, 0 above) and is only seen while both are low. The addon
 -- cannot know then whether it was seen, so a blink on a health or mana change
 -- starts at most every LOW_EVERY seconds, seen or not: it can come late by up
 -- to LOW_EVERY seconds. Plain values decide exactly.
-local LOW_HEALTH, LOW_MANA = 0.2, 0.1
+local LOW_HEALTH, LOW_MANA = 0.3, 0.3 -- at or below
+local LOW_EDGE = 0.0005 -- the curve steps just above the limit, so the limit itself counts
 local LOW_EVERY = 10
 local MANA = 0
 local lowLast -- GetTime() of the last blink started
@@ -1572,17 +1574,18 @@ local function stepCurve(limit)
   end
   curve:SetType(step)
   curve:AddPoint(0, 1)
-  curve:AddPoint(limit, 0)
+  curve:AddPoint(limit + LOW_EDGE, 0)
   return curve
 end
 
--- true / false from plain numbers, nil when a value is secret or missing.
+-- true / false (share at or below the limit) from plain numbers, nil when a
+-- value is secret or missing.
 local function below(value, max, limit)
   value, max = num(value), num(max)
   if not value or not max or max <= 0 then
     return nil
   end
-  return value / max < limit
+  return value / max <= limit
 end
 
 -- The gate alpha: 1 when plain and low, else the curve's (secret) answer;
