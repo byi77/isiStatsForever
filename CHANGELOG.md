@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.22 - 2026-12-07
+
 - Changed: the profession hint (a profession at its rank's maximum) shows again for 10 seconds every time you enter Stormwind, Ironforge or Darnassus, in any client language.
 
 ## 0.15.21 - 2026-12-07
