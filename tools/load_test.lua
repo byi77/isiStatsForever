@@ -134,40 +134,27 @@ ns.SetAlertSound(true)
 ns.UI.PlayAlertSound()
 check(soundCount == 1, "sound on: an alert plays it")
 soundCount, played = 0, nil
--- The first alert creates the frame: record what it draws and where it sits.
-local alertLines, alertAnchor, alertVisible = {}, nil, false
+-- The first alert creates the frame: record where it sits and whether the
+-- container is shown; the texts come from UI.AlertsShown (bottom first).
+local alertAnchor, alertFrame = nil, nil
 local createFrame = CreateFrame
 RaidWarningFrame = createFrame("Frame")
 CreateFrame = function(...)
   local frame = createFrame(...)
-  local createString = frame.CreateFontString
-  frame.CreateFontString = function(self, name, layer, font)
-    local fs = createString(self, name, layer, font)
-    if font == "GameFontNormalHuge" then
-      local line = {}
-      alertLines[#alertLines + 1] = line
-      fs.SetText = function(_, text)
-        line.text = text
-      end
-    end
-    return fs
-  end
   -- The alert container is the frame anchored to the raid warnings.
   frame.SetPoint = function(self, point, relative, relativePoint)
     if relative and relative == RaidWarningFrame then
       alertAnchor = point .. ">" .. relativePoint
-      local show, hide = self.Show, self.Hide
-      self.Show = function(me)
-        show(me)
-        alertVisible = true
-      end
-      self.Hide = function(me)
-        hide(me)
-        alertVisible = false
-      end
+      alertFrame = self
     end
   end
   return frame
+end
+local function alertsUp()
+  return #ns.UI.AlertsShown() > 0
+end
+local function alertText(i)
+  return ns.UI.AlertsShown()[i] or ""
 end
 local function fireCore(event)
   StubFrames[1].scripts.OnEvent(StubFrames[1], event)
@@ -191,7 +178,7 @@ end
 check(ns.UI.GetAlert("fishing") == nil, "pole outside combat: no screen text")
 fireCore("PLAYER_REGEN_DISABLED")
 check(ns.UI.GetAlert("fishing") == ns.L.WARN_FISHING_COMBAT and played == 8959, "text with sound when combat starts")
-check(alertVisible and alertLines[1].text == ns.L.WARN_FISHING_COMBAT, "fishing text drawn")
+check(alertsUp() and alertText(1) == ns.L.WARN_FISHING_COMBAT, "fishing text drawn")
 check(alertAnchor == "BOTTOM>TOP", "screen texts sit above the raid warnings")
 check(soundCount == 1, "sound at once when combat starts")
 for _ = 2, 8 do
@@ -213,7 +200,7 @@ ns.UI.SetAlert("tracking", "Radar")
 check(soundCount == 2, "second text: its own sound")
 ns.UI.SetAlert("tracking", "Radar")
 check(soundCount == 2, "same text again: no sound")
-check(alertLines[1].text == ns.L.WARN_FISHING_COMBAT and alertLines[2].text == "Radar", "both texts stacked")
+check(alertText(1) == ns.L.WARN_FISHING_COMBAT and alertText(2) == "Radar", "both texts stacked")
 -- Alerts don't nag: 5 s on screen, then hidden, back every 3 minutes while kept.
 do
   local alertTime, alertClockNow = GetTime, 1000
@@ -224,42 +211,42 @@ do
   ns.UI.SetAlert("tracking", nil)
   soundCount = 0
   ns.UI.SetAlert("nag", "Gut erholt fehlt")
-  check(alertVisible and soundCount == 1, "alert shown with sound")
+  check(alertsUp() and soundCount == 1, "alert shown with sound")
   alertClockNow = 1004
   ns.UI.AlertTick()
-  check(alertVisible, "still on screen after 4 s")
+  check(alertsUp(), "still on screen after 4 s")
   alertClockNow = 1005
   ns.UI.AlertTick()
-  check(not alertVisible and ns.UI.GetAlert("nag") ~= nil, "hidden after 5 s, still kept")
+  check(not alertsUp() and ns.UI.GetAlert("nag") ~= nil, "hidden after 5 s, still kept")
   alertClockNow = 1179
   ns.UI.AlertTick()
-  check(not alertVisible and soundCount == 1, "quiet until 3 minutes are over")
+  check(not alertsUp() and soundCount == 1, "quiet until 3 minutes are over")
   alertClockNow = 1180
   ns.UI.AlertTick()
-  check(alertVisible and soundCount == 2, "back after 3 minutes with sound")
+  check(alertsUp() and soundCount == 2, "back after 3 minutes with sound")
   alertClockNow = 1185
   ns.UI.AlertTick()
-  check(not alertVisible, "hidden again after 5 s")
+  check(not alertsUp(), "hidden again after 5 s")
   ns.UI.SetAlert("nag", "Gut erholt fehlt (neu)")
-  check(not alertVisible and soundCount == 2, "new text while hidden: stays hidden, no sound")
+  check(not alertsUp() and soundCount == 2, "new text while hidden: stays hidden, no sound")
   ns.UI.SetAlert("nag", nil)
   ns.UI.SetAlert("nag", "Gut erholt fehlt")
-  check(alertVisible and soundCount == 3, "taken away and back: shown at once")
+  check(alertsUp() and soundCount == 3, "taken away and back: shown at once")
   ns.UI.SetAlert("quiet", "x", true)
   alertClockNow = 1365
   ns.UI.AlertTick()
   check(soundCount == 4, "a silent alert comes back without its own sound")
   ns.UI.SetAlert("nag", nil)
   ns.UI.SetAlert("quiet", nil)
-  check(not alertVisible, "all taken away: hidden")
+  check(not alertsUp(), "all taken away: hidden")
   soundCount = 0
   ns.UI.SetAlert("sticky", "Wiederbelebungsnachwirkungen", false, "warn", true)
-  check(alertVisible and soundCount == 0, "sticky alert: shown without sound")
+  check(alertsUp() and soundCount == 0, "sticky alert: shown without sound")
   alertClockNow = 1700
   ns.UI.AlertTick()
-  check(alertVisible and soundCount == 0, "sticky alert: still on screen after minutes, no sound")
+  check(alertsUp() and soundCount == 0, "sticky alert: still on screen after minutes, no sound")
   ns.UI.SetAlert("sticky", nil)
-  check(not alertVisible, "sticky alert taken away: hidden")
+  check(not alertsUp(), "sticky alert taken away: hidden")
   soundCount = 4
   GetTime = alertTime
   ns.UI.SetAlert("fishing", ns.L.WARN_FISHING_COMBAT)
@@ -278,9 +265,12 @@ C_Item = {
 }
 fireCore("PLAYER_EQUIPMENT_CHANGED")
 check(ns.UI.GetAlert("fishing") == nil, "pole taken off: text gone")
-check(alertVisible and alertLines[1].text == "Radar" and alertLines[2].text == "", "other text moves down")
+check(alertsUp() and alertText(1) == "Radar" and alertText(2) == "", "other text moves down")
 ns.UI.SetAlert("tracking", nil)
-check(not alertVisible, "no text left: nothing on screen")
+check(not alertsUp(), "no text left: nothing on screen")
+check(alertFrame and alertFrame:IsShown(), "the last card still fades out")
+ns.UI.FinishAlertFades()
+check(not alertFrame:IsShown(), "faded out: container hidden")
 check(soundCount == 2, "taking texts away is silent")
 fireCore("PLAYER_REGEN_DISABLED")
 check(ns.UI.GetAlert("fishing") == nil, "combat with a weapon: no text")
@@ -4112,6 +4102,164 @@ do
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end
+end
+
+-- Low health and mana: blinks twice, at most every 10 s; secret values go
+-- through step curves into the gates' SetAlpha.
+do
+  local names = {
+    "UnitHealth",
+    "UnitHealthMax",
+    "UnitPower",
+    "UnitPowerMax",
+    "UnitHealthPercent",
+    "UnitPowerPercent",
+    "UnitIsDeadOrGhost",
+    "C_CurveUtil",
+    "issecretvalue",
+    "GetTime",
+    "CreateFrame",
+  }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local afterBackup, timers = C_Timer.After, {}
+  C_Timer.After = function(delay, fn)
+    timers[#timers + 1] = { delay = delay, fn = fn }
+  end
+  local enumBackup = Enum and Enum.LuaCurveType
+  Enum = Enum or {}
+  Enum.LuaCurveType = { Linear = 0, Step = 1 }
+  local SECRET = {}
+  local health, mana, maxMana, dead, secretHealth, clock = 2000, 500, 1000, false, false, 100
+  issecretvalue = function(v)
+    return v == SECRET
+  end
+  GetTime = function()
+    return clock
+  end
+  UnitHealthMax = function()
+    return 4000
+  end
+  UnitHealth = function()
+    return secretHealth and SECRET or health
+  end
+  UnitPower = function(_, power)
+    return power == 0 and mana or 0
+  end
+  UnitPowerMax = function(_, power)
+    return power == 0 and maxMana or 0
+  end
+  UnitIsDeadOrGhost = function()
+    return dead
+  end
+  C_CurveUtil = {
+    CreateCurve = function()
+      local points = {}
+      return {
+        SetType = function() end,
+        AddPoint = function(_, x, y)
+          points[#points + 1] = { x, y }
+        end,
+        Evaluate = function(_, x)
+          local y = points[1][2]
+          for _, pt in ipairs(points) do
+            if x >= pt[1] then
+              y = pt[2]
+            end
+          end
+          return y
+        end,
+      }
+    end,
+  }
+  UnitHealthPercent = function()
+    return SECRET
+  end
+  UnitPowerPercent = function(_, power, _, curve)
+    return power == 0 and curve:Evaluate(mana / maxMana) or nil
+  end
+  local createFrame = CreateFrame
+  CreateFrame = function(...)
+    local f = createFrame(...)
+    f.SetAlpha = function(self, a)
+      self.alpha = a
+    end
+    return f
+  end
+  ns.Warnings.SetupLow()
+  local W = ns.Warnings
+  local function blinking()
+    local f = ns.UI.LowFrames()
+    return f and f.blink.shown or false
+  end
+  local function finish()
+    local blink = ns.UI.LowFrames().blink
+    blink.scripts.OnUpdate(blink, 5)
+  end
+  check(IsiStatsDB.lowWarning == true, "low warning: on by default")
+  W.CheckLow()
+  check(not blinking(), "low warning: 50% health, 50% mana - nothing")
+  mana = 50
+  W.CheckLow()
+  check(not blinking(), "low warning: 5% mana, 50% health - nothing")
+  health = 700
+  W.CheckLow()
+  local f = ns.UI.LowFrames()
+  check(blinking(), "low warning: 17.5% health and 5% mana - blinks")
+  check(f and f.blink.shownText == ns.L.LOW_HEALTH_MANA, "low warning: its text")
+  check(f and f.health.alpha == 1 and f.mana.alpha == 1, "low warning: plain values open both gates")
+  check(#timers == 1 and timers[1].delay == 10, "low warning: looks again after 10 s")
+  local blink = f.blink
+  blink.scripts.OnUpdate(blink, 0.22)
+  check(blink.alpha == 1, "low warning: first pulse shown")
+  blink.scripts.OnUpdate(blink, 0.33)
+  check(blink.alpha == 0 and blink.shown, "low warning: dark between the pulses")
+  blink.scripts.OnUpdate(blink, 0.32)
+  check(blink.alpha == 1, "low warning: second pulse shown")
+  blink.scripts.OnUpdate(blink, 0.5)
+  check(not blink.shown, "low warning: gone after two blinks")
+  clock = 105
+  W.CheckLow()
+  check(not blinking(), "low warning: not again within 10 s")
+  clock = 110
+  timers[1].fn()
+  check(blinking(), "low warning: again after 10 s while it lasts")
+  finish()
+  clock = 125
+  mana = 200
+  W.CheckLow()
+  check(not blinking(), "low warning: 20% mana - nothing")
+  mana, secretHealth = 50, true
+  W.CheckLow()
+  check(blinking(), "low warning: secret health - blink behind the gate")
+  check(f.health.alpha == SECRET and f.mana.alpha == 1, "low warning: secret health goes straight into SetAlpha")
+  finish()
+  clock = 140
+  mana = 200
+  W.CheckLow()
+  check(not blinking(), "low warning: secret health, plain mana above 10% - nothing")
+  mana = 50
+  dead = true
+  W.CheckLow()
+  check(not blinking(), "low warning: dead - nothing")
+  dead = false
+  ns.SetLowWarning(false)
+  W.CheckLow()
+  check(not blinking(), "low warning: switched off - nothing")
+  ns.SetLowWarning(true)
+  check(blinking(), "low warning: switched on again - blinks")
+  finish()
+  clock = 160
+  maxMana = 0
+  W.CheckLow()
+  check(not blinking(), "low warning: no mana bar - nothing")
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  Enum.LuaCurveType = enumBackup
+  C_Timer.After = afterBackup
 end
 
 if failures > 0 then

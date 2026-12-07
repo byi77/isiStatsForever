@@ -1501,3 +1501,113 @@ function Warnings.Update(now)
     end
   end
 end
+
+-- ---------------------------------------------------------------- low health and mana
+
+-- User request 2026-12-07: health under 20 % and mana under 10 % at once ->
+-- a line in the middle blinks twice and is gone (UI.BlinkLow), at most once
+-- every LOW_EVERY seconds, again after that while it lasts. Only for a
+-- character with mana. UnitHealth is declared SecretReturns (secret in combat)
+-- and mana may be secret too: a secret is never compared. Then the line sits
+-- behind gates from UnitHealthPercent / UnitPowerPercent with a step curve
+-- (1 below the limit, 0 above) and is only seen while both are low. The addon
+-- cannot know then whether it was seen, so a blink on a health or mana change
+-- starts at most every LOW_EVERY seconds, seen or not: it can come late by up
+-- to LOW_EVERY seconds. Plain values decide exactly.
+local LOW_HEALTH, LOW_MANA = 0.2, 0.1
+local LOW_EVERY = 10
+local MANA = 0
+local lowLast -- GetTime() of the last blink started
+local hasMana -- last plain answer: the character has a mana bar
+local healthCurve, manaCurve
+
+Warnings.LOW_EVENTS = {
+  UNIT_HEALTH = true,
+  UNIT_MAXHEALTH = true,
+  UNIT_POWER_UPDATE = true,
+  UNIT_MAXPOWER = true,
+  UNIT_DISPLAYPOWER = true,
+}
+
+local function stepCurve(limit)
+  local util = type(C_CurveUtil) == "table" and C_CurveUtil or {}
+  local curve = call(util.CreateCurve)
+  local step = type(Enum) == "table" and type(Enum.LuaCurveType) == "table" and Enum.LuaCurveType.Step
+  if type(curve) ~= "table" and type(curve) ~= "userdata" or not step then
+    return nil
+  end
+  curve:SetType(step)
+  curve:AddPoint(0, 1)
+  curve:AddPoint(limit, 0)
+  return curve
+end
+
+-- true / false from plain numbers, nil when a value is secret or missing.
+local function below(value, max, limit)
+  value, max = num(value), num(max)
+  if not value or not max or max <= 0 then
+    return nil
+  end
+  return value / max < limit
+end
+
+-- The gate alpha: 1 when plain and low, else the curve's (secret) answer;
+-- nil when there is no answer at all.
+local function gate(isLow, fn, ...)
+  if isLow then
+    return 1
+  end
+  local alpha = call(fn, ...)
+  if not isSecret(alpha) and type(alpha) ~= "number" then
+    return nil
+  end
+  return alpha
+end
+
+function Warnings.CheckLow()
+  if not ns.GetLowWarning() then
+    ns.UI.HideLow()
+    return
+  end
+  local maxMana = call(UnitPowerMax, "player", MANA)
+  if num(maxMana) then
+    hasMana = maxMana > 0
+  end
+  local dead = call(UnitIsDeadOrGhost, "player")
+  if not hasMana or (not isSecret(dead) and dead) then
+    ns.UI.HideLow()
+    return
+  end
+  local lowHealth = below(call(UnitHealth, "player"), call(UnitHealthMax, "player"), LOW_HEALTH)
+  local lowMana = below(call(UnitPower, "player", MANA), maxMana, LOW_MANA)
+  if lowHealth == false or lowMana == false then
+    ns.UI.HideLow()
+    return
+  end
+  local healthAlpha = gate(lowHealth, healthCurve and UnitHealthPercent, "player", true, healthCurve)
+  local manaAlpha = gate(lowMana, manaCurve and UnitPowerPercent, "player", MANA, false, manaCurve)
+  if healthAlpha == nil or manaAlpha == nil then
+    return -- secret and no curve: nothing known, stay quiet
+  end
+  ns.UI.SetLowGates(healthAlpha, manaAlpha)
+  local now = clock()
+  if lowLast and now - lowLast < LOW_EVERY then
+    return
+  end
+  lowLast = now
+  ns.UI.BlinkLow(L.LOW_HEALTH_MANA)
+  if lowHealth and lowMana and type(C_Timer) == "table" and C_Timer.After then
+    C_Timer.After(LOW_EVERY, Warnings.CheckLow) -- still low without a change: again
+  end
+end
+
+-- PLAYER_LOGIN (Core): curves and the player's health / power events.
+function Warnings.SetupLow()
+  healthCurve, manaCurve = stepCurve(LOW_HEALTH), stepCurve(LOW_MANA)
+  local events = CreateFrame("Frame")
+  for event in pairs(Warnings.LOW_EVENTS) do
+    pcall(events.RegisterUnitEvent, events, event, "player")
+  end
+  pcall(events.RegisterEvent, events, "PLAYER_ENTERING_WORLD")
+  events:SetScript("OnEvent", Warnings.CheckLow)
+end

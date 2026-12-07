@@ -203,6 +203,9 @@ function Options.Sync()
   if panel.combatBanner then
     panel.combatBanner:SetChecked(ns.GetCombatBanner())
   end
+  if panel.lowWarning then
+    panel.lowWarning:SetChecked(ns.GetLowWarning())
+  end
   if panel.alertSound then
     panel.alertSound:SetChecked(ns.GetAlertSound())
   end
@@ -323,6 +326,10 @@ local function build()
   panel.combatBanner = checkbox(content, 16 + COL_W, y, L.OPT_COMBAT_BANNER, function(checked)
     ns.SetCombatBanner(checked)
   end, L.TIP_COMBAT_BANNER)
+  y = y - nextLine() - 4
+  panel.lowWarning = checkbox(content, 16, y, L.OPT_LOW_WARNING, function(checked)
+    ns.SetLowWarning(checked)
+  end, L.TIP_LOW_WARNING)
   y = y - nextLine() - 4
 
   panel.flightTimes = checkbox(content, 16, y, L.OPT_FLIGHT_TIMES, function(checked)

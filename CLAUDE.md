@@ -49,6 +49,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
   unless cvar `loadDeprecationFallbacks` is set. Before using a classic global, check that
   Blizzard's source defines it outside `Blizzard_Deprecated*`.
+- Alert look (user request 2026-12-07: nicer, never aggressive): `newCard` / `paintCard` in `UI.lua` = graphite
+  card, 10 % tint + hairline ring in the alert color, soft shadow, colored dot with halo, text in `C.value`
+  (font roles `alert` / `alertBig`), bottom hairline running down over `ALERT_SHOW`. Each alert key keeps its card:
+  fade in + 10 px slide up, fade out, glide to a new slot (`animateAlerts`); tests read `UI.AlertsShown()`.
+  Combat banner: font role `banner` with a soft shadow (no thick outline), text tinted 55 % towards its color,
+  hairlines that open to both sides. No scale bouncing, no glow.
 - Quest item check (hint + tooltip line for items of completed quests, 0.15.6) removed again 2026-12-05
   (user request); `IsiStatsCharDB.questItemQuests` / `questItemTold` are cleared on load. Don't rebuild it.
 - Loot log (`LootLog.lua`, user request 2026-11-30): one grey tooltip line "Gelootet: heute 14:32 · Zone"
@@ -74,6 +80,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   tree (`C_Traits.GetGroupDisplayInfoByTreeID` + `GetGroupCurrencyInfo`, as the Camelot talent frame headers).
   Rage is secret in combat: `UnitPowerPercent("player", 1, false, stepCurve)` (0..1 share; step 1 -> 0 at
   0.705) goes straight into the cross's `SetAlpha` (takes secrets); never compare it. Not checked in game.
+- Low health and mana (user request 2026-12-07, `Warnings.CheckLow`, frames `UI.BlinkLow`): health < 20 % and
+  mana < 10 % -> "Wenig Leben und Mana!" as a red alert card pulsing twice softly in the middle (under the combat banner), at most every 10 s,
+  again every 10 s while it lasts; only with a mana bar (last plain `UnitPowerMax(player, 0)`), not dead; switch
+  `db.lowWarning` (default on). `UnitHealth` is declared SecretReturns: a secret value goes through
+  `UnitHealthPercent` / `UnitPowerPercent` with a step curve into the alphas of two nested gate frames (as the
+  VIP cross); then the addon cannot know whether the blink was seen, so it blinks on a health / mana event at
+  most every 10 s, seen or not (up to 10 s late). Whether player health / mana are secret in Forever: not checked in game.
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
   Mainline Minimap.lua that Forever loads; bug 2026-11-29: no warning after switching off), plus the 30 s ticker

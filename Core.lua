@@ -20,6 +20,7 @@ local DEFAULTS = {
   chatHistory = {}, -- sent chat lines, oldest first (ChatHistory.lua)
   resetMeterOnJoin = true, -- clear Blizzard's damage meter when joining a group
   combatBanner = true, -- big fading text in the middle on combat start and end
+  lowWarning = true, -- blinking text in the middle: health under 20 % and mana under 10 %
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
@@ -299,6 +300,15 @@ end
 
 function ns.SetCombatBanner(value)
   db.combatBanner = value and true or false
+end
+
+function ns.GetLowWarning()
+  return db and db.lowWarning and true or false
+end
+
+function ns.SetLowWarning(value)
+  db.lowWarning = value and true or false
+  ns.Warnings.CheckLow()
 end
 
 function ns.GetRepairCost()
@@ -774,6 +784,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.ItemLevel.Setup()
     ns.LootLog.Setup()
     ns.Vip.Setup()
+    ns.Warnings.SetupLow()
     ns.ChatHistory.Setup(db)
     for _, e in ipairs(REFRESH_EVENTS) do
       pcall(self.RegisterEvent, self, e)

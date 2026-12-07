@@ -265,6 +265,9 @@ local GAME_FONTS = {
   tileLabel = "GameFontHighlightSmall",
   tileLabelSmall = "GameFontHighlightSmall",
   tileValue = "GameFontHighlightLarge",
+  alert = "GameFontHighlightLarge",
+  alertBig = "GameFontHighlightLarge",
+  banner = "GameFontNormalHuge",
 }
 local MODERN_SPECS = {
   row = { FONT_REGULAR, 11.5 },
@@ -273,6 +276,9 @@ local MODERN_SPECS = {
   tileLabel = { FONT_REGULAR, 10 },
   tileLabelSmall = { FONT_REGULAR, 9 }, -- a label that does not fit its tile
   tileValue = { FONT_MEDIUM, 16 },
+  alert = { FONT_MEDIUM, 15 }, -- screen alert cards
+  alertBig = { FONT_MEDIUM, 18 }, -- low health and mana card
+  banner = { FONT_MEDIUM, 28 }, -- combat start / end
 }
 local modernFonts -- role -> font object, false when the font did not load
 local fonts = GAME_FONTS
@@ -344,6 +350,136 @@ local function newBox(owner, layer, sublevel, r)
     end
   end
   return box
+end
+
+-- One-unit rounded outline on `owner` (radius RADIUS, the ring texture's).
+local function newRing(owner, layer, sublevel)
+  local ring = { parts = {} }
+  local r = RADIUS
+  for corner, coords in pairs(CORNER_COORDS) do
+    local tex = owner:CreateTexture(nil, layer, nil, sublevel)
+    tex:SetTexture(CORNER_RING)
+    tex:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+    tex:SetSize(r, r)
+    tex:SetPoint(corner, owner, corner, 0, 0)
+    ring.parts[#ring.parts + 1] = { tex = tex, corner = true }
+  end
+  local edges = {
+    { "TOPLEFT", r, 0, "TOPRIGHT", -r, 0, nil, 1 },
+    { "BOTTOMLEFT", r, 0, "BOTTOMRIGHT", -r, 0, nil, 1 },
+    { "TOPLEFT", 0, -r, "BOTTOMLEFT", 0, r, 1, nil },
+    { "TOPRIGHT", 0, -r, "BOTTOMRIGHT", 0, r, 1, nil },
+  }
+  for _, e in ipairs(edges) do
+    local tex = owner:CreateTexture(nil, layer, nil, sublevel)
+    tex:SetPoint(e[1], owner, e[1], e[2], e[3])
+    tex:SetPoint(e[4], owner, e[4], e[5], e[6])
+    if e[7] then
+      tex:SetWidth(e[7])
+    else
+      tex:SetHeight(e[8])
+    end
+    ring.parts[#ring.parts + 1] = { tex = tex }
+  end
+  ring.SetColor = function(_, c, alpha)
+    local a = alpha or c[4] or 1
+    for _, part in ipairs(ring.parts) do
+      if part.corner then
+        part.tex:SetVertexColor(c[1], c[2], c[3], a)
+      else
+        part.tex:SetColorTexture(c[1], c[2], c[3], a)
+      end
+    end
+  end
+  return ring
+end
+
+-- ---------------------------------------------------------------- alert cards
+
+-- Screen alerts and the low health / mana warning share one calm card
+-- (user request 2026-12-07: nicer, never aggressive): graphite body with a
+-- faint tint and a hairline ring in the alert's color, a soft shadow, a small
+-- colored dot with a halo on the left, the text in the value color (the color
+-- only marks, it does not shout) and a hairline at the bottom that runs down
+-- while the alert is on screen.
+local CARD_PAD = 14
+local CARD_DOT = 8
+local CARD_HALO = 18
+local CARD_DOT_GAP = 10
+local CARD_SHADOW = 4 -- px the shadow reaches out (more below)
+local CARD_TINT = 0.10
+local CARD_RING = 0.38
+local CARD_HALO_ALPHA = 0.22
+local CARD_BAR_ALPHA = 0.55
+
+local function circle(owner, size)
+  local f = CreateFrame("Frame", nil, owner)
+  f:SetSize(size, size)
+  f.box = newBox(f, "ARTWORK", 0, size / 2)
+  return f
+end
+
+-- height: of the body; font: role in `fonts`.
+local function newCard(parent, height, font)
+  local card = CreateFrame("Frame", nil, parent)
+  card:SetHeight(height + CARD_SHADOW * 2)
+  card:EnableMouse(false)
+  card.font = font
+  card.shadow = newBox(card, "BACKGROUND", -8, RADIUS + CARD_SHADOW)
+  card.shadow:SetColor(C.shadow, 0.28)
+  local body = CreateFrame("Frame", nil, card)
+  body:SetPoint("TOPLEFT", CARD_SHADOW, -CARD_SHADOW + 1)
+  body:SetPoint("BOTTOMRIGHT", -CARD_SHADOW, CARD_SHADOW + 1)
+  card.body = body
+  card.bg = newBox(body, "BACKGROUND", 0, RADIUS)
+  card.tint = newBox(body, "BACKGROUND", 1, RADIUS)
+  card.ring = newRing(body, "BORDER", 0)
+  card.halo = circle(body, CARD_HALO)
+  card.halo:SetPoint("CENTER", body, "LEFT", CARD_PAD + CARD_DOT / 2, 0)
+  card.dot = circle(body, CARD_DOT)
+  card.dot:SetPoint("CENTER", card.halo, "CENTER", 0, 0)
+  card.bar = body:CreateTexture(nil, "ARTWORK")
+  card.bar:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", RADIUS, 1)
+  card.bar:SetHeight(1)
+  card.text = body:CreateFontString(nil, "OVERLAY")
+  card.text:SetFontObject(fonts[font])
+  card.text:SetPoint("LEFT", body, "LEFT", CARD_PAD + CARD_DOT + CARD_DOT_GAP, 0)
+  return card
+end
+
+local function paintCard(card, colorKey)
+  local c = C[colorKey or "bad"] or C.bad
+  card.bg:SetColor(C.alertBg)
+  card.tint:SetColor(c, CARD_TINT)
+  card.ring:SetColor(c, CARD_RING)
+  card.dot.box:SetColor(c, 1)
+  card.halo.box:SetColor(c, CARD_HALO_ALPHA)
+  card.bar:SetColorTexture(c[1], c[2], c[3], CARD_BAR_ALPHA)
+  setColor(card.text, "value")
+end
+
+-- Text and width; the font follows the window's font setting.
+local function labelCard(card, text)
+  card.text:SetFontObject(fonts[card.font])
+  card.text:SetText(text)
+  local w = card.text:GetStringWidth() or 200
+  card.innerW = math.floor(w + 2 * CARD_PAD + CARD_DOT + CARD_DOT_GAP + 0.5)
+  card:SetWidth(card.innerW + CARD_SHADOW * 2)
+end
+
+-- share: 0..1 of the bottom hairline still to run; nil hides it.
+local function cardBar(card, share)
+  if not share or share <= 0 then
+    card.bar:Hide()
+    return
+  end
+  card.bar:SetWidth(math.max(1, ((card.innerW or 200) - 2 * RADIUS) * share))
+  card.bar:Show()
+end
+
+local function smooth(t)
+  t = math.max(0, math.min(1, t))
+  return t * t * (3 - 2 * t)
 end
 
 local function hex(c)
@@ -1121,11 +1257,12 @@ end
 -- alert (resurrection sickness, user request 2026-11-29) stays on screen
 -- without any sound until its caller takes it away.
 local ALERT_FIRST = { fishing = 1, tracking = 2 }
-local ALERT_LINE_H = 32
-local ALERT_BOX_H = 28
-local ALERT_PAD = 16
-local ALERT_STRIPE = 3
-local ALERT_GAP = 4
+local ALERT_LINE_H = 40 -- slot height: card plus a gap
+local ALERT_BOX_H = 32
+local ALERT_GAP = 2
+local ALERT_IN, ALERT_OUT = 0.25, 0.5 -- fade seconds
+local ALERT_RISE = 10 -- px a card slides up while it fades in
+local ALERT_GLIDE = 12 -- how fast a card moves to its new place
 local ALERT_FALLBACK_Y = -156
 local ALERT_SHOW = 5
 local ALERT_REPEAT = 180
@@ -1135,6 +1272,8 @@ local alertSince, alertSilent = {}, {} -- key -> GetTime() it was last shown; ke
 local alertSticky = {} -- key -> stays on screen while kept, never a sound
 local alertClock -- frame whose OnUpdate hides and brings back the alerts
 local alertsOnScreen = {} -- key -> true while drawn
+
+local animateAlerts -- below
 
 local function createAlerts()
   alerts = CreateFrame("Frame", nil, UIParent)
@@ -1146,41 +1285,11 @@ local function createAlerts()
   else
     alerts:SetPoint("TOP", UIParent, "TOP", 0, ALERT_FALLBACK_Y)
   end
-  alerts.lines = {}
-end
-
--- One alert: a dark rounded card with a colored stripe on the left and the
--- text in the same color. SetText / GetText as on a font string.
-local function alertLine(index)
-  local line = alerts.lines[index]
-  if not line then
-    line = CreateFrame("Frame", nil, alerts)
-    line:SetHeight(ALERT_BOX_H)
-    line:SetPoint("BOTTOM", alerts, "BOTTOM", 0, (index - 1) * ALERT_LINE_H)
-    line:EnableMouse(false)
-    line.box = newBox(line, "BACKGROUND", 0, 6)
-    line.box:SetColor(C.alertBg)
-    line.stripe = line:CreateTexture(nil, "ARTWORK")
-    line.stripe:SetPoint("TOPLEFT", 3, -6)
-    line.stripe:SetPoint("BOTTOMLEFT", 3, 6)
-    line.stripe:SetWidth(ALERT_STRIPE)
-    line.text = line:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    line.text:SetPoint("CENTER", ALERT_STRIPE, 0)
-    function line.SetText(self, text)
-      self.text:SetText(text)
-      if text == nil or text == "" then
-        self:Hide()
-        return
-      end
-      self:SetWidth(math.floor((self.text:GetStringWidth() or 200) + 2 * ALERT_PAD + ALERT_STRIPE + 0.5))
-      self:Show()
-    end
-    function line.GetText(self)
-      return self.text:GetText()
-    end
-    alerts.lines[index] = line
-  end
-  return line
+  alerts.cards, alerts.pool, alerts.order = {}, {}, {}
+  alerts:SetScript("OnUpdate", function(self, elapsed)
+    animateAlerts(self, elapsed)
+  end)
+  alerts:Hide()
 end
 
 local function alertBefore(a, b)
@@ -1207,6 +1316,41 @@ local function alertNow()
   return type(GetTime) == "function" and GetTime() or 0
 end
 
+-- Cards fade in while sliding up ALERT_RISE px, glide to a new place when
+-- another one goes, and fade out; each alert key keeps its own card.
+function animateAlerts(self, elapsed)
+  local now, alive = alertNow(), false
+  for key, card in pairs(self.cards) do
+    if card.target == 1 then
+      card.cur = math.min(1, card.cur + elapsed / ALERT_IN)
+    else
+      card.cur = math.max(0, card.cur - elapsed / ALERT_OUT)
+    end
+    card.y = card.y + (card.slotY - card.y) * math.min(1, elapsed * ALERT_GLIDE)
+    if math.abs(card.slotY - card.y) < 0.5 then
+      card.y = card.slotY
+    end
+    local rise = card.target == 1 and (1 - smooth(card.cur)) * ALERT_RISE or 0
+    card:SetAlpha(smooth(card.cur))
+    card:SetPoint("BOTTOM", self, "BOTTOM", 0, card.y - rise)
+    if card.sticky then
+      cardBar(card, nil)
+    else
+      cardBar(card, 1 - (now - (alertSince[key] or now)) / ALERT_SHOW)
+    end
+    if card.cur <= 0 and card.target == 0 then
+      card:Hide()
+      self.cards[key] = nil
+      self.pool[#self.pool + 1] = card
+    else
+      alive = true
+    end
+  end
+  if not alive then
+    self:Hide()
+  end
+end
+
 -- Draws the alerts that are in their ALERT_SHOW seconds.
 local function drawAlerts()
   if not alerts then
@@ -1222,20 +1366,41 @@ local function drawAlerts()
     end
   end
   table.sort(keys, alertBefore)
+  for _, card in pairs(alerts.cards) do
+    card.target = 0
+  end
   for i, name in ipairs(keys) do
-    local line = alertLine(i)
-    setColor(line.text, alertColors[name], "bad")
-    local c = C[alertColors[name] or "bad"] or C.bad
-    line.stripe:SetColorTexture(c[1], c[2], c[3], 0.9)
-    line:SetText(alertTexts[name])
+    local card = alerts.cards[name]
+    local slotY = (i - 1) * ALERT_LINE_H
+    if not card then
+      card = table.remove(alerts.pool) or newCard(alerts, ALERT_BOX_H, "alert")
+      card.cur, card.y = 0, slotY
+      alerts.cards[name] = card
+      card:Show()
+    end
+    card.slotY, card.target, card.sticky = slotY, 1, alertSticky[name]
+    paintCard(card, alertColors[name])
+    labelCard(card, alertTexts[name])
   end
-  for i = #keys + 1, #alerts.lines do
-    alerts.lines[i]:SetText("")
-  end
-  if #keys > 0 then
+  alerts.order = keys
+  if next(alerts.cards) then
     alerts:Show()
-  else
-    alerts:Hide()
+  end
+end
+
+-- For the load test: the texts on screen (fading in or shown), bottom first.
+function UI.AlertsShown()
+  local out = {}
+  for i, name in ipairs(alerts and alerts.order or {}) do
+    out[i] = alertTexts[name]
+  end
+  return out
+end
+
+-- For the load test: run the fades to the end.
+function UI.FinishAlertFades()
+  if alerts and alerts:IsShown() then
+    animateAlerts(alerts, 10)
   end
 end
 
@@ -1317,12 +1482,18 @@ end
 -- stays a moment and fades out, rising all the while (user request 2026-11-29:
 -- a clearly visible upward move): it starts BANNER_START below its place and
 -- climbs BANNER_RISE px, fast at first, then slower (ease out). A new one
--- replaces the one still showing.
+-- replaces the one still showing. Calm look (user request 2026-12-07): the
+-- window font with a soft shadow instead of a thick outline, the text a light
+-- tint of its color, and two hairlines that open out to both sides and fade
+-- towards their ends.
 local BANNER_IN, BANNER_HOLD, BANNER_OUT = 0.25, 1.2, 0.8
 local BANNER_Y = 120 -- above the character
 local BANNER_START = -30 -- px below BANNER_Y where the text appears
 local BANNER_RISE = 150 -- px the text climbs from fading in to gone
 local BANNER_SIZE = 34
+local BANNER_LINE = 90 -- px each hairline reaches out
+local BANNER_LINE_GAP = 16 -- px between text and hairline
+local BANNER_TINT = 0.55 -- share of the color in the text (rest: value white)
 local banner
 
 local function bannerUpdate(self, elapsed)
@@ -1333,14 +1504,40 @@ local function bannerUpdate(self, elapsed)
     self:Hide()
     return
   elseif age < BANNER_IN then
-    self:SetAlpha(age / BANNER_IN)
+    self:SetAlpha(smooth(age / BANNER_IN))
   elseif age > BANNER_IN + BANNER_HOLD then
-    self:SetAlpha(1 - (age - BANNER_IN - BANNER_HOLD) / BANNER_OUT)
+    self:SetAlpha(1 - smooth((age - BANNER_IN - BANNER_HOLD) / BANNER_OUT))
   else
     self:SetAlpha(1)
   end
   local left = 1 - age / life
   self.text:SetPoint("CENTER", self, "CENTER", 0, BANNER_START + BANNER_RISE * (1 - left * left))
+  local open = smooth(age / (BANNER_IN + 0.35))
+  local w = math.max(1, BANNER_LINE * open)
+  self.lineL:SetWidth(w)
+  self.lineR:SetWidth(w)
+end
+
+local function bannerLine(owner, point, relPoint, x, outward)
+  local tex = owner:CreateTexture(nil, "ARTWORK")
+  tex:SetTexture(WHITE)
+  tex:SetHeight(1)
+  tex:SetPoint(point, owner.text, relPoint, x, 0)
+  tex.outward = outward
+  return tex
+end
+
+local function paintBannerLine(tex, c)
+  if type(CreateColor) == "function" and tex.SetGradient then
+    local inner, outer = CreateColor(c[1], c[2], c[3], 0.7), CreateColor(c[1], c[2], c[3], 0)
+    if tex.outward == "left" then
+      tex:SetGradient("HORIZONTAL", outer, inner)
+    else
+      tex:SetGradient("HORIZONTAL", inner, outer)
+    end
+  else
+    tex:SetColorTexture(c[1], c[2], c[3], 0.5)
+  end
 end
 
 function UI.ShowCombatBanner(text, color)
@@ -1351,19 +1548,104 @@ function UI.ShowCombatBanner(text, color)
     banner:SetFrameStrata("HIGH")
     banner:EnableMouse(false)
     banner.text = banner:CreateFontString(nil, "OVERLAY")
-    banner.text:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", BANNER_SIZE, "THICKOUTLINE")
     banner.text:SetPoint("CENTER", banner, "CENTER", 0, 0)
-    banner.text:SetShadowOffset(2, -2)
+    banner.lineL = bannerLine(banner, "RIGHT", "LEFT", -BANNER_LINE_GAP, "left")
+    banner.lineR = bannerLine(banner, "LEFT", "RIGHT", BANNER_LINE_GAP, "right")
     banner:SetScript("OnUpdate", bannerUpdate)
     banner:Hide()
   end
+  banner.text:SetFontObject(fonts.banner)
+  banner.text:SetShadowOffset(0, -2)
+  banner.text:SetShadowColor(0, 0, 0, 0.8)
   banner.text:SetText(text)
   banner.shownText = text
-  setColor(banner.text, color, "value")
+  local c, v = C[color or "value"] or C.value, C.value
+  local t = BANNER_TINT
+  banner.text:SetTextColor(v[1] + (c[1] - v[1]) * t, v[2] + (c[2] - v[2]) * t, v[3] + (c[3] - v[3]) * t)
+  paintBannerLine(banner.lineL, c)
+  paintBannerLine(banner.lineR, c)
+  banner.lineL:SetWidth(1)
+  banner.lineR:SetWidth(1)
   banner.age = 0
   banner.text:SetPoint("CENTER", banner, "CENTER", 0, BANNER_START)
   banner:SetAlpha(0)
   banner:Show()
+end
+
+-- ---------------------------------------------------------------- low health and mana
+
+-- Warnings.CheckLow (user request 2026-12-07): one line in the middle that
+-- blinks twice and is gone. The line sits in two frames whose alphas are the
+-- health and the mana gate (1 = low, 0 = not; may be secret, from a step curve:
+-- SetAlpha takes secrets), so it is only seen while both are low.
+-- The line is an alert card (bigger font) that pulses twice softly.
+local LOW_ON, LOW_OFF = 0.45, 0.2 -- one pulse shown, then dark before the second
+local LOW_FADE = 0.14 -- soft edges of a pulse
+local LOW_Y = 40 -- under the combat banner
+local LOW_H = 38
+local low
+
+local function lowUpdate(self, elapsed)
+  local age = self.age + elapsed
+  self.age = age
+  if age >= 2 * LOW_ON + LOW_OFF then
+    self:Hide()
+    return
+  end
+  local t = age % (LOW_ON + LOW_OFF)
+  if t >= LOW_ON then
+    self:SetAlpha(0)
+  else
+    self:SetAlpha(smooth(math.min(t, LOW_ON - t) / LOW_FADE))
+  end
+  cardBar(self, 1 - age / (2 * LOW_ON + LOW_OFF))
+end
+
+local function lowFrames()
+  if low then
+    return low
+  end
+  local health = CreateFrame("Frame", nil, UIParent)
+  health:SetSize(800, LOW_H + 10)
+  health:SetPoint("CENTER", UIParent, "CENTER", 0, LOW_Y)
+  health:SetFrameStrata("HIGH")
+  health:EnableMouse(false)
+  local mana = CreateFrame("Frame", nil, health)
+  mana:SetAllPoints(health)
+  local blink = newCard(mana, LOW_H, "alertBig")
+  blink:SetPoint("CENTER", mana, "CENTER", 0, 0)
+  paintCard(blink, "bad")
+  blink:SetScript("OnUpdate", lowUpdate)
+  blink:Hide()
+  low = { health = health, mana = mana, blink = blink }
+  return low
+end
+
+-- The gates, also while a blink runs (a secret gate follows every change).
+function UI.SetLowGates(healthAlpha, manaAlpha)
+  local f = lowFrames()
+  f.health:SetAlpha(healthAlpha)
+  f.mana:SetAlpha(manaAlpha)
+end
+
+function UI.BlinkLow(text)
+  local blink = lowFrames().blink
+  labelCard(blink, text)
+  blink.shownText = text
+  blink.age = 0
+  blink:SetAlpha(0)
+  blink:Show()
+end
+
+function UI.HideLow()
+  if low then
+    low.blink:Hide()
+  end
+end
+
+-- For the load test: the frames once they exist.
+function UI.LowFrames()
+  return low
 end
 
 -- ---------------------------------------------------------------- flight bar

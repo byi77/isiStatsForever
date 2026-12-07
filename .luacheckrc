@@ -108,6 +108,8 @@ read_globals = {
   "UnitIsDeadOrGhost",
   "UnitFactionGroup",
   "UnitHealthMax",
+  "UnitHealth",
+  "UnitHealthPercent",
   "UnitIsPlayer",
   "UnitIsUnit",
   "UnitIsFriend",
