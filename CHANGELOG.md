@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the profession hint (a profession at its rank's maximum) shows again for 10 seconds every time you enter Stormwind, Ironforge or Darnassus, in any client language.
+
 ## 0.15.21 - 2026-12-07
 
 - Changed: screen warnings look calmer and cleaner: a dark rounded card with a soft shadow, a faint tint and a thin outline in the warning's color, a small colored dot instead of the stripe, the text in white in the window font, and a thin line at the bottom that runs down while the warning is shown. Warnings fade in sliding up a little, fade out, and glide into place when another one goes.

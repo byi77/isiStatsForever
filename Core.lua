@@ -914,6 +914,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if ns.Buffs.MAP_EVENTS[event] then
       ns.Buffs.CheckMap()
+      ns.Warnings.OnMapChanged()
     end
     if event == "LOADING_SCREEN_ENABLED" then
       ns.Buffs.SetLoading(true)

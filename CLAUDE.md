@@ -159,7 +159,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
 - Professions: skill line IDs through `Data.GetSkill`; a rank cap of 75 / 150 / 225 warns from level
   10 / 20 / 35 (classic trainer rules, not checked in game data). All professions in one text, a `notice`
   of 10 s with `session` (once per session; a fight must not reset it) and again on `TRADE_SKILL_SHOW` for the
-  opened profession only (`Warnings.OnTradeSkillShow`: child info, else base info, parent ID first, as
+  opened profession only, and with all capped professions on entering a capital (`Warnings.OnMapChanged`, user request
+  2026-12-07: uiMapIDs 1453 Stormwind, 1455 Ironforge, 1457 Darnassus, UiMap 1.60.1.71309, so no localized names;
+  once per entry, not on ZONE_CHANGED inside) (`Warnings.OnTradeSkillShow`: child info, else base info, parent ID first, as
   ProfessionsFrame does; user decision 2026-12-06). Repair: `CanMerchantRepair`,
   `GetRepairAllCost`, `RepairAllItems` on `MERCHANT_SHOW` (as MerchantFrame does). Hearthstone item 6948:
   `C_Container.GetItemCooldown`, `GetBindLocation`. Level times in `IsiStatsCharDB.levelTimes` (only

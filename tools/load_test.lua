@@ -777,6 +777,46 @@ do
   profClock = profClock + 10
   after3s("SKILL_LINES_CHANGED")
   check(shown("profession") == nil, "window text gone after 10 s")
+  -- User request 2026-12-07: entering Ironforge, Darnassus or Stormwind
+  -- (uiMapIDs, any client language) shows it again for 10 s.
+  local cMap, mapID = C_Map, 1429 -- Elwynn Forest
+  C_Map = setmetatable({
+    GetBestMapForUnit = function()
+      return mapID
+    end,
+  }, { __index = cMap })
+  local function zone(id)
+    mapID = id
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "ZONE_CHANGED_NEW_AREA")
+  end
+  zone(1429)
+  check(shown("profession") == nil, "profession: no capital, nothing")
+  zone(1453)
+  check(
+    shown("profession") == string.format(ns.L.WARN_PROFESSION_FMT, "Kräuterkunde 75/75"),
+    "profession: entering Stormwind shows it"
+  )
+  profClock = profClock + 10
+  after3s("SKILL_LINES_CHANGED")
+  check(shown("profession") == nil, "profession: gone 10 s after entering")
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "ZONE_CHANGED")
+  check(shown("profession") == nil, "profession: moving inside the city - not again")
+  zone(1429)
+  zone(1455)
+  check(shown("profession") ~= nil, "profession: entering Ironforge shows it")
+  profClock = profClock + 10
+  after3s("SKILL_LINES_CHANGED")
+  zone(1457)
+  check(shown("profession") ~= nil, "profession: Darnassus too")
+  profClock = profClock + 10
+  after3s("SKILL_LINES_CHANGED")
+  zone(1429)
+  ns.SetRowEnabled("warn_profession", false)
+  zone(1453)
+  check(shown("profession") == nil, "profession: switched off - no city text")
+  ns.ResetRows()
+  zone(1429)
+  C_Map = cMap
   C_TradeSkillUI = nil
   GetTime = profTime
   local unitLevel = UnitLevel

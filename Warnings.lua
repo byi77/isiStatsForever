@@ -1453,6 +1453,40 @@ function Warnings.OnTradeSkillShow()
   Warnings.Update(true)
 end
 
+-- Entering a capital (user request 2026-12-07: Ironforge, Darnassus,
+-- Stormwind): the profession text again for PROFESSION_SECONDS, every time.
+-- uiMapIDs, so the client language does not matter (UiMap 1.60.1.71309).
+local CITY_MAPS = {
+  [1453] = true, -- Stormwind City
+  [1455] = true, -- Ironforge
+  [1457] = true, -- Darnassus
+}
+local inCity -- uiMapID of the capital the player is in
+
+-- PLAYER_ENTERING_WORLD / ZONE_CHANGED* (Core, with Buffs.CheckMap).
+function Warnings.OnMapChanged()
+  local getMap = type(C_Map) == "table" and C_Map.GetBestMapForUnit or nil
+  local mapID = num(call(getMap, "player"))
+  if not mapID then
+    return -- unknown (loading): keep the state
+  end
+  local city = CITY_MAPS[mapID] and mapID or nil
+  if city == inCity then
+    return
+  end
+  inCity = city
+  if not city or not ns.IsRowEnabled("warn_profession") then
+    return
+  end
+  local text = professionText()
+  if not text then
+    return
+  end
+  professionHint = { text = text, ends = clock() + PROFESSION_SECONDS }
+  noticeEnd.profession, noticeText.profession = nil, nil
+  Warnings.Update(true)
+end
+
 -- ITEM_DATA_LOAD_RESULT (registered by Core): only for a name asked for.
 function Warnings.OnItemLoaded(itemID)
   if not isSecret(itemID) and requested[itemID] then
