@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.21 - 2026-12-07
+
 - Changed: screen warnings look calmer and cleaner: a dark rounded card with a soft shadow, a faint tint and a thin outline in the warning's color, a small colored dot instead of the stripe, the text in white in the window font, and a thin line at the bottom that runs down while the warning is shown. Warnings fade in sliding up a little, fade out, and glide into place when another one goes.
 - Changed: the combat start / end banner uses the window font with a soft shadow instead of a thick outline, a lighter color, and two thin lines that open out to the sides.
 - Added: below 20% health and 10% mana at the same time, "Low health and mana!" pulses twice softly as a card in the middle of the screen, at most once every 10 seconds (again while it lasts). Only for characters with mana; on by default, switchable in the settings. In combat the game may hide health and mana from addons; then the text can come up to 10 seconds late.
