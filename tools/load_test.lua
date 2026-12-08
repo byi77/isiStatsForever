@@ -4498,6 +4498,9 @@ do
   check(rising() and holding(), "lowtest: both faces through the real gates")
   check(f.health.alpha == SECRET and f.mana.alpha == 1, "lowtest: the API answers go into the gates")
   ns.UI.HideLow()
+  SlashCmdList.ISISTATS("lowtest plain")
+  check(rising() and f.health.alpha == 1 and f.mana.alpha == 1, "lowtest plain: plain 1s in the gates")
+  ns.UI.HideLow()
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end

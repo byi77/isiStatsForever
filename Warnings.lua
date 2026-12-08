@@ -1651,6 +1651,7 @@ local lowLast -- GetTime() of the last line started
 local hasMana -- last plain answer: the character has a mana bar
 local curves = {} -- health, mana, critHealth, critMana
 local lowStep = "never" -- where the last check ended (/isistats debug)
+local lowTestUntil = 0 -- /isistats lowtest: real checks wait until then
 
 Warnings.LOW_EVENTS = {
   UNIT_HEALTH = true,
@@ -1685,6 +1686,10 @@ local function gate(isLow, fn, ...)
 end
 
 function Warnings.CheckLow()
+  if clock() < lowTestUntil then
+    lowStep = "lowtest running"
+    return
+  end
   if not ns.GetLowWarning() then
     lowStep = "off"
     ns.UI.HideLow()
@@ -1837,10 +1842,11 @@ end
 -- /isistats lowtest: both faces through the same API path as a real warning
 -- (UnitHealthPercent / UnitPowerPercent into the gates' SetAlpha), with
 -- curves that are 1 at any share, so they show at full health: tells whether
--- the faces and the secret gates work, apart from the limits. The next real
--- check sets the gates back (the holder then hides behind them).
-function Warnings.LowTest()
-  local open = U.gateCurve(1, LOW_EDGE)
+-- the faces and the secret gates work, apart from the limits. Real checks
+-- wait LOW_TEST_SECONDS, then set the gates back (the holder hides behind them).
+local LOW_TEST_SECONDS = 6
+function Warnings.LowTest(plainGates)
+  local open = not plainGates and U.gateCurve(1, LOW_EDGE)
   local h = open and call(UnitHealthPercent, "player", true, open)
   local m = open and call(UnitPowerPercent, "player", MANA, false, open)
   if not isSecret(h) and type(h) ~= "number" then
@@ -1849,6 +1855,7 @@ function Warnings.LowTest()
   if not isSecret(m) and type(m) ~= "number" then
     m = 1
   end
+  lowTestUntil = clock() + LOW_TEST_SECONDS
   ns.UI.SetLowGates(h, m, h, m)
   ns.UI.HideLow()
   ns.UI.ShowLow(L.LOW_HEALTH_MANA, "both")

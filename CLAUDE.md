@@ -99,7 +99,7 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   in Forever (debug 2026-12-08). Gate alphas are never compared or
   tested (`gate` returns a known flag). `/isistats debug` prints `Warnings.LowDebug` (last step, values, gates, faces).
   Hidden `/isistats lowtest` (`Warnings.LowTest`, not in the help): both faces through the real API path with curves that
-  are 1 at any share, to tell rendering from limits. Debug 2026-12-08: player health is secret even out of combat, so
+  are 1 at any share, to tell rendering from limits (`lowtest plain`: plain 1s in the gates; real checks wait 6 s). Debug 2026-12-08: player health is secret even out of combat, so
   every check starts a line on suspicion and only the gates decide; the step curve evaluated right (1 / 0).
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
