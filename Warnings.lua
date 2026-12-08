@@ -78,6 +78,7 @@ local POISONS = { 2842 } -- the rogue's Poisons skill spell
 local ROCKBITER = { 8017, 8018, 8019, 10399, 16314, 16315, 16316 } -- the shaman's first imbue
 local RIGHTEOUS_FURY = { 25780, 407627 }
 local REAGENT_LOW = 5
+local REAGENT_SECONDS = 5 -- the reagent notice
 local RES_SICKNESS = { 15007 } -- Resurrection Sickness (10 min after the spirit healer)
 local BAGS_LOW = 2 -- free slots in the normal bags
 local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon and character
@@ -1153,8 +1154,14 @@ Warnings.LIST = {
     end,
   },
   {
+    -- Defensive (user request 2026-12-08, it came too often): one brief
+    -- notice when a reagent gets low, again only when one runs out or another
+    -- one gets low (the text holds no counts, so using one changes nothing),
+    -- and again after restocking only once it is low again.
     key = "reagents",
     classes = { ROGUE = true, MAGE = true, PRIEST = true, DRUID = true, PALADIN = true, SHAMAN = true },
+    notice = REAGENT_SECONDS,
+    renotice = true,
     check = function()
       local _, classToken = call(UnitClass, "player")
       local families = not isSecret(classToken) and REAGENTS[classToken]
@@ -1183,8 +1190,10 @@ Warnings.LIST = {
         local count = itemCount(item)
         if not count then
           return nil
+        elseif count == 0 then
+          low[#low + 1] = string.format(L.WARN_REAGENT_EMPTY_FMT, itemName(item))
         elseif count <= REAGENT_LOW then
-          low[#low + 1] = itemName(item) .. " " .. count
+          low[#low + 1] = itemName(item)
         end
       end
       return #low > 0 and string.format(L.WARN_REAGENTS_FMT, table.concat(low, ", "))

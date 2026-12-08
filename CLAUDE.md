@@ -111,6 +111,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `C_Item.GetWeaponEnchantInfo` (BuffFrame). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
+- Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
+  "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character
   can remove with a learned spell (`DISPEL_SPELLS` per dispel type via `C_SpellBook.IsSpellKnown`; from SpellEffect
   38 Dispel on friend / self + SkillLineAbility 1.60.1.71309: class spells plus Dwarf Stoneform 20594 and Orc Shatter

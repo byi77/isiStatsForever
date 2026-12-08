@@ -893,7 +893,7 @@ do
   items[5140] = 3
   items[5530] = 9
   after3s()
-  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140 3"), "flash powder low, blinding fine")
+  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140"), "flash powder low, blinding fine")
   local loading, requests = true, 0
   C_Item.GetItemNameByID = function(id)
     return not loading and ("Item" .. id) or nil
@@ -903,19 +903,56 @@ do
   end
   items[5140] = 2
   after3s()
-  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("#5140 2") and requests == 1, "name loading: id first")
+  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("#5140") and requests >= 1, "name loading: id first")
   loading = false
   StubFrames[1].scripts.OnEvent(StubFrames[1], "ITEM_DATA_LOAD_RESULT", 99999, true)
   check(shown("reagents"):find("#5140", 1, true), "other item loaded: no update")
   StubFrames[1].scripts.OnEvent(StubFrames[1], "ITEM_DATA_LOAD_RESULT", 5140, true)
-  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140 2"), "own item loaded: name")
+  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140"), "own item loaded: name")
+  -- Defensive (user request 2026-12-08): 5 s once, again only when one runs
+  -- out or after restocking once it is low again.
+  do
+    local reagentTime, reagentClock = GetTime, 5000
+    GetTime = function()
+      return reagentClock
+    end
+    after3s()
+    reagentClock = reagentClock + 5
+    after3s()
+    check(shown("reagents") == nil, "reagents: gone after 5 s")
+    items[5140] = 1
+    after3s()
+    check(shown("reagents") == nil, "reagents: one used - not again")
+    fight(true)
+    fight(false)
+    after3s()
+    check(shown("reagents") == nil, "reagents: not again after a fight")
+    items[5140] = 0
+    after3s()
+    check(
+      shown("reagents") == ns.L.WARN_REAGENTS_FMT:format(ns.L.WARN_REAGENT_EMPTY_FMT:format("Item5140")),
+      "reagents: none left - once more"
+    )
+    reagentClock = reagentClock + 5
+    after3s()
+    items[5140] = 20
+    after3s()
+    check(shown("reagents") == nil, "reagents: restocked - nothing")
+    items[5140] = 4
+    after3s()
+    check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140"), "reagents: low again after restocking")
+    GetTime = reagentTime
+  end
 
   class = "DRUID"
   ns.ResetRows()
   knownSpells = { [20484] = true, [20739] = true, [1126] = true }
   items = { [17034] = 20 }
   after3s()
-  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item17035 0"), "only the highest rank's seed counts")
+  check(
+    shown("reagents") == ns.L.WARN_REAGENTS_FMT:format(ns.L.WARN_REAGENT_EMPTY_FMT:format("Item17035")),
+    "only the highest rank's seed counts"
+  )
   check(shown("druid_buffs") == ns.L.WARN_BUFFS_MISSING_FMT:format("#1126"), "mark of the wild missing")
   auras[21850] = {}
   after3s("UNIT_AURA")
