@@ -223,12 +223,37 @@ local function chatWindowCount()
   return count and count > 0 and count or nil
 end
 
+-- A curve for UnitHealthPercent / UnitPowerPercent that gives 1 up to `limit`
+-- (share 0..1) and 0 from `limit + edge`, for a gate frame's SetAlpha (which
+-- takes secrets). Linear with a steep edge, never Enum.LuaCurveType.Step: the
+-- step curve read 0 everywhere in game (bug 2026-12-08: the low warning never
+-- showed with secret health / mana), so which side a step takes is unknown.
+local function gateCurve(limit, edge)
+  local util = type(C_CurveUtil) == "table" and C_CurveUtil or {}
+  local curve = call(util.CreateCurve)
+  if type(curve) ~= "table" and type(curve) ~= "userdata" then
+    return nil
+  end
+  local types = type(Enum) == "table" and Enum.LuaCurveType
+  if type(types) == "table" and types.Linear then
+    curve:SetType(types.Linear)
+  end
+  curve:AddPoint(0, 1)
+  curve:AddPoint(limit, 1)
+  curve:AddPoint(limit + edge, 0)
+  if limit + edge < 1 then
+    curve:AddPoint(1, 0)
+  end
+  return curve
+end
+
 local function armorReduction(armor, attackerLevel)
   local dr = armor / (armor + 400 + 85 * attackerLevel)
   return math.min(0.75, math.max(0, dr)) * 100
 end
 
 ns.Util = {
+  gateCurve = gateCurve,
   hexOf = hexOf,
   paint = paint,
   brandTitle = brandTitle,

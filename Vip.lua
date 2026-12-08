@@ -249,16 +249,7 @@ local TALENT_EVENTS = {
 
 -- PLAYER_LOGIN (Core).
 function Vip.Setup()
-  local util = type(C_CurveUtil) == "table" and C_CurveUtil or {}
-  curve = call(util.CreateCurve)
-  local step = type(Enum) == "table" and type(Enum.LuaCurveType) == "table" and Enum.LuaCurveType.Step
-  if curve and step then
-    curve:SetType(step)
-    curve:AddPoint(0, 1)
-    curve:AddPoint(RAGE_FREE, 0)
-  else
-    curve = nil
-  end
+  curve = U.gateCurve(RAGE_FREE - 0.005, 0.005) -- 1 up to 70 rage, 0 from 70.5
   local events = CreateFrame("Frame")
   for event in pairs(SCAN_EVENTS) do
     pcall(events.RegisterEvent, events, event)

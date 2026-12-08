@@ -3880,14 +3880,17 @@ do
         AddPoint = function(_, x, y)
           points[#points + 1] = { x, y }
         end,
-        Evaluate = function(_, x)
-          local y = points[1][2]
-          for _, pt in ipairs(points) do
-            if x >= pt[1] then
-              y = pt[2]
+        Evaluate = function(_, x) -- linear between the points, flat outside
+          if x <= points[1][1] then
+            return points[1][2]
+          end
+          for i = 2, #points do
+            local a, b = points[i - 1], points[i]
+            if x <= b[1] then
+              return a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])
             end
           end
-          return y
+          return points[#points][2]
         end,
       }
     end,
@@ -4338,14 +4341,17 @@ do
         AddPoint = function(_, x, y)
           points[#points + 1] = { x, y }
         end,
-        Evaluate = function(_, x)
-          local y = points[1][2]
-          for _, pt in ipairs(points) do
-            if x >= pt[1] then
-              y = pt[2]
+        Evaluate = function(_, x) -- linear between the points, flat outside
+          if x <= points[1][1] then
+            return points[1][2]
+          end
+          for i = 2, #points do
+            local a, b = points[i - 1], points[i]
+            if x <= b[1] then
+              return a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])
             end
           end
-          return y
+          return points[#points][2]
         end,
       }
     end,
@@ -4366,6 +4372,11 @@ do
   end
   ns.Warnings.SetupLow()
   local W = ns.Warnings
+  local edge = ns.Util.gateCurve(0.3, 0.0005)
+  check(
+    edge:Evaluate(0.1) == 1 and edge:Evaluate(0.3) == 1 and edge:Evaluate(0.31) == 0 and edge:Evaluate(1) == 0,
+    "gate curve: 1 up to the limit, 0 above"
+  )
   local function rising()
     local f = ns.UI.LowFrames()
     return f and f.riser.shown or false

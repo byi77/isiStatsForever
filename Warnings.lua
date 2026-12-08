@@ -1636,7 +1636,7 @@ end
 -- until it is no longer critical. Only for a character with mana. UnitHealth
 -- is declared SecretReturns (secret in combat) and mana may be secret too: a
 -- secret is never compared. Then the faces sit behind gates from
--- UnitHealthPercent / UnitPowerPercent with step curves (1 up to the limit,
+-- UnitHealthPercent / UnitPowerPercent with gate curves (U.gateCurve) (1 up to the limit,
 -- 0 above) and are only seen while both are low (critical). The addon cannot
 -- know then whether one was seen, so a line on a health or mana change starts
 -- at most every LOW_EVERY seconds, seen or not: it can come late by up to
@@ -1659,19 +1659,6 @@ Warnings.LOW_EVENTS = {
   UNIT_MAXPOWER = true,
   UNIT_DISPLAYPOWER = true,
 }
-
-local function stepCurve(limit)
-  local util = type(C_CurveUtil) == "table" and C_CurveUtil or {}
-  local curve = call(util.CreateCurve)
-  local step = type(Enum) == "table" and type(Enum.LuaCurveType) == "table" and Enum.LuaCurveType.Step
-  if type(curve) ~= "table" and type(curve) ~= "userdata" or not step then
-    return nil
-  end
-  curve:SetType(step)
-  curve:AddPoint(0, 1)
-  curve:AddPoint(limit + LOW_EDGE, 0)
-  return curve
-end
 
 -- true / false (share at or below the limit) from plain numbers, nil when a
 -- value is secret or missing.
@@ -1796,6 +1783,26 @@ function Warnings.LowDebug(print)
     "/",
     shown(call(UnitPowerMax, "player", MANA))
   )
+  -- The curves with plain input (a curve is not secret): what a gate gets at
+  -- 20 % and 50 %; the old step curve for comparison (bug 2026-12-08).
+  local function at(curve, x)
+    local v = curve and type(curve.Evaluate) == "function" and call(curve.Evaluate, curve, x)
+    return shown(v)
+  end
+  local util = type(C_CurveUtil) == "table" and C_CurveUtil or {}
+  local stepped = call(util.CreateCurve)
+  local stepType = type(Enum) == "table" and type(Enum.LuaCurveType) == "table" and Enum.LuaCurveType.Step
+  if stepped and stepType then
+    stepped:SetType(stepType)
+    stepped:AddPoint(0, 1)
+    stepped:AddPoint(0.3005, 0)
+  end
+  print(
+    "low curve 20%/50%:",
+    at(curves.health, 0.2) .. "/" .. at(curves.health, 0.5),
+    "step:",
+    at(stepped, 0.2) .. "/" .. at(stepped, 0.5)
+  )
   local f = ns.UI.LowFrames()
   if not f then
     print("low frames: none")
@@ -1829,8 +1836,8 @@ end
 
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.
 function Warnings.SetupLow()
-  curves.health, curves.mana = stepCurve(LOW_HEALTH), stepCurve(LOW_MANA)
-  curves.critHealth, curves.critMana = stepCurve(CRIT_HEALTH), stepCurve(CRIT_MANA)
+  curves.health, curves.mana = U.gateCurve(LOW_HEALTH, LOW_EDGE), U.gateCurve(LOW_MANA, LOW_EDGE)
+  curves.critHealth, curves.critMana = U.gateCurve(CRIT_HEALTH, LOW_EDGE), U.gateCurve(CRIT_MANA, LOW_EDGE)
   local events = CreateFrame("Frame")
   for event in pairs(Warnings.LOW_EVENTS) do
     pcall(events.RegisterUnitEvent, events, event, "player")

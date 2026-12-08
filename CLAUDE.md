@@ -78,10 +78,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `/isistats vip` toggles it (`IsiStatsCharDB.vipHeroicCross`); keep it out of the settings, the slash help,
   README, CHANGELOG and store text. Protection = the tree with skill line 257 holds more points than each other
   tree (`C_Traits.GetGroupDisplayInfoByTreeID` + `GetGroupCurrencyInfo`, as the Camelot talent frame headers).
-  Rage is secret in combat: `UnitPowerPercent("player", 1, false, stepCurve)` (0..1 share; step 1 -> 0 at
+  Rage is secret in combat: `UnitPowerPercent("player", 1, false, gateCurve)` (0..1 share; `U.gateCurve`: 1 up to 0.70, 0 from
   0.705) goes straight into the cross's `SetAlpha` (takes secrets); never compare it. Not checked in game.
 - Low health and mana (user request 2026-12-07, `Warnings.CheckLow`, frames `UI.ShowLow`): health <= 30 % and
-  mana <= 30 % (raised 2026-12-08 from < 20 % / < 10 %; curve step at limit + 0.0005) -> "Wenig Leben und Mana!"
+  mana <= 30 % (raised 2026-12-08 from < 20 % / < 10 %; curve edge from limit to limit + 0.0005) -> "Wenig Leben und Mana!"
   looking and moving exactly like the combat banner (user request 2026-12-08; shared `newBannerFace` /
   `startBannerFace` / `bannerMotion` in UI.lua, red, own frame at `LOW.y` 60 below the combat banner's 120), at most
   every 10 s, again every 10 s while it lasts. Critical = both <= 10 % (user request 2026-12-08): the line stops at
@@ -89,11 +89,14 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   no longer critical, then fades out in 0.4 s (`UI.ReleaseLowHold`); a riser still climbing is taken over at its age
   so it seems to stop; while it stays no new line. Only with a mana bar (last plain `UnitPowerMax(player, 0)`), not
   dead; switch `db.lowWarning` (default on). `UnitHealth` is declared SecretReturns: a secret value goes through
-  `UnitHealthPercent` / `UnitPowerPercent` with step curves into the alphas of nested gate frames (as the VIP cross):
+  `UnitHealthPercent` / `UnitPowerPercent` with gate curves into the alphas of nested gate frames (as the VIP cross):
   health -> mana hold riser and holder, critical health -> critical mana hold the holder. Then the addon cannot know
   whether a line was seen, so it starts one on a health / mana event at most every 10 s, seen or not (up to 10 s
   late); with critical unknown both faces run behind their gates (then a new riser may climb through the held line).
-  Whether player health / mana are secret in Forever: not checked in game. Gate alphas are never compared or
+  Gate curves = `U.gateCurve(limit, edge)` in Util.lua: linear with a steep edge, never `Enum.LuaCurveType.Step` (bug
+  2026-12-08: in game health and mana were secret and the step-curve gates never opened, the warning never showed;
+  `/isistats debug` prints both curves at 20 % / 50 % with plain input to confirm). Player health and mana are secret
+  in Forever (debug 2026-12-08). Gate alphas are never compared or
   tested (`gate` returns a known flag). `/isistats debug` prints `Warnings.LowDebug` (last step, values, gates, faces).
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
