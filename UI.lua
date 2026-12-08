@@ -1673,11 +1673,13 @@ end
 -- right; "estimate": the same with "~" before the time; "unknown": full and
 -- dimmed, the time since take-off counting up ("+"). Shift + left drag moves it
 -- (saved in IsiStatsDB.flightBarPos), Ctrl + click closes it for this flight.
--- Stops on the way (user request 2026-12-08): a thin mark on the bar where a
--- stop's time falls, the stops with their times in the tooltip.
+-- Stops on the way (user request 2026-12-08): a mark on the bar where a
+-- stop's time falls, the stops with their times in the tooltip. The mark is two
+-- short notches on the top and bottom edge (a full-height line cut through the
+-- text, user 2026-12-08: make it nicer); a stop ahead is light, a reached one
+-- sinks dark into the fill.
 local FBAR_W, FBAR_H = 320, 20
-local FBAR_TICK_W = 2
-local FBAR_TICK_ALPHA = 0.55
+local FBAR_TICK = { w = 2, h = 5, ahead = 0.75, passed = 0.45 } -- one table: UI.lua is near Lua's 200 locals
 local FBAR_Y = -200
 local flightBar
 
@@ -1696,6 +1698,20 @@ local function setBarTime(self, prefix, seconds)
   end
 end
 
+-- A tick's look only when its state changes.
+local function paintTick(tick, passed)
+  if tick.passed == passed then
+    return
+  end
+  tick.passed = passed
+  local color, alpha = C.value, FBAR_TICK.ahead
+  if passed then
+    color, alpha = C.bg, FBAR_TICK.passed
+  end
+  tick.top:SetVertexColor(rgba(color, alpha))
+  tick.bottom:SetVertexColor(rgba(color, alpha))
+end
+
 local function flightBarUpdate(self)
   local passed = math.max(0, GetTime() - self.start)
   if self.mode == "unknown" then
@@ -1708,6 +1724,10 @@ local function flightBarUpdate(self)
   self.fill:SetWidth(math.max(1, (FBAR_W - 2) * share))
   setBarTime(self, self.mode == "estimate" and "~" or "", self.total - passed)
   self.share = share
+  for i = 1, self.tickCount or 0 do
+    local tick = self.ticks[i]
+    paintTick(tick, share >= tick.share)
+  end
 end
 
 local function createFlightBar()
@@ -1797,22 +1817,31 @@ local function placeTicks(bar, stops, total, mode)
         used = used + 1
         local tick = bar.ticks[used]
         if not tick then
-          tick = bar:CreateTexture(nil, "ARTWORK", nil, 2)
-          tick:SetTexture(WHITE)
-          tick:SetWidth(FBAR_TICK_W)
+          tick = {}
+          for _, side in ipairs({ "top", "bottom" }) do
+            local notch = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+            notch:SetTexture(WHITE)
+            notch:SetSize(FBAR_TICK.w, FBAR_TICK.h)
+            tick[side] = notch
+          end
           bar.ticks[used] = tick
         end
-        local x = math.floor(1 + (FBAR_W - 2) * stop.at / total - FBAR_TICK_W / 2 + 0.5)
-        tick:ClearAllPoints()
-        tick:SetPoint("TOPLEFT", bar, "TOPLEFT", x, -1)
-        tick:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 1)
-        tick:SetVertexColor(rgba(C.value, FBAR_TICK_ALPHA))
-        tick:Show()
+        tick.share = stop.at / total
+        local x = math.floor(1 + (FBAR_W - 2) * tick.share - FBAR_TICK.w / 2 + 0.5)
+        tick.top:ClearAllPoints()
+        tick.top:SetPoint("TOPLEFT", bar, "TOPLEFT", x, -1)
+        tick.bottom:ClearAllPoints()
+        tick.bottom:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 1)
+        tick.passed = nil
+        paintTick(tick, false)
+        tick.top:Show()
+        tick.bottom:Show()
       end
     end
   end
   for i = used + 1, #bar.ticks do
-    bar.ticks[i]:Hide()
+    bar.ticks[i].top:Hide()
+    bar.ticks[i].bottom:Hide()
   end
   bar.tickCount = used
 end

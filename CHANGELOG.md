@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the stop marks on the flight bar are now two short notches on the top and bottom edge instead of a line through the text; a stop ahead is light, a reached one sinks dark into the bar.
+
 - Changed: the low health and mana warning stays longer: two soft pulses of 1.5 seconds each (about 3.4 seconds in all instead of 1.1), so it no longer flashes by.
 
 ## 0.15.23 - 2026-12-08

@@ -2890,6 +2890,11 @@ do
   local resumed, _, resumedBar = ns.UI.GetFlightBar()
   check(resumed and resumedBar.start == takeOffAt and IsiStatsDB.activeFlight == nil, "reload: taken up again")
   check(resumedBar.tickCount == 1, "reload: the stop mark is back")
+  check(resumedBar.ticks[1].passed == false, "stops: a stop ahead is marked as ahead")
+  now = now + 10
+  resumedBar.scripts.OnUpdate(resumedBar, 0)
+  check(resumedBar.ticks[1].passed == true, "stops: a reached stop turns to passed")
+  now = now - 10
   now = now + 48
   taxi = false
   ev.scripts.OnEvent(ev, "PLAYER_CONTROL_GAINED")
