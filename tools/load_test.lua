@@ -4515,6 +4515,44 @@ do
   end
 end
 
+-- Quest level in the quest window's title (user request 2026-12-08).
+do
+  local backup = { QuestInfoTitleHeader = QuestInfoTitleHeader, GetQuestID = GetQuestID, C_QuestLog = C_QuestLog }
+  local text, questLevel = "Der verlorene Brief", 25
+  QuestInfoTitleHeader = {
+    GetText = function()
+      return text
+    end,
+    SetText = function(_, value)
+      text = value
+    end,
+  }
+  GetQuestID = function()
+    return 1234
+  end
+  C_QuestLog = setmetatable({
+    GetQuestDifficultyLevel = function(id)
+      return id == 1234 and questLevel or 0
+    end,
+  }, { __index = backup.C_QuestLog })
+  check(IsiStatsDB.questLevel == true, "quest level: on by default")
+  ns.ItemLevel.OnQuestDisplay({ questLog = true })
+  check(text == "Der verlorene Brief", "quest level: the quest log's view left alone")
+  ns.ItemLevel.OnQuestDisplay({})
+  check(text == string.format(ns.L.QUEST_LEVEL_FMT, 25, "Der verlorene Brief"), "quest level: in front of the title")
+  text, questLevel = "Ohne Level", 0
+  ns.ItemLevel.OnQuestDisplay({})
+  check(text == "Ohne Level", "quest level: none from the game - title unchanged")
+  questLevel = 12
+  ns.ItemLevel.Set("questLevel", false)
+  ns.ItemLevel.OnQuestDisplay({})
+  check(text == "Ohne Level", "quest level: switched off")
+  ns.ItemLevel.Set("questLevel", true)
+  for name, v in pairs(backup) do
+    _G[name] = v
+  end
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

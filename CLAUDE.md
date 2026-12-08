@@ -191,6 +191,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   bags: `hooksecurefunc(frame, "UpdateItems")` on `ContainerFrame1..13` + `ContainerFrameCombinedBags`
   (Forever loads the Mainline ContainerFrame.lua). Row: `GetAverageItemLevel()` 2nd return (equipped),
   as Blizzard's own Camelot `PaperDollFrame_SetItemLevel`; not in the generated API docs.
+- Quest level (user request 2026-12-08, `ItemLevel.OnQuestDisplay`): post-hook on `QuestInfo_Display` (Forever loads the
+  Mainline QuestInfo.lua; its templates keep the original `QuestInfo_ShowTitle`, so hooking that would do nothing),
+  not for `template.questLog`; `C_QuestLog.GetQuestDifficultyLevel(GetQuestID())` -> `QuestInfoTitleHeader` "[25] Title",
+  switch `db.questLevel`. Not checked in game: whether the level is there before accepting.
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

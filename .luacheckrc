@@ -31,6 +31,8 @@ read_globals = {
   "C_Minimap",
   "C_PetInfo",
   "C_QuestLog",
+  "GetQuestID",
+  "QuestInfo_Display",
   "C_Secrets",
   "C_SkillInfo",
   "C_SpellBook",

@@ -19,6 +19,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Professions** at their rank's maximum: a 10 second hint to learn the next rank, once per session, again each time you enter Stormwind, Ironforge or Darnassus, and when you open that profession's window. Weapon skill tooltips show the time to the maximum.
 - **Gold per hour, hearthstone cooldown**, repair costs at a vendor (automatic repair optional) and the time per level (`/isistats levels`).
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
+- **Quest level** in the quest window's title ("[25] Title") before you accept a quest; on by default, switchable.
 - **Loot time**: quest items and gear you loot show in their tooltip when and where you looted them (one grey line; not for consumables or trade goods); switchable.
 - **Destroyed items**: a chat line (only for you) with the item you just destroyed and how many, and a "Last destroyed" line in that item's tooltip; both switchable.
 - **Gear durability** as a row, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs in the session, flight statistics.

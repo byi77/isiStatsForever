@@ -29,6 +29,7 @@ local DEFAULTS = {
   destroyChat = true, -- a chat line for each destroyed item (LootLog.lua)
   ilvlCharacter = true, -- item level on the character window's slots
   ilvlBags = true, -- item level on the bag slots
+  questLevel = true, -- "[25] Title" in the quest window (ItemLevel.lua)
   flightTimes = true, -- measure and keep flight times (Flights.lua)
   flightBar = true, -- bar during a flight with a known or estimated time
   flightBarUnknown = true, -- also for an unknown time (counting up)

@@ -217,6 +217,9 @@ function Options.Sync()
     panel.ilvlTooltip:SetChecked(ns.ItemLevel.Get("ilvlTooltip"))
     panel.ilvlCharacter:SetChecked(ns.ItemLevel.Get("ilvlCharacter"))
     panel.ilvlBags:SetChecked(ns.ItemLevel.Get("ilvlBags"))
+  end
+  if panel.questLevel then
+    panel.questLevel:SetChecked(ns.ItemLevel.Get("questLevel"))
     panel.lootTooltip:SetChecked(ns.LootLog.Get())
     panel.destroyChat:SetChecked(ns.LootLog.GetDestroyChat())
   end
@@ -375,6 +378,10 @@ local function build()
   panel.destroyChat = checkbox(content, 16 + COL_W, y, L.OPT_DESTROY_CHAT, function(checked)
     ns.LootLog.SetDestroyChat(checked)
   end, L.TIP_DESTROY_CHAT)
+  y = y - nextLine() - 4
+  panel.questLevel = checkbox(content, 16, y, L.OPT_QUEST_LEVEL, function(checked)
+    ns.ItemLevel.Set("questLevel", checked)
+  end, L.TIP_QUEST_LEVEL)
   y = y - nextLine() - 4
 
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)

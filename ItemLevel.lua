@@ -4,7 +4,8 @@ local U = ns.Util
 local call, num, str = U.call, U.num, U.str
 
 -- Item levels: a tooltip line, a number on the character window's slots and on
--- the bag slots (each its own option), and the average as a row (Data.lua).
+-- the bag slots (each its own option), the average as a row (Data.lua), and the
+-- quest level in the quest window's title.
 -- Forever has the item level in its data but hides it: the character window's
 -- ITEMLEVEL stat is left out of PAPERDOLL_STATCATEGORIES (Camelot).
 local ItemLevel = {}
@@ -217,6 +218,33 @@ function ItemLevel.Init(saved)
   db = saved
 end
 
+-- ---------------------------------------------------------------- quest level
+
+-- The quest's level in the title of the quest window before accepting it,
+-- "[25] Title" (user request 2026-12-08; also on the turn-in page). Forever
+-- loads the Mainline QuestInfo.lua: its templates hold the original
+-- QuestInfo_ShowTitle in their element lists, so the post-hook sits on
+-- QuestInfo_Display. The quest log's own view (template.questLog) is left
+-- alone. Level: C_QuestLog.GetQuestDifficultyLevel(GetQuestID()), not
+-- declared secret; nothing when the game has none. Not checked in game.
+function ItemLevel.OnQuestDisplay(template)
+  if not (db and db.questLevel) or type(template) ~= "table" or template.questLog then
+    return
+  end
+  local header = rawget(_G, "QuestInfoTitleHeader")
+  if type(header) ~= "table" or type(header.GetText) ~= "function" then
+    return
+  end
+  local questID = num(call(GetQuestID))
+  local log = type(C_QuestLog) == "table" and C_QuestLog or {}
+  local level = questID and questID > 0 and num(call(log.GetQuestDifficultyLevel, questID))
+  local title = str(call(header.GetText, header))
+  if not level or level <= 0 or not title or title == "" then
+    return
+  end
+  call(header.SetText, header, string.format(L.QUEST_LEVEL_FMT, level, title))
+end
+
 -- PLAYER_LOGIN: hooks only, nothing replaced.
 function ItemLevel.Setup()
   local processor = type(TooltipDataProcessor) == "table" and TooltipDataProcessor
@@ -231,6 +259,9 @@ function ItemLevel.Setup()
     if type(frame.UpdateItems) == "function" then
       hooksecurefunc(frame, "UpdateItems", updateBagFrame)
     end
+  end
+  if type(QuestInfo_Display) == "function" then
+    hooksecurefunc("QuestInfo_Display", ItemLevel.OnQuestDisplay)
   end
 end
 
