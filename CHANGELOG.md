@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.24 - 2026-12-08
+
 - Added: `/isistats debug` also shows the state of the low health and mana warning (values, last decision, frames).
 
 - Changed: the low health and mana warning now looks and moves like the combat start / end text (rises and fades), and comes for each on its own: "Low health!", "Low mana!" or, with both at 30% or less, "Low health and mana!". Characters without mana get the health one. At 10% or less (for both: both at 10%) the line stops at the top of its climb and stays there blinking until you recover. It sits up near the other on-screen warnings, just below them.
