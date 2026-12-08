@@ -926,27 +926,51 @@ end
 --            fight). Profession: Warnings.OnTradeSkillShow shows it again for
 --            the profession whose window opens (user decision 2026-12-06)
 --   check()  text to show, false for none, nil when the game does not say
--- Debuffs the player can remove ("dispel" warning): "Gift, Fluch" from the
--- plain dispel types, the bare text when they are hidden; false for none,
--- nil when the game does not answer.
+-- Debuffs the player can remove ("dispel" warning, user request 2026-12-08:
+-- only with a spell the character has learned). Spells per dispel type from
+-- the game data (SpellEffect 38 Dispel on a friendly target or self, class
+-- skill lines and self-only racials in SkillLineAbility, 1.60.1.71309):
+-- Mage Remove Lesser Curse; Priest Dispel Magic, Cure / Abolish Disease;
+-- Druid Remove Curse, Cure / Abolish Poison; Paladin Purify, Cleanse; Shaman
+-- Cure Poison, Cure Disease; Dwarf Stoneform; Orc Shatter Curse.
 local DISPEL_SECONDS = 4
-local DISPEL_FILTER = "HARMFUL|RAID"
 local DISPEL_TYPES = { "Magic", "Curse", "Disease", "Poison" }
+local DISPEL_SPELLS = {
+  Magic = { 527, 988, 4987 },
+  Curse = { 475, 2782, 1299026 },
+  Disease = { 528, 552, 1152, 4987, 2870, 20594 },
+  Poison = { 8946, 2893, 1152, 4987, 526, 20594 },
+}
 
+-- "Gift, Fluch" for the debuffs of a type the player can remove; the bare
+-- text when the types are hidden (combat) and the game's own "HARMFUL|RAID"
+-- list (harmful auras the player can dispel, AuraUtil.AuraFilters) has one
+-- while the player knows such a spell; false for none, nil when unknown.
 local function dispelText()
+  local can, any, unknown = {}, false, false
+  for kind, spells in pairs(DISPEL_SPELLS) do
+    local known = knowsAny(spells)
+    if known == nil then
+      unknown = true
+    end
+    can[kind] = known
+    any = any or known == true
+  end
+  if not any then
+    return not unknown and false or nil
+  end
   local auras = type(C_UnitAuras) == "table" and C_UnitAuras or {}
-  local ids = call(auras.GetUnitAuraInstanceIDs, "player", DISPEL_FILTER)
+  local ids = call(auras.GetUnitAuraInstanceIDs, "player", "HARMFUL")
   if isSecret(ids) or type(ids) ~= "table" then
     return nil
   end
-  if #ids == 0 then
-    return false
-  end
-  local found = {}
+  local found, hidden = {}, false
   for _, id in ipairs(ids) do
     local aura = not isSecret(id) and call(auras.GetAuraDataByAuraInstanceID, "player", id) or nil
     local kind = type(aura) == "table" and not isSecret(aura) and aura.dispelName or nil
-    if kind and not isSecret(kind) and type(kind) == "string" then
+    if isSecret(aura) or isSecret(kind) then
+      hidden = true
+    elseif type(kind) == "string" and can[kind] then
       found[kind] = true
     end
   end
@@ -956,7 +980,17 @@ local function dispelText()
       names[#names + 1] = L["DISPEL_" .. kind:upper()]
     end
   end
-  return #names > 0 and string.format(L.WARN_DISPEL_FMT, table.concat(names, ", ")) or L.WARN_DISPEL
+  if #names > 0 then
+    return string.format(L.WARN_DISPEL_FMT, table.concat(names, ", "))
+  end
+  if not hidden then
+    return false
+  end
+  local raid = call(auras.GetUnitAuraInstanceIDs, "player", "HARMFUL|RAID")
+  if isSecret(raid) or type(raid) ~= "table" then
+    return nil
+  end
+  return #raid > 0 and L.WARN_DISPEL or false
 end
 
 Warnings.LIST = {
@@ -1362,12 +1396,9 @@ Warnings.LIST = {
   },
   {
     -- User request 2026-12-08: a debuff on the player that the player can
-    -- remove. Filter "HARMFUL|RAID" = harmful auras the player can dispel
-    -- (AuraUtil.AuraFilters in Blizzard's Forever source); the instance ID
-    -- list is not declared secret. Briefly, again for the next one once all
-    -- are gone. Not checked in game.
+    -- remove with a learned spell (dispelText). Briefly, again for a new type
+    -- or the next one once all are gone. Not checked in game.
     key = "dispel",
-    classes = { MAGE = true, PRIEST = true, DRUID = true, PALADIN = true, SHAMAN = true },
     alive = true,
     delay = 0,
     notice = DISPEL_SECONDS,

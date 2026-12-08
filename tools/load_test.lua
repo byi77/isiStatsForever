@@ -4305,12 +4305,17 @@ do
   C_Timer.After = afterBackup
 end
 
--- Dispel hint: a debuff the player can remove ("HARMFUL|RAID"), briefly.
+-- Dispel hint: a debuff of a type the player can remove with a learned spell.
 do
-  local backup = { UnitClass = UnitClass, C_UnitAuras = C_UnitAuras, GetTime = GetTime, issecretvalue = issecretvalue }
+  local backup = {
+    UnitClass = UnitClass,
+    C_UnitAuras = C_UnitAuras,
+    C_SpellBook = C_SpellBook,
+    GetTime = GetTime,
+    issecretvalue = issecretvalue,
+  }
   local SECRET = {}
-  local clock, ids, kinds = 100, {}, {}
-  local filterAsked
+  local clock, ids, raid, kinds, known = 100, {}, {}, {}, {}
   GetTime = function()
     return clock
   end
@@ -4320,10 +4325,14 @@ do
   UnitClass = function()
     return "Magier", "MAGE"
   end
+  C_SpellBook = setmetatable({
+    IsSpellKnown = function(id)
+      return known[id] == true
+    end,
+  }, { __index = backup.C_SpellBook })
   C_UnitAuras = setmetatable({
-    GetUnitAuraInstanceIDs = function(unit, filter)
-      filterAsked = unit .. " " .. filter
-      return ids
+    GetUnitAuraInstanceIDs = function(_, filter)
+      return filter == "HARMFUL|RAID" and raid or ids
     end,
     GetAuraDataByAuraInstanceID = function(_, id)
       return { auraInstanceID = id, dispelName = kinds[id] }
@@ -4334,34 +4343,39 @@ do
     ns.FlushAuras()
     return ns.UI.GetAlert("dispel")
   end
-  check(aura() == nil, "dispel: no debuff - nothing")
-  check(filterAsked == "player HARMFUL|RAID", "dispel: asks for the player's removable debuffs")
   ids, kinds = { 7 }, { [7] = "Curse" }
+  check(aura() == nil, "dispel: Remove Lesser Curse not learned - nothing")
+  ids = {}
+  aura()
+  known[475] = true -- Remove Lesser Curse
+  check(aura() == nil, "dispel: no debuff - nothing")
+  ids, kinds = { 7, 8 }, { [7] = "Poison", [8] = "Magic" }
+  check(aura() == nil, "dispel: mage with poison and magic - nothing")
+  ids, kinds[9] = { 7, 8, 9 }, "Curse"
   check(aura() == string.format(ns.L.WARN_DISPEL_FMT, ns.L.DISPEL_CURSE), "dispel: curse - shown at once")
-  ids, kinds[8] = { 7, 8 }, "Poison"
-  check(
-    aura() == string.format(ns.L.WARN_DISPEL_FMT, ns.L.DISPEL_CURSE .. ", " .. ns.L.DISPEL_POISON),
-    "dispel: a new type - the text again"
-  )
   clock = clock + 4
   check(aura() == nil, "dispel: gone after 4 s while it lasts")
   ids = {}
   check(aura() == nil, "dispel: removed - nothing")
-  ids, kinds = { 9 }, { [9] = SECRET }
-  check(aura() == ns.L.WARN_DISPEL, "dispel: next one, hidden type - the plain text")
-  ids = SECRET
-  check(aura() == ns.L.WARN_DISPEL, "dispel: secret list - left as it is")
-  ids = {}
+  ids, kinds = { 10 }, { [10] = SECRET }
+  check(aura() == nil, "dispel: hidden type, nothing in the game's dispel list - nothing")
+  raid = { 10 }
+  check(aura() == ns.L.WARN_DISPEL, "dispel: hidden type in the game's dispel list - the plain text")
+  ids, raid = {}, {}
   aura()
+  known = { [20594] = true } -- Stoneform, a dwarf warrior
   UnitClass = function()
     return "Krieger", "WARRIOR"
   end
-  ids, kinds = { 10 }, { [10] = "Magic" }
-  check(aura() == nil, "dispel: warrior - never")
-  UnitClass = function()
-    return "Magier", "MAGE"
-  end
+  ids, kinds = { 11, 12 }, { [11] = "Disease", [12] = "Poison" }
+  check(
+    aura() == string.format(ns.L.WARN_DISPEL_FMT, ns.L.DISPEL_DISEASE .. ", " .. ns.L.DISPEL_POISON),
+    "dispel: dwarf with Stoneform - disease and poison"
+  )
+  ids = {}
+  aura()
   ns.SetRowEnabled("warn_dispel", false)
+  ids = { 11 }
   check(aura() == nil, "dispel: switched off - nothing")
   ns.ResetRows()
   ids = {}
