@@ -1834,6 +1834,26 @@ function Warnings.LowDebug(print)
   print(face("holder", f.holder))
 end
 
+-- /isistats lowtest: both faces through the same API path as a real warning
+-- (UnitHealthPercent / UnitPowerPercent into the gates' SetAlpha), with
+-- curves that are 1 at any share, so they show at full health: tells whether
+-- the faces and the secret gates work, apart from the limits. The next real
+-- check sets the gates back (the holder then hides behind them).
+function Warnings.LowTest()
+  local open = U.gateCurve(1, LOW_EDGE)
+  local h = open and call(UnitHealthPercent, "player", true, open)
+  local m = open and call(UnitPowerPercent, "player", MANA, false, open)
+  if not isSecret(h) and type(h) ~= "number" then
+    h = 1
+  end
+  if not isSecret(m) and type(m) ~= "number" then
+    m = 1
+  end
+  ns.UI.SetLowGates(h, m, h, m)
+  ns.UI.HideLow()
+  ns.UI.ShowLow(L.LOW_HEALTH_MANA, "both")
+end
+
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.
 function Warnings.SetupLow()
   curves.health, curves.mana = U.gateCurve(LOW_HEALTH, LOW_EDGE), U.gateCurve(LOW_MANA, LOW_EDGE)

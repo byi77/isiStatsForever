@@ -1082,6 +1082,10 @@ SlashCmdList.ISISTATS = function(msg)
     else
       ns.ErrorLog.Print(out)
     end
+  elseif cmd == "lowtest" then
+    -- Diagnosis (not in the help): the low warning through its real secret
+    -- gates, opened by a curve that is 1 at any value (Warnings.LowTest).
+    ns.Warnings.LowTest()
   elseif cmd == "vip" then
     -- Hidden VIP helper (Vip.lua): not in the help text, the settings or the README.
     out(ns.Vip.Toggle() and L.CMD_VIP_ON or L.CMD_VIP_OFF)

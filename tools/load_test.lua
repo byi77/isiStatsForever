@@ -4493,6 +4493,11 @@ do
   maxMana = 0
   W.CheckLow()
   check(not rising() and not holding(), "low warning: no mana bar - nothing")
+  maxMana = 1000
+  SlashCmdList.ISISTATS("lowtest")
+  check(rising() and holding(), "lowtest: both faces through the real gates")
+  check(f.health.alpha == SECRET and f.mana.alpha == 1, "lowtest: the API answers go into the gates")
+  ns.UI.HideLow()
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end

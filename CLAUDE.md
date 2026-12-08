@@ -93,11 +93,14 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   health -> mana hold riser and holder, critical health -> critical mana hold the holder. Then the addon cannot know
   whether a line was seen, so it starts one on a health / mana event at most every 10 s, seen or not (up to 10 s
   late); with critical unknown both faces run behind their gates (then a new riser may climb through the held line).
-  Gate curves = `U.gateCurve(limit, edge)` in Util.lua: linear with a steep edge, never `Enum.LuaCurveType.Step` (bug
-  2026-12-08: in game health and mana were secret and the step-curve gates never opened, the warning never showed;
-  `/isistats debug` prints both curves at 20 % / 50 % with plain input to confirm). Player health and mana are secret
+  Gate curves = `U.gateCurve(limit, edge)` in Util.lua: linear with a steep edge, never `Enum.LuaCurveType.Step` (suspected
+  2026-12-08, then the step curve evaluated right in game; linear kept, it is unambiguous; `/isistats debug` prints
+  both curves at 20 % / 50 % with plain input). Player health and mana are secret
   in Forever (debug 2026-12-08). Gate alphas are never compared or
   tested (`gate` returns a known flag). `/isistats debug` prints `Warnings.LowDebug` (last step, values, gates, faces).
+  Hidden `/isistats lowtest` (`Warnings.LowTest`, not in the help): both faces through the real API path with curves that
+  are 1 at any share, to tell rendering from limits. Debug 2026-12-08: player health is secret even out of combat, so
+  every check starts a line on suspicion and only the gates decide; the step curve evaluated right (1 / 0).
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
   Mainline Minimap.lua that Forever loads; bug 2026-11-29: no warning after switching off), plus the 30 s ticker
