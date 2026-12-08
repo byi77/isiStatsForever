@@ -746,7 +746,7 @@ if GetLocale() == "deDE" then
     TIP_WARN_TALENTS = "Eine Erinnerung, solange du offene Talentpunkte hast.",
     TIP_WARN_SKILLUP = "Bei Kampfbeginn: ein kurzer stiller Hinweis, wenn eine angelegte Waffenfertigkeit mehr als 10 unter dem Maximum liegt. Einmal pro Waffe und Login.",
     TIP_WARN_PROFESSION = "Außerhalb des Kampfs: eine Erinnerung für 10 Sekunden, wenn ein Beruf am Maximum seiner Stufe ist und ein Lehrer dir die nächste Stufe beibringen kann. Einmal pro Sitzung, wieder bei jedem Betreten von Sturmwind, Eisenschmiede oder Darnassus und wenn du das Fenster dieses Berufs öffnest.",
-    TIP_WARN_DISPEL = "Ein kurzer Hinweis (4 Sekunden, auch im Kampf), wenn du einen Debuff hast, den du mit einem gelernten Zauber entfernen kannst (Klassenzauber, oder Steingestalt / Fluch zerschmettern als Zwerg / Orc), mit seiner Art (Magie, Fluch, Krankheit, Gift). Einmal, bis alle solchen Debuffs weg sind, oder wenn sich die Art ändert.",
+    TIP_WARN_DISPEL = "Ein kurzer Hinweis (4 Sekunden, auch im Kampf), wenn du einen Debuff hast, den du mit einem gelernten Zauber entfernen kannst (Klassenzauber, oder Steingestalt / Fluch brechen als Zwerg / Orc), mit seiner Art (Magie, Fluch, Krankheit, Gift). Einmal, bis alle solchen Debuffs weg sind, oder wenn sich die Art ändert.",
     TIP_WARN_SKILL_BAG = "Ein kurzer Hinweis auf eine Waffe in der Tasche, deren Fertigkeit noch steigen kann, solange deine angelegten Waffen nahe am Maximum sind. Einmal pro Waffe und Charakter.",
     TIP_WARN_RES_SICKNESS = "Ein gelber Text oben auf dem Bildschirm, ohne Ton, solange Wiederbelebungsnachwirkungen aktiv sind (10 Minuten nach dem Geistheiler).",
     TIP_WARN_DURABILITY = "Eine Bildschirm-Warnung, wenn deine Ausrüstung fast kaputt oder kaputt ist.",
