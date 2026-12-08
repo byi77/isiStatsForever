@@ -228,7 +228,8 @@ end
 -- takes secrets). Linear with a steep edge, never Enum.LuaCurveType.Step: the
 -- step curve read 0 everywhere in game (bug 2026-12-08: the low warning never
 -- showed with secret health / mana), so which side a step takes is unknown.
-local function gateCurve(limit, edge)
+-- inverse: 0 up to `limit`, 1 from `limit + edge` (the "not low" gate).
+local function gateCurve(limit, edge, inverse)
   local util = type(C_CurveUtil) == "table" and C_CurveUtil or {}
   local curve = call(util.CreateCurve)
   if type(curve) ~= "table" and type(curve) ~= "userdata" then
@@ -238,11 +239,15 @@ local function gateCurve(limit, edge)
   if type(types) == "table" and types.Linear then
     curve:SetType(types.Linear)
   end
-  curve:AddPoint(0, 1)
-  curve:AddPoint(limit, 1)
-  curve:AddPoint(limit + edge, 0)
+  local on, off = 1, 0
+  if inverse then
+    on, off = 0, 1
+  end
+  curve:AddPoint(0, on)
+  curve:AddPoint(limit, on)
+  curve:AddPoint(limit + edge, off)
   if limit + edge < 1 then
-    curve:AddPoint(1, 0)
+    curve:AddPoint(1, off)
   end
   return curve
 end

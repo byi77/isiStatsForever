@@ -80,27 +80,26 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   tree (`C_Traits.GetGroupDisplayInfoByTreeID` + `GetGroupCurrencyInfo`, as the Camelot talent frame headers).
   Rage is secret in combat: `UnitPowerPercent("player", 1, false, gateCurve)` (0..1 share; `U.gateCurve`: 1 up to 0.70, 0 from
   0.705) goes straight into the cross's `SetAlpha` (takes secrets); never compare it. Not checked in game.
-- Low health and mana (user request 2026-12-07, `Warnings.CheckLow`, frames `UI.ShowLow`): health <= 30 % and
-  mana <= 30 % (raised 2026-12-08 from < 20 % / < 10 %; curve edge from limit to limit + 0.0005) -> "Wenig Leben und Mana!"
-  looking and moving exactly like the combat banner (user request 2026-12-08; shared `newBannerFace` /
-  `startBannerFace` / `bannerMotion` in UI.lua, red, own frame at `LOW.y` 60 below the combat banner's 120), at most
-  every 10 s, again every 10 s while it lasts. Critical = both <= 10 % (user request 2026-12-08): the line stops at
-  the top of its climb (`BANNER_IN + BANNER_HOLD`) and stays there blinking (alpha 0.3..1, period 1.1 s) until it is
-  no longer critical, then fades out in 0.4 s (`UI.ReleaseLowHold`); a riser still climbing is taken over at its age
-  so it seems to stop; while it stays no new line. Only with a mana bar (last plain `UnitPowerMax(player, 0)`), not
-  dead; switch `db.lowWarning` (default on). `UnitHealth` is declared SecretReturns: a secret value goes through
-  `UnitHealthPercent` / `UnitPowerPercent` with gate curves into the alphas of nested gate frames (as the VIP cross):
-  health -> mana hold riser and holder, critical health -> critical mana hold the holder. Then the addon cannot know
-  whether a line was seen, so it starts one on a health / mana event at most every 10 s, seen or not (up to 10 s
-  late); with critical unknown both faces run behind their gates (then a new riser may climb through the held line).
-  Gate curves = `U.gateCurve(limit, edge)` in Util.lua: linear with a steep edge, never `Enum.LuaCurveType.Step` (suspected
-  2026-12-08, then the step curve evaluated right in game; linear kept, it is unambiguous; `/isistats debug` prints
-  both curves at 20 % / 50 % with plain input). Player health and mana are secret
-  in Forever (debug 2026-12-08). Gate alphas are never compared or
-  tested (`gate` returns a known flag). `/isistats debug` prints `Warnings.LowDebug` (last step, values, gates, faces).
-  Hidden `/isistats lowtest` (`Warnings.LowTest`, not in the help): both faces through the real API path with curves that
-  are 1 at any share, to tell rendering from limits (`lowtest plain`: plain 1s in the gates; real checks wait 6 s). Debug 2026-12-08: player health is secret even out of combat, so
-  every check starts a line on suspicion and only the gates decide; the step curve evaluated right (1 / 0).
+- Low health and mana (user requests 2026-12-07 / 08, `Warnings.CheckLow`, `UI.ShowLow(kind, text, mode)`): one kind
+  each (user request 2026-12-08): `health` "Wenig Leben!" (health <= 30 %, mana not), `mana` "Wenig Mana!" (mana
+  <= 30 %, health not), `both` "Wenig Leben und Mana!"; characters without mana only `health`. Looks and moves exactly
+  like the combat banner (shared `newBannerFace` / `startBannerFace` / `bannerMotion` in UI.lua, red, lanes at `LOW.y`
+  60 below the combat banner's 120), at most every 10 s per kind, again every 10 s while it lasts. Critical = the
+  kind's values <= 10 % (`both`: both): the line stops at the top of its climb (`BANNER_IN + BANNER_HOLD`) and stays
+  blinking (alpha 0.3..1, period 1.1 s) until it is no longer critical, then fades out in 0.4 s (`UI.ReleaseLowHold`);
+  a riser still climbing is taken over at its age; while it stays no new line of that kind. Not dead; switch
+  `db.lowWarning` (default on). Player health is secret even out of combat in Forever (debug 2026-12-08): every
+  value goes through `UnitHealthPercent` / `UnitPowerPercent` with gate curves (`U.gateCurve(limit, edge[, inverse])`
+  in Util.lua: linear with a steep edge from limit to limit + 0.0005; low, not-low (inverse), crit) into the alphas
+  of gate frames (as the VIP cross). Each lane (`lowLane`) holds a riser chain (two gates) and a holder chain:
+  health = low H x not-low M (holder crit H x not-low M), mana = low M x not-low H, both = low H x low M (holder crit
+  H x crit M), so at most one kind is seen. With secrets a line starts on suspicion on a health / mana event at most
+  every 10 s per kind, seen or not (up to 10 s late); with critical unknown riser and holder both run behind their
+  gates. Gate alphas are never compared or tested (`gate` returns a known flag). `Enum.LuaCurveType.Step` evaluated
+  right in game (1 / 0), linear is kept as it is unambiguous. `/isistats debug` prints `Warnings.LowDebug` (steps per
+  kind, values, curves at 20 % / 50 %, faces). Hidden `/isistats lowtest` (`Warnings.LowTest`, not in the help): the
+  `both` lane through the real API path with curves that are 1 at any share (`lowtest plain`: plain 1s); real checks
+  wait 6 s. Checked in game 2026-12-08: both lowtests visible; a real low state not yet.
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
   Mainline Minimap.lua that Forever loads; bug 2026-11-29: no warning after switching off), plus the 30 s ticker

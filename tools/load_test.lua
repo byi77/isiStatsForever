@@ -4282,9 +4282,9 @@ do
   end
 end
 
--- Low health and mana: rises like the combat banner, at most every 10 s;
--- critical (both <= 10 %) stops at the top and stays blinking; secret values go
--- through step curves into the gates' SetAlpha.
+-- Low health / mana / both: one line each, rises like the combat banner, at
+-- most every 10 s; critical (<= 10 %) stops at the top and stays blinking;
+-- secret values go through gate curves into the gates' SetAlpha.
 do
   local names = {
     "UnitHealth",
@@ -4373,133 +4373,175 @@ do
   ns.Warnings.SetupLow()
   local W = ns.Warnings
   local edge = ns.Util.gateCurve(0.3, 0.0005)
+  local notLow = ns.Util.gateCurve(0.3, 0.0005, true)
   check(
     edge:Evaluate(0.1) == 1 and edge:Evaluate(0.3) == 1 and edge:Evaluate(0.31) == 0 and edge:Evaluate(1) == 0,
     "gate curve: 1 up to the limit, 0 above"
   )
-  local function rising()
-    local f = ns.UI.LowFrames()
-    return f and f.riser.shown or false
+  check(notLow:Evaluate(0.3) == 0 and notLow:Evaluate(0.31) == 1, "gate curve inverse: 0 up to the limit, 1 above")
+  local function lane(kind)
+    local lanes = ns.UI.LowFrames()
+    return lanes and lanes[kind]
   end
-  local function holding()
-    local f = ns.UI.LowFrames()
-    return f and f.holder.shown or false
+  local function rising(kind)
+    local l = lane(kind)
+    return l and l.riser.shown or false
   end
-  local function finish()
-    local riser = ns.UI.LowFrames().riser
+  local function holding(kind)
+    local l = lane(kind)
+    return l and l.holder.shown or false
+  end
+  local function quiet()
+    return not rising("health")
+      and not rising("mana")
+      and not rising("both")
+      and not holding("health")
+      and not holding("mana")
+      and not holding("both")
+  end
+  local function finish(kind)
+    local riser = lane(kind).riser
     riser.scripts.OnUpdate(riser, 5)
   end
-  local function textY(face)
-    return face.text.y
+  local function trackY(kind)
+    for _, face in ipairs({ lane(kind).riser, lane(kind).holder }) do
+      face.text.SetPoint = function(self, _, _, _, _, y)
+        self.y = y
+      end
+    end
   end
   check(IsiStatsDB.lowWarning == true, "low warning: on by default")
   W.CheckLow()
-  check(not rising(), "low warning: 50% health, 50% mana - nothing")
+  check(quiet(), "low warning: 50% health, 50% mana - nothing")
+
+  -- Each kind on its own (user request 2026-12-08).
   mana = 300
   W.CheckLow()
-  check(not rising(), "low warning: 30% mana, 50% health - nothing")
-  health = 1240
+  check(rising("mana") and not rising("health") and not rising("both"), "low mana alone: the mana line")
+  check(lane("mana").riser.shownText == ns.L.LOW_MANA, "low mana alone: its text")
+  check(not ns.UI.LowFrames().health or not rising("health"), "low mana alone: no health line")
+  finish("mana")
+  clock = 105
+  mana, health = 500, 1200
   W.CheckLow()
-  check(not rising(), "low warning: 31% health, 30% mana - nothing")
+  check(rising("health") and not rising("mana") and not rising("both"), "low health alone: the health line")
+  check(lane("health").riser.shownText == ns.L.LOW_HEALTH, "low health alone: its text")
+  finish("health")
+  clock = 106
+  health, mana = 1240, 300
+  W.CheckLow()
+  check(not rising("both"), "31% health, 30% mana: not the combined line")
+  clock = 107
   health = 1200
   W.CheckLow()
-  local f = ns.UI.LowFrames()
-  for _, face in ipairs({ f.riser, f.holder }) do
-    face.text.SetPoint = function(self, _, _, _, _, y)
-      self.y = y
-    end
-  end
-  check(rising() and not holding(), "low warning: exactly 30% health and 30% mana - rises, does not stay")
-  check(f and f.riser.shownText == ns.L.LOW_HEALTH_MANA, "low warning: its text")
-  check(f and f.health.alpha == 1 and f.mana.alpha == 1, "low warning: plain values open both gates")
-  check(f.critHealth.alpha == 0 and f.critMana.alpha == 0, "low warning: not critical - holder gates shut")
-  check(#timers == 1 and timers[1].delay == 10, "low warning: looks again after 10 s")
-  local riser = f.riser
+  check(rising("both") and not rising("health"), "exactly 30% health and 30% mana - the combined line only")
+  local both = lane("both")
+  trackY("both")
+  check(both.riser.shownText == ns.L.LOW_HEALTH_MANA, "combined: its text")
+  check(both.gateA.alpha == 1 and both.gateB.alpha == 1, "combined: plain values open both gates")
+  check(both.holdA.alpha == 0 and both.holdB.alpha == 0, "combined: not critical - holder gates shut")
+  check(#timers >= 1 and timers[#timers].delay == 10, "combined: looks again after 10 s")
+  local riser = both.riser
   riser.scripts.OnUpdate(riser, 0.1)
-  local y1 = textY(riser)
+  local y1 = riser.text.y
   riser.scripts.OnUpdate(riser, 0.5)
-  check(riser.alpha == 1 and textY(riser) > y1, "low warning: shown and rising like the combat banner")
+  check(riser.alpha == 1 and riser.text.y > y1, "combined: shown and rising like the combat banner")
   riser.scripts.OnUpdate(riser, 2)
-  check(not riser.shown, "low warning: gone after the rise")
-  clock = 105
-  W.CheckLow()
-  check(not rising(), "low warning: not again within 10 s")
+  check(not riser.shown, "combined: gone after the rise")
   clock = 110
-  timers[1].fn()
-  check(rising(), "low warning: again after 10 s while it lasts")
+  W.CheckLow()
+  check(not rising("both"), "combined: not again within 10 s")
+  clock = 117
+  timers[#timers].fn()
+  check(rising("both"), "combined: again after 10 s while it lasts")
 
   -- Critical: the climbing line stops at the top and stays blinking.
   riser.scripts.OnUpdate(riser, 0.6)
-  clock = 111
+  clock = 118
   health, mana = 400, 100
   W.CheckLow()
-  local holder = f.holder
-  check(holding() and not rising(), "critical: the holder takes over the climbing line")
+  local holder = both.holder
+  check(holding("both") and not rising("both"), "critical: the holder takes over the climbing line")
   check(holder.age > 0.5, "critical: it keeps the climb where the line was")
-  check(f.critHealth.alpha == 1 and f.critMana.alpha == 1, "critical: holder gates open")
+  check(both.holdA.alpha == 1 and both.holdB.alpha == 1, "critical: holder gates open")
   holder.scripts.OnUpdate(holder, 1)
-  local top = textY(holder)
+  local top = holder.text.y
   holder.scripts.OnUpdate(holder, 3)
-  check(holding() and textY(holder) == top, "critical: stays at the top")
+  check(holding("both") and holder.text.y == top, "critical: stays at the top")
   holder.scripts.OnUpdate(holder, 0.7) -- 3.5 blink periods after the stop: darkest
   local dark = holder.alpha
   holder.scripts.OnUpdate(holder, 0.55) -- 4 periods: brightest
   check(dark < 0.5 and holder.alpha > 0.9, "critical: blinks")
   clock = 140
   W.CheckLow()
-  check(holding() and not rising(), "critical: no new line while it stays")
+  check(holding("both") and not rising("both"), "critical: no new line while it stays")
   mana = 200
   W.CheckLow()
-  check(not ns.UI.LowHeld() and rising(), "critical over (20% mana): holder fades, rises again")
+  check(not ns.UI.LowHeld("both") and rising("both"), "critical over (20% mana): holder fades, rises again")
   holder.scripts.OnUpdate(holder, 1)
-  check(not holding(), "critical over: holder gone after its fade")
-  finish()
+  check(not holding("both"), "critical over: holder gone after its fade")
+  finish("both")
   clock = 160
-  health, mana = 1200, 100
+  health, mana = 400, 500
   W.CheckLow()
-  check(not holding(), "30% health, 10% mana: not critical")
-  finish()
-  clock = 170
-  health = 400
+  check(holding("health") and not rising("health") and not holding("both"), "critical health alone: health line stays")
+  mana = 600
   W.CheckLow()
-  check(holding() and not rising(), "critical from no line: rises and stays")
+  check(holding("health"), "critical health alone: stays on a mana change")
+  health = 2000
+  W.CheckLow()
+  check(quiet(), "health back: all gone")
 
+  -- Secret health (always in Forever): the kinds behind their gates.
   clock = 185
-  mana = 310
-  W.CheckLow()
-  check(not rising() and not holding(), "low warning: 31% mana - nothing")
   mana, secretHealth = 50, true
   W.CheckLow()
-  check(rising() and holding(), "low warning: secret health - both faces behind their gates")
-  check(f.health.alpha == SECRET and f.mana.alpha == 1, "low warning: secret health goes straight into SetAlpha")
-  check(f.critHealth.alpha == SECRET and f.critMana.alpha == 1, "low warning: secret health into the holder gate too")
-  finish()
+  check(not rising("health") and not holding("health"), "secret health, mana 5%: no health-only line")
+  check(holding("mana"), "secret health, mana 5%: the mana line stays (critical mana)")
+  check(lane("mana").gateB.alpha == SECRET, "secret health: the mana line's 'health not low' gate is the secret")
+  check(rising("both") and holding("both"), "secret health, mana 5%: combined riser and holder behind their gates")
+  check(both.gateA.alpha == SECRET and both.gateB.alpha == 1, "secret health goes straight into SetAlpha")
+  check(both.holdA.alpha == SECRET and both.holdB.alpha == 1, "secret health into the holder gate too")
   clock = 200
   mana = 400
   W.CheckLow()
-  check(not rising() and not holding(), "low warning: secret health, plain mana above 30% - nothing")
-  mana = 250
+  check(not holding("mana") and not rising("both") and not holding("both"), "secret health, mana 40%: mana kinds gone")
+  check(
+    rising("health") and lane("health").gateA.alpha == SECRET,
+    "secret health, mana 40%: health line behind its gate"
+  )
+  finish("health")
+  secretHealth = false
+  clock = 215
+  health, mana = 1000, 250
   dead = true
   W.CheckLow()
-  check(not rising(), "low warning: dead - nothing")
+  check(quiet(), "low warning: dead - nothing")
   dead = false
   ns.SetLowWarning(false)
   W.CheckLow()
-  check(not rising(), "low warning: switched off - nothing")
+  check(quiet(), "low warning: switched off - nothing")
   ns.SetLowWarning(true)
-  check(rising(), "low warning: switched on again - rises")
-  finish()
-  clock = 220
+  check(rising("both"), "low warning: switched on again - shows")
+  finish("both")
+  clock = 230
   maxMana = 0
   W.CheckLow()
-  check(not rising() and not holding(), "low warning: no mana bar - nothing")
+  check(rising("health") and not rising("both") and not rising("mana"), "no mana bar: the health line only")
+  finish("health")
+  health = 3000
+  W.CheckLow()
+  check(quiet(), "no mana bar, health fine: nothing")
   maxMana = 1000
   SlashCmdList.ISISTATS("lowtest")
-  check(rising() and holding(), "lowtest: both faces through the real gates")
-  check(f.health.alpha == SECRET and f.mana.alpha == 1, "lowtest: the API answers go into the gates")
+  check(rising("both") and holding("both"), "lowtest: both faces through the real gates")
+  check(both.gateA.alpha == SECRET and both.gateB.alpha == 1, "lowtest: the API answers go into the gates")
+  W.CheckLow()
+  check(rising("both"), "lowtest: real checks wait")
   ns.UI.HideLow()
+  clock = 240
   SlashCmdList.ISISTATS("lowtest plain")
-  check(rising() and f.health.alpha == 1 and f.mana.alpha == 1, "lowtest plain: plain 1s in the gates")
+  check(rising("both") and both.gateA.alpha == 1 and both.gateB.alpha == 1, "lowtest plain: plain 1s in the gates")
   ns.UI.HideLow()
   for _, name in ipairs(names) do
     _G[name] = backup[name]

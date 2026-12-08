@@ -1609,16 +1609,18 @@ end
 -- ---------------------------------------------------------------- low health and mana
 
 -- Warnings.CheckLow (user requests 2026-12-07 / 08): the line looks and moves
--- like the combat banner (rises and fades, the `riser`). Critical (health and
--- mana both at 10 % or less): the same line rises, stops at the top of its
--- climb and stays there blinking (the `holder`) until it is no longer critical.
--- The faces sit in gate frames whose alphas are 1 = low, 0 = not (may be
--- secret, from a step curve: SetAlpha takes secrets): health -> mana hold
--- both faces, critical health -> critical mana hold the holder only.
+-- like the combat banner (rises and fades, the `riser`). Critical: the same
+-- line rises, stops at the top of its climb and stays there blinking (the
+-- `holder`) until it is no longer critical. One lane per kind ("health",
+-- "mana", "both", user request 2026-12-08: each on its own), all at the same
+-- place; their gates exclude each other, so at most one is seen. A lane holds
+-- two gate chains of two frames each, whose alphas are 1 = open, 0 = shut (may
+-- be secret, from a gate curve: SetAlpha takes secrets): one for the riser,
+-- one for the holder.
 -- LOW: y = frame center (below the combat banner, so both fit at once),
 -- period / dim = the holder's blink, leave = its fade-out.
 local LOW = { y = 60, period = 1.1, dim = 0.3, leave = 0.4 }
-local low
+local low -- kind -> lane
 
 local function lowHoldUpdate(self, elapsed)
   local age = self.age + elapsed
@@ -1643,53 +1645,61 @@ local function lowHoldUpdate(self, elapsed)
   self:SetAlpha(alpha * self.fade)
 end
 
-local function lowFrames()
-  if low then
-    return low
+local function lowChain(root)
+  local a = CreateFrame("Frame", nil, root)
+  a:SetAllPoints(root)
+  local b = CreateFrame("Frame", nil, a)
+  b:SetAllPoints(a)
+  return a, b
+end
+
+local function lowLane(kind)
+  low = low or {}
+  if low[kind] then
+    return low[kind]
   end
-  local health = CreateFrame("Frame", nil, UIParent)
-  health:SetSize(800, BANNER_SIZE + 10)
-  health:SetPoint("CENTER", UIParent, "CENTER", 0, LOW.y)
-  health:SetFrameStrata("HIGH")
-  health:EnableMouse(false)
-  local mana = CreateFrame("Frame", nil, health)
-  mana:SetAllPoints(health)
-  local critHealth = CreateFrame("Frame", nil, mana)
-  critHealth:SetAllPoints(mana)
-  local critMana = CreateFrame("Frame", nil, critHealth)
-  critMana:SetAllPoints(critHealth)
-  local riser = newBannerFace(mana)
-  riser:SetAllPoints(mana)
-  riser:SetScript("OnUpdate", bannerUpdate)
-  local holder = newBannerFace(critMana)
-  holder:SetAllPoints(critMana)
-  holder:SetScript("OnUpdate", lowHoldUpdate)
-  low = { health = health, mana = mana, critHealth = critHealth, critMana = critMana, riser = riser, holder = holder }
-  return low
+  local root = CreateFrame("Frame", nil, UIParent)
+  root:SetSize(800, BANNER_SIZE + 10)
+  root:SetPoint("CENTER", UIParent, "CENTER", 0, LOW.y)
+  root:SetFrameStrata("HIGH")
+  root:EnableMouse(false)
+  local lane = { root = root }
+  lane.gateA, lane.gateB = lowChain(root)
+  lane.holdA, lane.holdB = lowChain(root)
+  lane.riser = newBannerFace(lane.gateB)
+  lane.riser:SetAllPoints(lane.gateB)
+  lane.riser:SetScript("OnUpdate", bannerUpdate)
+  lane.holder = newBannerFace(lane.holdB)
+  lane.holder:SetAllPoints(lane.holdB)
+  lane.holder:SetScript("OnUpdate", lowHoldUpdate)
+  low[kind] = lane
+  return lane
 end
 
--- The gates, also while a face runs (a secret gate follows every change).
-function UI.SetLowGates(healthAlpha, manaAlpha, critHealthAlpha, critManaAlpha)
-  local f = lowFrames()
-  f.health:SetAlpha(healthAlpha)
-  f.mana:SetAlpha(manaAlpha)
-  f.critHealth:SetAlpha(critHealthAlpha) -- never `or 0`: a secret must not be tested
-  f.critMana:SetAlpha(critManaAlpha)
+-- The gates of one lane, also while a face runs (a secret gate follows every
+-- change): a, b for the riser, holdA, holdB for the holder.
+function UI.SetLowGates(kind, a, b, holdA, holdB)
+  local lane = lowLane(kind)
+  lane.gateA:SetAlpha(a)
+  lane.gateB:SetAlpha(b)
+  lane.holdA:SetAlpha(holdA) -- never `or 0`: a secret must not be tested
+  lane.holdB:SetAlpha(holdB)
 end
 
--- The holder is up (and not fading out).
-function UI.LowHeld()
-  return low ~= nil and low.holder:IsShown() and not low.holder.leaving
+-- The lane's holder is up (and not fading out).
+function UI.LowHeld(kind)
+  local lane = low and low[kind]
+  return lane ~= nil and lane.holder:IsShown() and not lane.holder.leaving
 end
 
 -- mode "rise": rises and fades; "hold": rises and stays blinking (takes over
 -- a riser still climbing, so it seems to stop); "both": each behind its gates
 -- (critical unknown: secret values).
-function UI.ShowLow(text, mode)
-  local f = lowFrames()
+function UI.ShowLow(kind, text, mode)
+  local lane = lowLane(kind)
+  local riser, holder = lane.riser, lane.holder
   if mode == "hold" or mode == "both" then
-    local riser, holder = f.riser, f.holder
-    if not UI.LowHeld() then
+    if not UI.LowHeld(kind) then
       startBannerFace(holder, text, "bad")
       holder.fade, holder.leaving = 1, nil
       if mode == "hold" and riser:IsShown() and riser.age < BANNER_IN + BANNER_HOLD then
@@ -1702,25 +1712,28 @@ function UI.ShowLow(text, mode)
       return
     end
   end
-  startBannerFace(f.riser, text, "bad")
-  f.riser:Show()
+  startBannerFace(riser, text, "bad")
+  riser:Show()
 end
 
 -- No longer critical: the holder fades out.
-function UI.ReleaseLowHold()
-  if UI.LowHeld() then
-    low.holder.leaving = true
+function UI.ReleaseLowHold(kind)
+  if UI.LowHeld(kind) then
+    low[kind].holder.leaving = true
   end
 end
 
-function UI.HideLow()
-  if low then
-    low.riser:Hide()
-    low.holder:Hide()
+-- kind nil: every lane.
+function UI.HideLow(kind)
+  for k, lane in pairs(low or {}) do
+    if kind == nil or k == kind then
+      lane.riser:Hide()
+      lane.holder:Hide()
+    end
   end
 end
 
--- For the load test: the frames once they exist.
+-- For the load test and /isistats debug: kind -> lane, once they exist.
 function UI.LowFrames()
   return low
 end

@@ -4,7 +4,7 @@
 
 - Added: `/isistats debug` also shows the state of the low health and mana warning (values, last decision, frames).
 
-- Changed: the low health and mana warning now looks and moves like the combat start / end text (rises and fades). At 10% health and 10% mana or less it stops at the top of its climb and stays there blinking until either recovers.
+- Changed: the low health and mana warning now looks and moves like the combat start / end text (rises and fades), and comes for each on its own: "Low health!", "Low mana!" or, with both at 30% or less, "Low health and mana!". Characters without mana get the health one. At 10% or less (for both: both at 10%) the line stops at the top of its climb and stays there blinking until you recover.
 
 - Changed: the stops on the flight bar are now round waypoints on the bar's lower edge, like on a route map, instead of a line through the text: a light hollow dot while the stop is ahead, filled in the bar's blue once it is reached.
 
