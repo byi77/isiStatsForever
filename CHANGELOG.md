@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the low health and mana warning stays longer: two soft pulses of 1.5 seconds each (about 3.4 seconds in all instead of 1.1), so it no longer flashes by.
+
 ## 0.15.23 - 2026-12-08
 
 - Added: the quest window shows the quest's level in front of its title, e.g. "[25] The Lost Letter", already before you accept it (also on the turn-in page and for a quest offered right after turning one in; the quest log stays as it is). On by default, switchable in the settings.

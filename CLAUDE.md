@@ -81,7 +81,7 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   Rage is secret in combat: `UnitPowerPercent("player", 1, false, stepCurve)` (0..1 share; step 1 -> 0 at
   0.705) goes straight into the cross's `SetAlpha` (takes secrets); never compare it. Not checked in game.
 - Low health and mana (user request 2026-12-07, `Warnings.CheckLow`, frames `UI.BlinkLow`): health <= 30 % and
-  mana <= 30 % (raised 2026-12-08 from < 20 % / < 10 %; curve step at limit + 0.0005) -> "Wenig Leben und Mana!" as a red alert card pulsing twice softly in the middle (under the combat banner), at most every 10 s,
+  mana <= 30 % (raised 2026-12-08 from < 20 % / < 10 %; curve step at limit + 0.0005) -> "Wenig Leben und Mana!" as a red alert card pulsing twice softly in the middle (2 x 1.5 s on, 0.4 s apart, ~3.4 s in all; 1.1 s was too fast, user 2026-12-08) (under the combat banner), at most every 10 s,
   again every 10 s while it lasts; only with a mana bar (last plain `UnitPowerMax(player, 0)`), not dead; switch
   `db.lowWarning` (default on). `UnitHealth` is declared SecretReturns: a secret value goes through
   `UnitHealthPercent` / `UnitPowerPercent` with a step curve into the alphas of two nested gate frames (as the

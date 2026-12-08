@@ -1596,8 +1596,9 @@ end
 -- health and the mana gate (1 = low, 0 = not; may be secret, from a step curve:
 -- SetAlpha takes secrets), so it is only seen while both are low.
 -- The line is an alert card (bigger font) that pulses twice softly.
-local LOW_ON, LOW_OFF = 0.45, 0.2 -- one pulse shown, then dark before the second
-local LOW_FADE = 0.14 -- soft edges of a pulse
+-- User request 2026-12-08: 1.1 s in all came and went too fast; now ~3.4 s.
+local LOW_ON, LOW_OFF = 1.5, 0.4 -- one pulse shown, then dark before the second
+local LOW_FADE = 0.3 -- soft edges of a pulse
 local LOW_Y = 40 -- under the combat banner
 local LOW_H = 38
 local low
