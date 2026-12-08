@@ -926,6 +926,39 @@ end
 --            fight). Profession: Warnings.OnTradeSkillShow shows it again for
 --            the profession whose window opens (user decision 2026-12-06)
 --   check()  text to show, false for none, nil when the game does not say
+-- Debuffs the player can remove ("dispel" warning): "Gift, Fluch" from the
+-- plain dispel types, the bare text when they are hidden; false for none,
+-- nil when the game does not answer.
+local DISPEL_SECONDS = 4
+local DISPEL_FILTER = "HARMFUL|RAID"
+local DISPEL_TYPES = { "Magic", "Curse", "Disease", "Poison" }
+
+local function dispelText()
+  local auras = type(C_UnitAuras) == "table" and C_UnitAuras or {}
+  local ids = call(auras.GetUnitAuraInstanceIDs, "player", DISPEL_FILTER)
+  if isSecret(ids) or type(ids) ~= "table" then
+    return nil
+  end
+  if #ids == 0 then
+    return false
+  end
+  local found = {}
+  for _, id in ipairs(ids) do
+    local aura = not isSecret(id) and call(auras.GetAuraDataByAuraInstanceID, "player", id) or nil
+    local kind = type(aura) == "table" and not isSecret(aura) and aura.dispelName or nil
+    if kind and not isSecret(kind) and type(kind) == "string" then
+      found[kind] = true
+    end
+  end
+  local names = {}
+  for _, kind in ipairs(DISPEL_TYPES) do
+    if found[kind] then
+      names[#names + 1] = L["DISPEL_" .. kind:upper()]
+    end
+  end
+  return #names > 0 and string.format(L.WARN_DISPEL_FMT, table.concat(names, ", ")) or L.WARN_DISPEL
+end
+
 Warnings.LIST = {
   {
     key = "shards",
@@ -1325,6 +1358,23 @@ Warnings.LIST = {
         return nil
       end
       return worst >= 2 and L.WARN_GEAR_BROKEN or worst == 1 and L.WARN_GEAR_LOW
+    end,
+  },
+  {
+    -- User request 2026-12-08: a debuff on the player that the player can
+    -- remove. Filter "HARMFUL|RAID" = harmful auras the player can dispel
+    -- (AuraUtil.AuraFilters in Blizzard's Forever source); the instance ID
+    -- list is not declared secret. Briefly, again for the next one once all
+    -- are gone. Not checked in game.
+    key = "dispel",
+    classes = { MAGE = true, PRIEST = true, DRUID = true, PALADIN = true, SHAMAN = true },
+    alive = true,
+    delay = 0,
+    notice = DISPEL_SECONDS,
+    renotice = true,
+    color = "warn",
+    check = function()
+      return dispelText()
     end,
   },
 }

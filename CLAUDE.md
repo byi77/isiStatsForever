@@ -111,6 +111,11 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `C_Item.GetWeaponEnchantInfo` (BuffFrame). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
+- Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`): `C_UnitAuras.GetUnitAuraInstanceIDs("player",
+  "HARMFUL|RAID")` = harmful auras the player can dispel (`AuraUtil.AuraFilters` in Blizzard's Forever source; the ID
+  list is not declared secret); types from `GetAuraDataByAuraInstanceID(...).dispelName` when plain. `notice` 4 s +
+  `renotice` (new type), `delay = 0`, also in combat, yellow. Not checked in game: whether "RAID" follows the learned
+  dispel spells and whether the list stays readable in combat.
 - Self buff blockers (bug 2026-12-05: Arcane Intellect "missing" under a buff that bounces it with
   `SPELL_FAILED_AURA_BOUNCED`): stacking is decided by the server, not in the game data, and the same
   EffectAura is no rule (Scroll of Protection shares one with armors and auras and stacks). Fixed `blockers`

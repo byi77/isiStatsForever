@@ -4305,6 +4305,72 @@ do
   C_Timer.After = afterBackup
 end
 
+-- Dispel hint: a debuff the player can remove ("HARMFUL|RAID"), briefly.
+do
+  local backup = { UnitClass = UnitClass, C_UnitAuras = C_UnitAuras, GetTime = GetTime, issecretvalue = issecretvalue }
+  local SECRET = {}
+  local clock, ids, kinds = 100, {}, {}
+  local filterAsked
+  GetTime = function()
+    return clock
+  end
+  issecretvalue = function(v)
+    return v == SECRET
+  end
+  UnitClass = function()
+    return "Magier", "MAGE"
+  end
+  C_UnitAuras = setmetatable({
+    GetUnitAuraInstanceIDs = function(unit, filter)
+      filterAsked = unit .. " " .. filter
+      return ids
+    end,
+    GetAuraDataByAuraInstanceID = function(_, id)
+      return { auraInstanceID = id, dispelName = kinds[id] }
+    end,
+  }, { __index = backup.C_UnitAuras })
+  local function aura()
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+    ns.FlushAuras()
+    return ns.UI.GetAlert("dispel")
+  end
+  check(aura() == nil, "dispel: no debuff - nothing")
+  check(filterAsked == "player HARMFUL|RAID", "dispel: asks for the player's removable debuffs")
+  ids, kinds = { 7 }, { [7] = "Curse" }
+  check(aura() == string.format(ns.L.WARN_DISPEL_FMT, ns.L.DISPEL_CURSE), "dispel: curse - shown at once")
+  ids, kinds[8] = { 7, 8 }, "Poison"
+  check(
+    aura() == string.format(ns.L.WARN_DISPEL_FMT, ns.L.DISPEL_CURSE .. ", " .. ns.L.DISPEL_POISON),
+    "dispel: a new type - the text again"
+  )
+  clock = clock + 4
+  check(aura() == nil, "dispel: gone after 4 s while it lasts")
+  ids = {}
+  check(aura() == nil, "dispel: removed - nothing")
+  ids, kinds = { 9 }, { [9] = SECRET }
+  check(aura() == ns.L.WARN_DISPEL, "dispel: next one, hidden type - the plain text")
+  ids = SECRET
+  check(aura() == ns.L.WARN_DISPEL, "dispel: secret list - left as it is")
+  ids = {}
+  aura()
+  UnitClass = function()
+    return "Krieger", "WARRIOR"
+  end
+  ids, kinds = { 10 }, { [10] = "Magic" }
+  check(aura() == nil, "dispel: warrior - never")
+  UnitClass = function()
+    return "Magier", "MAGE"
+  end
+  ns.SetRowEnabled("warn_dispel", false)
+  check(aura() == nil, "dispel: switched off - nothing")
+  ns.ResetRows()
+  ids = {}
+  aura()
+  for name, v in pairs(backup) do
+    _G[name] = v
+  end
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

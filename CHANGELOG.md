@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a short yellow hint "Remove it yourself now: Curse" (4 seconds, also in combat) when you carry a debuff your class can remove (Mage, Priest, Druid, Paladin, Shaman), with its type. Once until all such debuffs are gone, again when the type changes. On by default, switchable with the other warnings.
+
 - Changed: the low health and mana warning now comes at 30% health and 30% mana or less (was below 20% health and 10% mana).
 
 ## 0.15.22 - 2026-12-07
