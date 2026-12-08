@@ -2813,6 +2813,99 @@ do
   check(printed[#printed]:find("Neu", 1, true) and not printed[#printed]:find("Hafen", 1, true), "never flown listed")
   SlashCmdList.ISISTATS("flights clear")
   check(ns.Flights.Count() == 0, "flights clear")
+
+  -- Frequent Flier (user request 2026-12-08): times with the perk kept apart,
+  -- the other state's time converted by 20 % and marked.
+  local perk = false
+  IsPlayerSpell = function(id)
+    return perk and id == 1225490
+  end
+  local function near(a, b)
+    return type(a) == "number" and math.abs(a - b) < 0.01
+  end
+  ns.FlightSeeds = { Alliance = { [3242] = { [52] = 120 } } }
+  local t, conv = ns.Flights.Get(3242, 52)
+  check(t == 120 and conv == false, "perk: without it the shipped time")
+  perk = true
+  t, conv = ns.Flights.Get(3242, 52)
+  check(near(t, 100) and conv == true, "perk: a time flown without it, 20 % faster and marked")
+  fly(90)
+  check(
+    IsiStatsDB.flightsPerk.Alliance[3242][52] == 90
+      and not (IsiStatsDB.flights.Alliance and IsiStatsDB.flights.Alliance[3242]),
+    "perk: flown with it, kept apart"
+  )
+  check(printed[#printed]:find(ns.L.FLIGHT_PERK_TAG, 1, true), "perk: the saved message says so")
+  t, conv = ns.Flights.Get(3242, 52)
+  check(t == 90 and conv == false, "perk: own time with it first")
+  perk = false
+  t, conv = ns.Flights.Get(3242, 52)
+  check(t == 120 and conv == false, "perk: without it the time without it")
+  ns.FlightSeeds = {}
+  t, conv = ns.Flights.Get(3242, 52)
+  check(near(t, 108) and conv == true, "perk: only a time with it - slower and marked")
+  SlashCmdList.ISISTATS("flights")
+  local listed = false
+  for _, line in ipairs(printed) do
+    listed = listed or (line:find("1:30", 1, true) and line:find(ns.L.FLIGHT_PERK_TAG, 1, true)) and true
+  end
+  check(listed, "perk: /isistats flights marks the time")
+  SlashCmdList.ISISTATS("flights clear")
+
+  -- Stops on the way (user request 2026-12-08): a mark on the bar, the stop in the tooltip.
+  IsiStatsDB.flights.Alliance = { [3242] = { [52] = 30 }, [52] = { [7] = 40 } }
+  C_TaxiMap.GetAllTaxiNodes = function()
+    local list = nodes()
+    list[#list + 1] = { nodeID = 7, slotIndex = 3, name = "Weit weg, Zone", state = 1 }
+    return list
+  end
+  GetNumRoutes = function(slot)
+    return slot == 3 and 2 or 1
+  end
+  TaxiGetNodeSlot = function(_, hop)
+    return hop == 2 and 2 or nil
+  end
+  ev.scripts.OnEvent(ev, "TAXIMAP_OPENED")
+  ns.Flights.OnTakeTaxi(3)
+  now = now + 1
+  taxi = true
+  ev.scripts.OnEvent(ev, "PLAYER_CONTROL_LOST")
+  local takeOffAt = now
+  local _, _, stopBar, stopMode = ns.UI.GetFlightBar()
+  check(
+    stopMode == "estimate" and stopBar.stops and stopBar.stops[1].name == "Hafen" and stopBar.stops[1].at == 30,
+    "stops: the stop with its time"
+  )
+  check(stopBar.tickCount == 1, "stops: one mark on the bar")
+
+  -- A /reload on the way (user request 2026-12-08): the flight goes on and is measured whole.
+  now = now + 20
+  ev.scripts.OnEvent(ev, "PLAYER_LEAVING_WORLD")
+  check(
+    not ns.UI.GetFlightBar() and IsiStatsDB.activeFlight and IsiStatsDB.activeFlight.to == 7,
+    "reload: the running flight kept"
+  )
+  now = now + 2
+  ev.scripts.OnEvent(ev, "PLAYER_ENTERING_WORLD")
+  local resumed, _, resumedBar = ns.UI.GetFlightBar()
+  check(resumed and resumedBar.start == takeOffAt and IsiStatsDB.activeFlight == nil, "reload: taken up again")
+  check(resumedBar.tickCount == 1, "reload: the stop mark is back")
+  now = now + 48
+  taxi = false
+  ev.scripts.OnEvent(ev, "PLAYER_CONTROL_GAINED")
+  check(IsiStatsDB.flights.Alliance[3242][7] == 70, "reload: the whole flight measured")
+  ev.scripts.OnEvent(ev, "TAXIMAP_OPENED")
+  ns.Flights.OnTakeTaxi(3)
+  now = now + 1
+  taxi = true
+  ev.scripts.OnEvent(ev, "PLAYER_CONTROL_LOST")
+  ev.scripts.OnEvent(ev, "PLAYER_LEAVING_WORLD")
+  taxi = false
+  ev.scripts.OnEvent(ev, "PLAYER_ENTERING_WORLD")
+  check(not ns.UI.GetFlightBar() and IsiStatsDB.activeFlight == nil, "reload: off the taxi afterwards - dropped")
+  IsPlayerSpell, GetNumRoutes, TaxiGetNodeSlot = nil, nil, nil
+  C_TaxiMap.GetAllTaxiNodes = nodes
+  SlashCmdList.ISISTATS("flights clear")
   GetTime, GetTaxiMapID, C_TaxiMap, UnitOnTaxi, UnitFactionGroup, print = (table.unpack or unpack)(backup, 1, backup.n)
   ns.FlightSeeds = shipped
 end

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added: flight times know the Frequent Flier perk (flights 20% faster). Times flown with it are saved apart from the others, and each character gets the times of its own state first. A time flown only in the other state is converted by the 20% and shown with "~". Shipped times count as flown without the perk.
+- Added: the flight bar shows a thin mark for every stop on the way; its tooltip lists the stops with the time after take-off at which each is reached.
+- Changed: a /reload during a flight no longer loses it: the bar comes back and the flight is still measured as a whole.
+
 - Changed: the buff reminders at the top of the window (Well-Rested, Might of Stormwind) each take a full line with the name on the left and the time on the right, so the times line up. Their times always show hours and minutes ("1h 05min", "0h 16min"), also in their tooltips.
 
 - Changed: the low reagents warning no longer comes back every few minutes. It shows for 5 seconds when a reagent gets low, again only when one runs out ("none left") or another one gets low, and after restocking only once it is low again. Using one reagent no longer counts as a change.

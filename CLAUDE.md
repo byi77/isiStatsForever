@@ -167,6 +167,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `~`, never saved. Tooltip: `HookScript("OnEnter")` on `TaxiButton<slot>` and the
   `FlightMap_FlightPointPinTemplate` pins. Never name other flight addons in repo files. Landing notice:
   `C_Timer.After(total - 5)`, cancelled by a run counter.
+- Flights additions (user request 2026-12-08): Frequent Flier 1225490 (SpellEffect aura 388 MOD_TAXI_FLIGHT_SPEED
+  +20 %, 1.60.1.71309; `Flights.HasPerk` = `IsPlayerSpell` / `C_SpellBook.IsSpellKnown` / its aura) -> measurements
+  with it in `IsiStatsDB.flightsPerk`, `Flights.Get(from, to[, perk])` returns seconds + converted flag (other state
+  x / / 1.2, shown "~"); shipped times count as without the perk (assumption). Stops: `routeChain` / `routeStops`
+  (legs summed while known) -> ticks on the bar + tooltip lines. `/reload`: `PLAYER_LEAVING_WORLD` keeps the flight
+  in `IsiStatsDB.activeFlight` (`Flights.Keep`), `PLAYER_ENTERING_WORLD` takes it up while `UnitOnTaxi` (one retry
+  after 1 s, max 1 h; `GetTime()` runs on across a reload). Not checked in game: perk detection, resume after reload.
 - Professions: skill line IDs through `Data.GetSkill`; a rank cap of 75 / 150 / 225 warns from level
   10 / 20 / 35 (classic trainer rules, not checked in game data). All professions in one text, a `notice`
   of 10 s with `session` (once per session; a fight must not reset it) and again on `TRADE_SKILL_SHOW` for the

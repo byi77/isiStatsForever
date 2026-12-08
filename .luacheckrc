@@ -109,6 +109,7 @@ read_globals = {
   "UnitFactionGroup",
   "UnitHealthMax",
   "UnitHealth",
+  "IsPlayerSpell",
   "UnitHealthPercent",
   "UnitIsPlayer",
   "UnitIsUnit",

@@ -9,7 +9,8 @@ local call, num, str, isSecret = U.call, U.num, U.str, U.isSecret
 -- again. UnitOnTaxi turns true only a moment after PLAYER_CONTROL_LOST, so
 -- take-off and landing are polled (POLL) besides the events. Only whole
 -- flights are kept: an early landing, a summon, a battleground or dungeon
--- finder port, a loading screen or a /reload on the way drops the measurement. Saved account-wide per faction in
+-- finder port or a loading screen on the way drops the measurement (a /reload
+-- does not, see below). Saved account-wide per faction in
 -- IsiStatsDB.flights[faction][fromID][toID] = seconds (the last flight counts),
 -- the names in IsiStatsDB.flightNames[nodeID]. A route never flown here takes
 -- the time shipped in FlightSeeds.lua (measured the same way in game, user
@@ -21,7 +22,21 @@ local call, num, str, isSecret = U.call, U.num, U.str, U.isSecret
 --
 -- Shown: the time in the flight map tooltip of every flight point, and while on
 -- the taxi a bar (UI.lua): filling for a known or estimated time, counting up
--- for an unknown one (own setting).
+-- for an unknown one (own setting), with a mark for every stop on the way
+-- (user request 2026-12-08).
+--
+-- Frequent Flier (user request 2026-12-08): the Forever perk 1225490 makes
+-- flights 20 % faster (SpellEffect aura 388 MOD_TAXI_FLIGHT_SPEED, base 20;
+-- 1.60.1.71309). Times flown with it go to IsiStatsDB.flightsPerk, the others
+-- stay in IsiStatsDB.flights; a route takes the time of the character's own
+-- state first. A time of the other state only is converted by the 20 % and
+-- marked "~" (whether take-off and landing speed up too is not in the data).
+-- The shipped times count as flown without the perk (assumption, not checked).
+--
+-- A /reload on the way (user request 2026-12-08): PLAYER_LEAVING_WORLD keeps the
+-- running flight in IsiStatsDB.activeFlight; GetTime() runs on across a
+-- reload, so PLAYER_ENTERING_WORLD takes it up again while still on the taxi
+-- and the measurement stays whole.
 local Flights = {}
 ns.Flights = Flights
 
@@ -30,6 +45,10 @@ local LANDING_LEAD = 5 -- s: "Landing" this long before the known arrival
 local MIN_SECONDS = 5 -- shorter: not a real flight
 local POLL = 0.2 -- s between UnitOnTaxi checks while waiting or flying
 local SAME_CLICK = 1 -- s: the click hook and the TakeTaxiNode hook report one click
+local PERK = 1225490 -- Frequent Flier
+local PERK_SPEED = 1.2 -- flights with the perk: 20 % faster
+local RESUME_MAX = 3600 -- s: an older kept flight is not taken up again
+local RESUME_RETRY = 1 -- s: the taxi state may lag behind the loading screen
 
 local db
 local pending -- { from, to, at, estimate } from the click
@@ -44,6 +63,7 @@ Flights.EVENTS = {
   PLAYER_CONTROL_LOST = true,
   PLAYER_CONTROL_GAINED = true,
   PLAYER_LEAVING_WORLD = true,
+  PLAYER_ENTERING_WORLD = true,
   LFG_PROPOSAL_SUCCEEDED = true,
 }
 
@@ -54,6 +74,21 @@ end
 
 local function faction()
   return str(call(UnitFactionGroup, "player"))
+end
+
+-- Frequent Flier learned (a passive spell; its aura as a second way).
+function Flights.HasPerk()
+  for _, known in ipairs({
+    call(IsPlayerSpell, PERK),
+    call(type(C_SpellBook) == "table" and C_SpellBook.IsSpellKnown or nil, PERK),
+  }) do
+    if not isSecret(known) and known == true then
+      return true
+    end
+  end
+  local auras = type(C_UnitAuras) == "table" and C_UnitAuras or {}
+  local aura = call(auras.GetPlayerAuraBySpellID, PERK)
+  return aura ~= nil and not isSecret(aura)
 end
 
 -- The flight map's nodes by slot: { id, name }, and the one the character is at.
@@ -102,10 +137,32 @@ local function lookup(byFaction, side, fromID, toID)
   return list and list[fromID] and list[fromID][toID] or nil
 end
 
--- Seconds for a route: measured here, else shipped (FlightSeeds.lua).
-function Flights.Get(fromID, toID)
-  local side = faction() or ""
+local function plain(side, fromID, toID)
   return lookup(db and db.flights, side, fromID, toID) or lookup(ns.FlightSeeds, side, fromID, toID)
+end
+
+-- Seconds for a route and whether they are converted ("~"): measured here in
+-- the character's Frequent Flier state, else shipped (without the perk),
+-- else a time of the other state with the perk's 20 %. perk: the state to
+-- ask for (default: the character's now).
+function Flights.Get(fromID, toID, perk)
+  local side = faction() or ""
+  if perk == nil then
+    perk = Flights.HasPerk()
+  end
+  local fast = lookup(db and db.flightsPerk, side, fromID, toID)
+  if perk then
+    if fast then
+      return fast, false
+    end
+    local slow = plain(side, fromID, toID)
+    return slow and slow / PERK_SPEED, slow and true or nil
+  end
+  local slow = plain(side, fromID, toID)
+  if slow then
+    return slow, false
+  end
+  return fast and fast * PERK_SPEED, fast and true or nil
 end
 
 local function clock(seconds)
@@ -117,7 +174,9 @@ Flights.Clock = clock
 -- Estimate for the route to `slot` from its hops (the game's own route): the
 -- shortest chain of saved times from start to destination along the hops.
 -- nil when the game has no hops for it or a part has no saved time.
-function Flights.Estimate(slot, bySlot, current)
+-- The game's route to `slot`: node IDs from start to destination; nil for a
+-- direct flight or when a hop is unknown.
+local function routeChain(slot, bySlot, current)
   local hops = num(call(GetNumRoutes, slot))
   local target = bySlot[slot]
   if not (hops and hops >= 2 and current and target) then
@@ -130,9 +189,34 @@ function Flights.Estimate(slot, bySlot, current)
     if not node then
       return nil
     end
+    remember(node)
     chain[#chain + 1] = node.id
   end
   chain[#chain + 1] = target.id
+  return chain
+end
+
+-- The stops on the way: { id, at = seconds after take-off or nil }, the
+-- times summed up leg by leg while every leg has a time.
+local function routeStops(slot, bySlot, current)
+  local chain = routeChain(slot, bySlot, current)
+  if not chain then
+    return nil
+  end
+  local stops, at = {}, 0
+  for i = 2, #chain - 1 do
+    local leg = at and Flights.Get(chain[i - 1], chain[i])
+    at = leg and at + leg or nil
+    stops[#stops + 1] = { id = chain[i], at = at }
+  end
+  return stops
+end
+
+function Flights.Estimate(slot, bySlot, current)
+  local chain = routeChain(slot, bySlot, current)
+  if not chain then
+    return nil
+  end
   local best = { [1] = 0 }
   for j = 2, #chain do
     for i = 1, j - 1 do
@@ -152,9 +236,9 @@ local function timeFor(slot)
   if not (current and target) or current.id == target.id then
     return nil
   end
-  local known = Flights.Get(current.id, target.id)
+  local known, converted = Flights.Get(current.id, target.id)
   if known then
-    return known, false
+    return known, converted
   end
   local estimate = Flights.Estimate(slot, bySlot, current)
   if estimate then
@@ -251,10 +335,12 @@ function Flights.OnTakeTaxi(slot)
   end
   remember(current)
   remember(target)
-  pending = { from = current.id, to = target.id, at = GetTime() }
-  local known = Flights.Get(current.id, target.id)
-  if known then
+  pending = { from = current.id, to = target.id, at = GetTime(), stops = routeStops(slot, bySlot, current) }
+  local known, converted = Flights.Get(current.id, target.id)
+  if known and not converted then
     ns.Print(string.format(L.FLIGHT_KNOWN_FMT, Flights.Name(target.id), clock(known)))
+  elseif known then
+    pending.estimate = known
   else
     pending.estimate = Flights.Estimate(slot, bySlot, current)
   end
@@ -262,13 +348,18 @@ function Flights.OnTakeTaxi(slot)
 end
 
 -- "Landing" in the middle shortly before a known or estimated arrival.
-local function scheduleLanding(total)
+-- passed: seconds already flown (a flight taken up after a /reload).
+local function scheduleLanding(total, passed)
   landingRun = landingRun + 1
   local run = landingRun
+  passed = passed or 0
   if not (total and total > LANDING_LEAD * 2) or type(C_Timer) ~= "table" or not C_Timer.After then
     return
   end
-  C_Timer.After(total - LANDING_LEAD, function()
+  if total - LANDING_LEAD - passed <= 0 then
+    return
+  end
+  C_Timer.After(total - LANDING_LEAD - passed, function()
     if run == landingRun and flight and db.flightLanding then
       ns.UI.ShowCombatBanner(L.FLIGHT_LANDING, "accent")
     end
@@ -284,13 +375,18 @@ local function showBar()
   local to = Flights.Name(flight.to)
   local name = string.format(L.FLIGHT_BAR_DEST_FMT, to:match("^(.-),") or to)
   local route = string.format(L.FLIGHT_ROUTE_FMT, Flights.Name(flight.from), to)
-  local known = Flights.Get(flight.from, flight.to)
-  if known then
-    ns.UI.ShowFlightBar(name, known, flight.start, "known", route)
+  local stops = {}
+  for _, stop in ipairs(flight.stops or {}) do
+    local stopName = Flights.Name(stop.id)
+    stops[#stops + 1] = { name = stopName:match("^(.-),") or stopName, at = stop.at }
+  end
+  local known, converted = Flights.Get(flight.from, flight.to, flight.perk)
+  if known and not converted then
+    ns.UI.ShowFlightBar(name, known, flight.start, "known", route, stops)
   elseif flight.estimate then
-    ns.UI.ShowFlightBar(name, flight.estimate, flight.start, "estimate", route)
+    ns.UI.ShowFlightBar(name, flight.estimate, flight.start, "estimate", route, stops)
   elseif db.flightBarUnknown then
-    ns.UI.ShowFlightBar(name, nil, flight.start, "unknown", route)
+    ns.UI.ShowFlightBar(name, nil, flight.start, "unknown", route, stops)
   else
     ns.UI.HideFlightBar()
   end
@@ -298,10 +394,17 @@ end
 
 -- On the taxi now: the flight starts.
 local function takeOff()
-  flight = { from = pending.from, to = pending.to, start = GetTime(), estimate = pending.estimate }
+  flight = {
+    from = pending.from,
+    to = pending.to,
+    start = GetTime(),
+    estimate = pending.estimate,
+    stops = pending.stops,
+    perk = Flights.HasPerk(),
+  }
   pending = nil
   showBar()
-  scheduleLanding(Flights.Get(flight.from, flight.to) or flight.estimate)
+  scheduleLanding((Flights.Get(flight.from, flight.to, flight.perk)) or flight.estimate)
 end
 
 -- Off the taxi again: the flight is over, its time saved.
@@ -315,13 +418,15 @@ local function land()
   if not (db and db.flightTimes and side) or seconds < MIN_SECONDS then
     return
   end
-  db.flights[side] = db.flights[side] or {}
-  local list = db.flights[side]
+  local byFaction = done.perk and db.flightsPerk or db.flights
+  byFaction[side] = byFaction[side] or {}
+  local list = byFaction[side]
   list[done.from] = list[done.from] or {}
   list[done.from][done.to] = seconds
   local stats = db.flightStats
   stats.count, stats.seconds = (stats.count or 0) + 1, (stats.seconds or 0) + seconds
-  ns.Print(string.format(L.FLIGHT_SAVED_FMT, Flights.Name(done.from), Flights.Name(done.to), clock(seconds)))
+  local text = string.format(L.FLIGHT_SAVED_FMT, Flights.Name(done.from), Flights.Name(done.to), clock(seconds))
+  ns.Print(done.perk and text .. L.FLIGHT_PERK_TAG or text)
 end
 
 -- One check: waiting for the take-off or for the landing.
@@ -382,9 +487,66 @@ function Flights.OnEvent(event)
     Flights.HookMap()
   elseif event == "PLAYER_CONTROL_LOST" or event == "PLAYER_CONTROL_GAINED" then
     Flights.Poll()
-  elseif event == "PLAYER_LEAVING_WORLD" or event == "LFG_PROPOSAL_SUCCEEDED" then
+  elseif event == "PLAYER_LEAVING_WORLD" then
+    Flights.Keep()
+    Flights.Abort()
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    Flights.Resume()
+  elseif event == "LFG_PROPOSAL_SUCCEEDED" then
     Flights.Abort()
   end
+end
+
+-- PLAYER_LEAVING_WORLD on a flight (a /reload, also a loading screen): keep it.
+function Flights.Keep()
+  if db and flight then
+    db.activeFlight = {
+      faction = faction(),
+      from = flight.from,
+      to = flight.to,
+      start = flight.start,
+      estimate = flight.estimate,
+      stops = flight.stops,
+      perk = flight.perk,
+    }
+  end
+end
+
+-- PLAYER_ENTERING_WORLD: a kept flight goes on while the character is still on
+-- the taxi (looked at once more RESUME_RETRY s later), else it is dropped.
+function Flights.Resume(again)
+  local kept = db and db.activeFlight
+  if type(kept) ~= "table" then
+    return
+  end
+  local passed = type(kept.start) == "number" and GetTime() - kept.start or -1
+  if not (db.flightTimes and kept.faction == faction() and passed >= 0 and passed < RESUME_MAX) then
+    db.activeFlight = nil
+    return
+  end
+  if not onTaxi() then
+    if not again and type(C_Timer) == "table" and C_Timer.After then
+      C_Timer.After(RESUME_RETRY, function()
+        Flights.Resume(true)
+      end)
+    else
+      db.activeFlight = nil
+    end
+    return
+  end
+  db.activeFlight = nil
+  pending = nil
+  flight = {
+    from = kept.from,
+    to = kept.to,
+    start = kept.start,
+    estimate = kept.estimate,
+    stops = kept.stops,
+    perk = kept.perk and true or false,
+  }
+  showBar()
+  scheduleLanding((Flights.Get(flight.from, flight.to, flight.perk)) or flight.estimate, passed)
+  Flights.Watch()
 end
 
 -- An early landing, a summon or a port: not the whole route.
@@ -396,10 +558,12 @@ end
 
 function Flights.Count()
   local n = 0
-  for _, list in pairs(db and db.flights or {}) do
-    for _, targets in pairs(list) do
-      for _ in pairs(targets) do
-        n = n + 1
+  for _, byFaction in ipairs({ db and db.flights or {}, db and db.flightsPerk or {} }) do
+    for _, list in pairs(byFaction) do
+      for _, targets in pairs(list) do
+        for _ in pairs(targets) do
+          n = n + 1
+        end
       end
     end
   end
@@ -409,11 +573,14 @@ end
 -- /isistats flights: the saved times of this faction, by start.
 function Flights.Print(out)
   local side = faction()
-  local list = side and db.flights[side]
   local lines = {}
-  for fromID, targets in pairs(list or {}) do
-    for toID, seconds in pairs(targets) do
-      lines[#lines + 1] = string.format("%s -> %s: %s", Flights.Name(fromID), Flights.Name(toID), clock(seconds))
+  for _, kind in ipairs({ { db.flights, "" }, { db.flightsPerk, L.FLIGHT_PERK_TAG } }) do
+    local list = side and kind[1][side]
+    for fromID, targets in pairs(list or {}) do
+      for toID, seconds in pairs(targets) do
+        lines[#lines + 1] = string.format("%s -> %s: %s", Flights.Name(fromID), Flights.Name(toID), clock(seconds))
+          .. kind[2]
+      end
     end
   end
   table.sort(lines)
@@ -451,11 +618,13 @@ end
 
 function Flights.Clear()
   db.flights, db.flightNames, db.lastFlightMaster, db.flightStats = {}, {}, nil, {}
+  db.flightsPerk, db.activeFlight = {}, nil
 end
 
 function Flights.Init(saved)
   db = saved
   db.flights = type(db.flights) == "table" and db.flights or {}
+  db.flightsPerk = type(db.flightsPerk) == "table" and db.flightsPerk or {}
   db.flightNames = type(db.flightNames) == "table" and db.flightNames or {}
   db.flightStats = type(db.flightStats) == "table" and db.flightStats or {}
   if Flights.hooked then
@@ -480,7 +649,7 @@ function Flights.Init(saved)
       end)
     end
   end
-  -- a /reload on the way: no start time, so no measurement
+  -- a /reload on the way: taken up again from db.activeFlight (Flights.Resume)
   pending, flight = nil, nil
 end
 

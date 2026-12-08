@@ -1672,7 +1672,11 @@ end
 -- right; "estimate": the same with "~" before the time; "unknown": full and
 -- dimmed, the time since take-off counting up ("+"). Shift + left drag moves it
 -- (saved in IsiStatsDB.flightBarPos), Ctrl + click closes it for this flight.
+-- Stops on the way (user request 2026-12-08): a thin mark on the bar where a
+-- stop's time falls, the stops with their times in the tooltip.
 local FBAR_W, FBAR_H = 320, 20
+local FBAR_TICK_W = 2
+local FBAR_TICK_ALPHA = 0.55
 local FBAR_Y = -200
 local flightBar
 
@@ -1763,6 +1767,11 @@ local function createFlightBar()
     if type(GameTooltip) == "table" then
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(self.route or "isiStatsForever", C.heading[1], C.heading[2], C.heading[3], 1, true)
+      for _, stop in ipairs(self.stops or {}) do
+        local line = stop.at and string.format(L.FLIGHT_STOP_FMT, stop.name, mmss(stop.at))
+          or string.format(L.FLIGHT_STOP_NOTIME_FMT, stop.name)
+        GameTooltip:AddLine(line, C.label[1], C.label[2], C.label[3])
+      end
       addHints(GameTooltip, L.FLIGHT_BAR_TIP)
       GameTooltip:Show()
     end
@@ -1773,14 +1782,44 @@ local function createFlightBar()
     end
   end)
   f:SetScript("OnUpdate", flightBarUpdate)
+  f.ticks = {}
   f:Hide()
   return f
 end
 
+-- One mark per stop whose time falls inside the bar's total.
+local function placeTicks(bar, stops, total, mode)
+  local used = 0
+  if mode ~= "unknown" and type(total) == "number" and total > 0 then
+    for _, stop in ipairs(stops or {}) do
+      if type(stop.at) == "number" and stop.at > 0 and stop.at < total then
+        used = used + 1
+        local tick = bar.ticks[used]
+        if not tick then
+          tick = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+          tick:SetTexture(WHITE)
+          tick:SetWidth(FBAR_TICK_W)
+          bar.ticks[used] = tick
+        end
+        local x = math.floor(1 + (FBAR_W - 2) * stop.at / total - FBAR_TICK_W / 2 + 0.5)
+        tick:ClearAllPoints()
+        tick:SetPoint("TOPLEFT", bar, "TOPLEFT", x, -1)
+        tick:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 1)
+        tick:SetVertexColor(rgba(C.value, FBAR_TICK_ALPHA))
+        tick:Show()
+      end
+    end
+  end
+  for i = used + 1, #bar.ticks do
+    bar.ticks[i]:Hide()
+  end
+  bar.tickCount = used
+end
+
 -- mode: "known" | "estimate" (total = seconds) | "unknown" (total nil).
 -- destination: the text in the bar (a smaller font when it does not fit);
--- route: the whole route for the tooltip.
-function UI.ShowFlightBar(destination, total, start, mode, route)
+-- route: the whole route for the tooltip; stops: { name, at = seconds or nil }.
+function UI.ShowFlightBar(destination, total, start, mode, route, stops)
   mode = mode or "known"
   if mode ~= "unknown" and (type(total) ~= "number" or total <= 0) then
     return
@@ -1800,10 +1839,11 @@ function UI.ShowFlightBar(destination, total, start, mode, route)
     label:SetFontObject("GameFontHighlightSmall")
   end
   setColor(label, "value")
-  flightBar.text, flightBar.route = destination, route
+  flightBar.text, flightBar.route, flightBar.stops = destination, route, stops
   flightBar.total, flightBar.start, flightBar.mode = total, start or GetTime(), mode
   flightBar.shownSecond = nil -- a new flight: its first time text in any case
   flightBar.fill:SetVertexColor(rgba(mode == "unknown" and C.dim or C.bar, mode == "unknown" and 0.5 or 1))
+  placeTicks(flightBar, stops, total, mode)
   flightBarUpdate(flightBar)
   flightBar:Show()
 end
