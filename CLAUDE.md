@@ -83,8 +83,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
 - Low health and mana (user requests 2026-12-07 / 08, `Warnings.CheckLow`, `UI.ShowLow(kind, text, mode)`): one kind
   each (user request 2026-12-08): `health` "Wenig Leben!" (health <= 30 %, mana not), `mana` "Wenig Mana!" (mana
   <= 30 %, health not), `both` "Wenig Leben und Mana!"; characters without mana only `health`. Looks and moves exactly
-  like the combat banner (shared `newBannerFace` / `startBannerFace` / `bannerMotion` in UI.lua, red, lanes at `LOW.y`
-  60 below the combat banner's 120), at most every 10 s per kind, again every 10 s while it lasts. Critical = the
+  like the combat banner (shared `newBannerFace` / `startBannerFace` / `bannerMotion` in UI.lua, red; lanes anchored like the
+  alert cards, center `LOW.below` 150 px under the cards' bottom edge, so the rise ends just under the lowest card,
+  user request 2026-12-08), at most every 10 s per kind, again every 10 s while it lasts. Critical = the
   kind's values <= 10 % (`both`: both): the line stops at the top of its climb (`BANNER_IN + BANNER_HOLD`) and stays
   blinking (alpha 0.3..1, period 1.1 s) until it is no longer critical, then fades out in 0.4 s (`UI.ReleaseLowHold`);
   a riser still climbing is taken over at its age; while it stays no new line of that kind. Not dead; switch

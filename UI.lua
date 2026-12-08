@@ -1617,9 +1617,12 @@ end
 -- two gate chains of two frames each, whose alphas are 1 = open, 0 = shut (may
 -- be secret, from a gate curve: SetAlpha takes secrets): one for the riser,
 -- one for the holder.
--- LOW: y = frame center (below the combat banner, so both fit at once),
--- period / dim = the holder's blink, leave = its fade-out.
-local LOW = { y = 60, period = 1.1, dim = 0.3, leave = 0.4 }
+-- LOW: below = px from the alert cards' bottom edge down to the lanes' center
+-- (user request 2026-12-08: up where the alert cards are, a little below them;
+-- the rise ends at +BANNER_START + BANNER_RISE = 120 from the center, so the
+-- text ends some px under the lowest card), period / dim = the holder's blink,
+-- leave = its fade-out.
+local LOW = { below = 150, period = 1.1, dim = 0.3, leave = 0.4 }
 local low -- kind -> lane
 
 local function lowHoldUpdate(self, elapsed)
@@ -1660,7 +1663,11 @@ local function lowLane(kind)
   end
   local root = CreateFrame("Frame", nil, UIParent)
   root:SetSize(800, BANNER_SIZE + 10)
-  root:SetPoint("CENTER", UIParent, "CENTER", 0, LOW.y)
+  if RaidWarningFrame then -- where the alert cards sit (createAlerts), follows it in edit mode
+    root:SetPoint("CENTER", RaidWarningFrame, "TOP", 0, ALERT_GAP - LOW.below)
+  else
+    root:SetPoint("CENTER", UIParent, "TOP", 0, ALERT_FALLBACK_Y - ALERT_LINE_H - LOW.below)
+  end
   root:SetFrameStrata("HIGH")
   root:EnableMouse(false)
   local lane = { root = root }
