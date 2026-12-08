@@ -194,7 +194,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
 - Quest level (user request 2026-12-08, `ItemLevel.OnQuestDisplay`): post-hook on `QuestInfo_Display` (Forever loads the
   Mainline QuestInfo.lua; its templates keep the original `QuestInfo_ShowTitle`, so hooking that would do nothing),
   not for `template.questLog`; `C_QuestLog.GetQuestDifficultyLevel(GetQuestID())` -> `QuestInfoTitleHeader` "[25] Title",
-  switch `db.questLevel`. Not checked in game: whether the level is there before accepting.
+  switch `db.questLevel`. A follow-up quest offered right after a turn-in is not loaded yet (level 0, bug 2026-12-08):
+  `RequestLoadQuestByID`, set on `QUEST_DATA_LOAD_RESULT` or the retries after 0.3 / 1 s, only for the same quest and
+  an unchanged title (`ItemLevel.RetryQuestLevel`).
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

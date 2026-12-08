@@ -226,23 +226,75 @@ end
 -- QuestInfo_ShowTitle in their element lists, so the post-hook sits on
 -- QuestInfo_Display. The quest log's own view (template.questLog) is left
 -- alone. Level: C_QuestLog.GetQuestDifficultyLevel(GetQuestID()), not
--- declared secret; nothing when the game has none. Not checked in game.
+-- declared secret. A quest offered right after a turn-in may not be loaded
+-- yet (bug 2026-12-08: no level): then its data is asked for and the title
+-- set once QUEST_DATA_LOAD_RESULT comes, or at the looks QUEST_RETRY later.
+local QUEST_RETRY = { 0.3, 1 }
+local questWait -- { id, title } while the shown quest's level is not in yet
+
+local function questApi()
+  return type(C_QuestLog) == "table" and C_QuestLog or {}
+end
+
+local function titleHeader()
+  local header = rawget(_G, "QuestInfoTitleHeader")
+  if type(header) == "table" and type(header.GetText) == "function" then
+    return header
+  end
+end
+
+-- Puts the level in front of the title; false while the game has none.
+local function setQuestTitle(header, questID, title)
+  local level = num(call(questApi().GetQuestDifficultyLevel, questID))
+  if not level or level <= 0 then
+    return false
+  end
+  call(header.SetText, header, string.format(L.QUEST_LEVEL_FMT, level, title))
+  return true
+end
+
+-- Another look while waiting: only for the same quest with the title untouched.
+function ItemLevel.RetryQuestLevel(loadedID)
+  local wait, header = questWait, titleHeader()
+  if not wait or (loadedID ~= nil and num(loadedID) ~= wait.id) then
+    return
+  end
+  if not (db and db.questLevel and header) or num(call(GetQuestID)) ~= wait.id then
+    questWait = nil
+    return
+  end
+  if str(call(header.GetText, header)) ~= wait.title then
+    questWait = nil -- shown anew or changed: OnQuestDisplay takes it from there
+    return
+  end
+  if setQuestTitle(header, wait.id, wait.title) then
+    questWait = nil
+  end
+end
+
 function ItemLevel.OnQuestDisplay(template)
+  questWait = nil
   if not (db and db.questLevel) or type(template) ~= "table" or template.questLog then
     return
   end
-  local header = rawget(_G, "QuestInfoTitleHeader")
-  if type(header) ~= "table" or type(header.GetText) ~= "function" then
-    return
-  end
+  local header = titleHeader()
   local questID = num(call(GetQuestID))
-  local log = type(C_QuestLog) == "table" and C_QuestLog or {}
-  local level = questID and questID > 0 and num(call(log.GetQuestDifficultyLevel, questID))
-  local title = str(call(header.GetText, header))
-  if not level or level <= 0 or not title or title == "" then
+  local title = header and str(call(header.GetText, header))
+  if not (header and questID and questID > 0 and title and title ~= "") then
     return
   end
-  call(header.SetText, header, string.format(L.QUEST_LEVEL_FMT, level, title))
+  if setQuestTitle(header, questID, title) then
+    return
+  end
+  questWait = { id = questID, title = title }
+  call(questApi().RequestLoadQuestByID, questID)
+  if type(C_Timer) == "table" and C_Timer.After then
+    for _, delay in ipairs(QUEST_RETRY) do
+      C_Timer.After(delay, function()
+        ItemLevel.RetryQuestLevel()
+      end)
+    end
+  end
 end
 
 -- PLAYER_LOGIN: hooks only, nothing replaced.
@@ -262,6 +314,11 @@ function ItemLevel.Setup()
   end
   if type(QuestInfo_Display) == "function" then
     hooksecurefunc("QuestInfo_Display", ItemLevel.OnQuestDisplay)
+    local loaded = CreateFrame("Frame")
+    pcall(loaded.RegisterEvent, loaded, "QUEST_DATA_LOAD_RESULT")
+    loaded:SetScript("OnEvent", function(_, _, questID)
+      ItemLevel.RetryQuestLevel(questID)
+    end)
   end
 end
 

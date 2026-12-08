@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added: the quest window shows the quest's level in front of its title, e.g. "[25] The Lost Letter", already before you accept it (also on the turn-in page; the quest log stays as it is). On by default, switchable in the settings.
+- Added: the quest window shows the quest's level in front of its title, e.g. "[25] The Lost Letter", already before you accept it (also on the turn-in page and for a quest offered right after turning one in; the quest log stays as it is). On by default, switchable in the settings.
 
 - Added: flight times know the Frequent Flier perk (flights 20% faster). Times flown with it are saved apart from the others, and each character gets the times of its own state first. A time flown only in the other state is converted by the 20% and shown with "~". Shipped times count as flown without the perk.
 - Added: the flight bar shows a thin mark for every stop on the way; its tooltip lists the stops with the time after take-off at which each is reached.

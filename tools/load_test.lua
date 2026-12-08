@@ -4548,6 +4548,40 @@ do
   ns.ItemLevel.OnQuestDisplay({})
   check(text == "Ohne Level", "quest level: switched off")
   ns.ItemLevel.Set("questLevel", true)
+  -- Bug 2026-12-08: a quest offered right after a turn-in is not loaded yet.
+  local asked, timers = nil, {}
+  local after = C_Timer.After
+  C_Timer.After = function(delay, fn)
+    timers[#timers + 1] = { delay = delay, fn = fn }
+  end
+  C_QuestLog.RequestLoadQuestByID = function(id)
+    asked = id
+  end
+  text, questLevel = "Folgequest", 0
+  ns.ItemLevel.OnQuestDisplay({})
+  check(text == "Folgequest" and asked == 1234, "quest level: not loaded - its data asked for")
+  check(#timers == 2, "quest level: looked at again later")
+  questLevel = 27
+  ns.ItemLevel.RetryQuestLevel(999)
+  check(text == "Folgequest", "quest level: another quest loaded - nothing")
+  ns.ItemLevel.RetryQuestLevel(1234)
+  check(text == string.format(ns.L.QUEST_LEVEL_FMT, 27, "Folgequest"), "quest level: set once its data is in")
+  timers[1].fn()
+  check(text == string.format(ns.L.QUEST_LEVEL_FMT, 27, "Folgequest"), "quest level: set only once")
+  text, questLevel, timers = "Noch eine", 0, {}
+  ns.ItemLevel.OnQuestDisplay({})
+  questLevel = 31
+  timers[2].fn()
+  check(text == string.format(ns.L.QUEST_LEVEL_FMT, 31, "Noch eine"), "quest level: the later look sets it too")
+  text, questLevel, timers = "Weggeklickt", 0, {}
+  ns.ItemLevel.OnQuestDisplay({})
+  GetQuestID = function()
+    return 0
+  end
+  questLevel = 5
+  timers[1].fn()
+  check(text == "Weggeklickt", "quest level: window on another quest - left alone")
+  C_Timer.After = after
   for name, v in pairs(backup) do
     _G[name] = v
   end
