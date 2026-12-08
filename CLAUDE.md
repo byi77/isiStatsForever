@@ -93,6 +93,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   in Core as a safety net; herbs 2383 / 8387, minerals 2580 / 8388.
 - Buff reminder: Well-Rested has `item = 211527` (Cozy Sleeping Bag): row and warnings only with the bag in the
   bags (not the bank) or the buff on; `BAG_UPDATE_DELAYED` re-checks (user request 2026-12-05).
+- Buff rows (user request 2026-12-08): a pill with a plain value (the buffs) takes a whole line in `layoutPills`, label
+  left, value right; warning pills (value "!") still wrap. Buff times always "%dh %02dmin" (`duration` in Buffs.lua).
 - Buff reminder: a new buff is one entry in `Buffs.LIST` (`Buffs.lua`, fields documented there); no
   catalog, locale or option edits. Take every spell ID of the name from the game data.
 - Buff warnings (user decision 2026-11-22): `warnMissing` = text kept like the tracking warning (brief, repeats);

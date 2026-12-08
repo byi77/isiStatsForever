@@ -2114,7 +2114,7 @@ do
   fire("ZONE_CHANGED_NEW_AREA")
   check(buff("might_stormwind") == nil and buff("well_rested") ~= nil, "never in Stormwind: no row")
   auras[460939] = { applications = 0, expirationTime = now + 3600 }
-  expect("never in Stormwind but the buff is on: row", "might_stormwind", "1h 0m", "good")
+  expect("never in Stormwind but the buff is on: row", "might_stormwind", "1h 00min", "good")
   auras[460939] = nil
   check(buff("might_stormwind") == nil, "buff gone, still never there: no row")
   mapID = 1453
@@ -2141,21 +2141,21 @@ do
   expect("stormwind missing", "might_stormwind", missing, "bad")
 
   auras[429959] = { applications = 3, expirationTime = now + 7200 }
-  expect("3 stacks, full time", "well_rested", "3/3  2h 0m", "good")
+  expect("3 stacks, full time", "well_rested", "3/3  2h 00min", "good")
   auras[429959] = { applications = 2, expirationTime = now + 6120 }
-  expect("2 stacks", "well_rested", "2/3  1h 42m", "warn")
+  expect("2 stacks", "well_rested", "2/3  1h 42min", "warn")
   auras[429959] = { applications = 0, expirationTime = now + 6120 }
-  expect("no count means one stack", "well_rested", "1/3  1h 42m", "warn")
+  expect("no count means one stack", "well_rested", "1/3  1h 42min", "warn")
   auras[429959] = { applications = 3, expirationTime = now + 960 }
-  expect("16 minutes left", "well_rested", "3/3  16m", "good")
+  expect("16 minutes left", "well_rested", "3/3  0h 16min", "good")
   auras[429959] = { applications = 3, expirationTime = now + 900 }
-  expect("last 15 minutes", "well_rested", "3/3  15m", "warn")
+  expect("last 15 minutes", "well_rested", "3/3  0h 15min", "warn")
   auras[429959] = { applications = 3, expirationTime = now + 20 }
-  expect("last minute is not 0m", "well_rested", "3/3  1m", "warn")
+  expect("last minute is not 0m", "well_rested", "3/3  0h 01min", "warn")
 
   for _, id in ipairs({ 460939, 460940, 1304678 }) do
     auras[id] = { applications = 0, expirationTime = now + 3600 }
-    expect("stormwind version " .. id, "might_stormwind", "1h 0m", "good")
+    expect("stormwind version " .. id, "might_stormwind", "1h 00min", "good")
     auras[id] = nil
   end
   auras[460939] = { applications = 0, expirationTime = 0 }
@@ -2167,7 +2167,7 @@ do
   fire("UNIT_AURA") -- read without drawing the window
   combat, restricted = true, true
   now = now + 120
-  expect("hidden: last state, time counts on", "well_rested", "3/3  23m", "dim")
+  expect("hidden: last state, time counts on", "well_rested", "3/3  0h 23min", "dim")
   check(buff("well_rested").stale, "hidden: marked as last readable")
   expect("hidden and missing before", "might_stormwind", missing, "dim")
   now = now + 1500
@@ -2180,7 +2180,7 @@ do
   -- Readable in combat: live.
   combat = true
   auras[460939] = { applications = 0, expirationTime = now + 3600 }
-  expect("readable in combat: live", "might_stormwind", "1h 0m", "good")
+  expect("readable in combat: live", "might_stormwind", "1h 00min", "good")
   combat = false
   auras[460939] = nil
 
@@ -2191,7 +2191,7 @@ do
   fire("UNIT_AURA")
   combat = true
   auras[429959] = nil
-  expect("no secrecy API in combat: last state", "well_rested", "3/3  1h 0m", "dim")
+  expect("no secrecy API in combat: last state", "well_rested", "3/3  1h 00min", "dim")
   combat = false
   C_Secrets = secrets
 

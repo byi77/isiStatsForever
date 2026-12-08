@@ -339,8 +339,11 @@ end
 
 -- ---------------------------------------------------------------- rows
 
+-- Always hours and minutes, "1h 05min" / "0h 16min" (user request 2026-12-08:
+-- one format, right-aligned in the buff rows); minutes rounded up.
 local function duration(seconds)
-  return ns.LevelTime.Format(math.ceil(seconds / 60) * 60)
+  local minutes = math.max(0, math.ceil(seconds / 60))
+  return string.format("%dh %02dmin", math.floor(minutes / 60), minutes % 60)
 end
 
 local function buffRow(buff, getAura, now)

@@ -831,6 +831,9 @@ local function acquirePill(index)
   pill = CreateFrame("Button", nil, content)
   pill:SetHeight(PILL_H)
   pill.box = newBox(pill, "BACKGROUND", 0, 6)
+  pill.label = pill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  pill.label:SetPoint("LEFT", PILL_PAD, 0)
+  pill.label:SetWordWrap(false)
   pill.value = pill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pill.value:SetPoint("CENTER", 0, 0)
   pill.value:SetWordWrap(false)
@@ -840,7 +843,10 @@ local function acquirePill(index)
   return pill
 end
 
--- Lays the rows of the pill sections out from y; returns the new y.
+-- Lays the rows of the pill sections out from y; returns the new y. A pill
+-- with a plain value (the buffs) takes a whole line: label on the left, value
+-- on the right (user request 2026-12-08), so the times line up; the others
+-- (warnings) wrap as small pills with the text in the middle.
 local function layoutPills(pillRows, y)
   local left, right = PAD + TEXT_X, WIDTH - PAD - TEXT_X
   local x = left
@@ -848,22 +854,33 @@ local function layoutPills(pillRows, y)
     pillCount = pillCount + 1
     local pill = acquirePill(pillCount)
     if pill.font ~= fonts.pill then
+      pill.label:SetFontObject(fonts.pill)
       pill.value:SetFontObject(fonts.pill)
       pill.font = fonts.pill
     end
     -- The value only when it is plain (a secret cannot be joined or measured).
     local value = data.value
-    if value ~= nil and not isSecret(value) and value ~= "" and value ~= "!" then
-      pill.value:SetText(data.label .. "  " .. value)
-    else
-      pill.value:SetText(data.label or "")
-    end
+    local wide = value ~= nil and not isSecret(value) and value ~= "" and value ~= "!"
     local key = data.stale and "dim" or data.labelColor or data.color or "label"
+    pill.value:ClearAllPoints()
+    local width
+    if wide then
+      pill.label:SetText(data.label or "")
+      pill.label:Show()
+      pill.value:SetPoint("RIGHT", -PILL_PAD, 0)
+      pill.value:SetText(value)
+      width = right - left
+    else
+      pill.label:SetText("")
+      pill.label:Hide()
+      pill.value:SetPoint("CENTER", 0, 0)
+      pill.value:SetText(data.label or "")
+      width = math.min(math.floor((pill.value:GetStringWidth() or 40) + 2 * PILL_PAD + 0.5), right - left)
+    end
+    setColor(pill.label, key, "label")
     setColor(pill.value, key, "label")
     local c = C[key] or C.label
     pill.box:SetColor(c, (key == "label" and C.chip[4] or CHIP_ALPHA) * bgAlpha)
-    local width = math.floor((pill.value:GetStringWidth() or 40) + 2 * PILL_PAD + 0.5)
-    width = math.min(width, right - left)
     if x > left and x + width > right then
       x = left
       y = y - PILL_H - PILL_GAP

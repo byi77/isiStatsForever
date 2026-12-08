@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the buff reminders at the top of the window (Well-Rested, Might of Stormwind) each take a full line with the name on the left and the time on the right, so the times line up. Their times always show hours and minutes ("1h 05min", "0h 16min"), also in their tooltips.
+
 - Changed: the low reagents warning no longer comes back every few minutes. It shows for 5 seconds when a reagent gets low, again only when one runs out ("none left") or another one gets low, and after restocking only once it is low again. Using one reagent no longer counts as a change.
 
 - Added: a short yellow hint "Remove it yourself now: Curse" (4 seconds, also in combat) when you carry a debuff you can remove with a spell you have learned (Mage, Priest, Druid, Paladin and Shaman spells, Dwarf Stoneform, Orc Shatter Curse), with its type; types you cannot remove yet are left out. Once until all such debuffs are gone, again when the type changes. On by default, switchable with the other warnings.
