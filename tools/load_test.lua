@@ -4279,7 +4279,8 @@ do
   end
 end
 
--- Low health and mana: blinks twice, at most every 10 s; secret values go
+-- Low health and mana: rises like the combat banner, at most every 10 s;
+-- critical (both <= 10 %) stops at the top and stays blinking; secret values go
 -- through step curves into the gates' SetAlpha.
 do
   local names = {
@@ -4365,76 +4366,122 @@ do
   end
   ns.Warnings.SetupLow()
   local W = ns.Warnings
-  local function blinking()
+  local function rising()
     local f = ns.UI.LowFrames()
-    return f and f.blink.shown or false
+    return f and f.riser.shown or false
+  end
+  local function holding()
+    local f = ns.UI.LowFrames()
+    return f and f.holder.shown or false
   end
   local function finish()
-    local blink = ns.UI.LowFrames().blink
-    blink.scripts.OnUpdate(blink, 5)
+    local riser = ns.UI.LowFrames().riser
+    riser.scripts.OnUpdate(riser, 5)
+  end
+  local function textY(face)
+    return face.text.y
   end
   check(IsiStatsDB.lowWarning == true, "low warning: on by default")
   W.CheckLow()
-  check(not blinking(), "low warning: 50% health, 50% mana - nothing")
+  check(not rising(), "low warning: 50% health, 50% mana - nothing")
   mana = 300
   W.CheckLow()
-  check(not blinking(), "low warning: 30% mana, 50% health - nothing")
+  check(not rising(), "low warning: 30% mana, 50% health - nothing")
   health = 1240
   W.CheckLow()
-  check(not blinking(), "low warning: 31% health, 30% mana - nothing")
+  check(not rising(), "low warning: 31% health, 30% mana - nothing")
   health = 1200
   W.CheckLow()
   local f = ns.UI.LowFrames()
-  check(blinking(), "low warning: exactly 30% health and 30% mana - blinks")
-  check(f and f.blink.shownText == ns.L.LOW_HEALTH_MANA, "low warning: its text")
+  for _, face in ipairs({ f.riser, f.holder }) do
+    face.text.SetPoint = function(self, _, _, _, _, y)
+      self.y = y
+    end
+  end
+  check(rising() and not holding(), "low warning: exactly 30% health and 30% mana - rises, does not stay")
+  check(f and f.riser.shownText == ns.L.LOW_HEALTH_MANA, "low warning: its text")
   check(f and f.health.alpha == 1 and f.mana.alpha == 1, "low warning: plain values open both gates")
+  check(f.critHealth.alpha == 0 and f.critMana.alpha == 0, "low warning: not critical - holder gates shut")
   check(#timers == 1 and timers[1].delay == 10, "low warning: looks again after 10 s")
-  local blink = f.blink
-  blink.scripts.OnUpdate(blink, 0.75)
-  check(blink.alpha == 1, "low warning: first pulse shown")
-  blink.scripts.OnUpdate(blink, 0.95)
-  check(blink.alpha == 0 and blink.shown, "low warning: dark between the pulses")
-  blink.scripts.OnUpdate(blink, 0.95)
-  check(blink.alpha == 1, "low warning: second pulse shown")
-  blink.scripts.OnUpdate(blink, 0.6)
-  check(blink.shown, "low warning: still on for more than 3 s")
-  blink.scripts.OnUpdate(blink, 0.4)
-  check(not blink.shown, "low warning: gone after two blinks")
+  local riser = f.riser
+  riser.scripts.OnUpdate(riser, 0.1)
+  local y1 = textY(riser)
+  riser.scripts.OnUpdate(riser, 0.5)
+  check(riser.alpha == 1 and textY(riser) > y1, "low warning: shown and rising like the combat banner")
+  riser.scripts.OnUpdate(riser, 2)
+  check(not riser.shown, "low warning: gone after the rise")
   clock = 105
   W.CheckLow()
-  check(not blinking(), "low warning: not again within 10 s")
+  check(not rising(), "low warning: not again within 10 s")
   clock = 110
   timers[1].fn()
-  check(blinking(), "low warning: again after 10 s while it lasts")
+  check(rising(), "low warning: again after 10 s while it lasts")
+
+  -- Critical: the climbing line stops at the top and stays blinking.
+  riser.scripts.OnUpdate(riser, 0.6)
+  clock = 111
+  health, mana = 400, 100
+  W.CheckLow()
+  local holder = f.holder
+  check(holding() and not rising(), "critical: the holder takes over the climbing line")
+  check(holder.age > 0.5, "critical: it keeps the climb where the line was")
+  check(f.critHealth.alpha == 1 and f.critMana.alpha == 1, "critical: holder gates open")
+  holder.scripts.OnUpdate(holder, 1)
+  local top = textY(holder)
+  holder.scripts.OnUpdate(holder, 3)
+  check(holding() and textY(holder) == top, "critical: stays at the top")
+  holder.scripts.OnUpdate(holder, 0.7) -- 3.5 blink periods after the stop: darkest
+  local dark = holder.alpha
+  holder.scripts.OnUpdate(holder, 0.55) -- 4 periods: brightest
+  check(dark < 0.5 and holder.alpha > 0.9, "critical: blinks")
+  clock = 140
+  W.CheckLow()
+  check(holding() and not rising(), "critical: no new line while it stays")
+  mana = 200
+  W.CheckLow()
+  check(not ns.UI.LowHeld() and rising(), "critical over (20% mana): holder fades, rises again")
+  holder.scripts.OnUpdate(holder, 1)
+  check(not holding(), "critical over: holder gone after its fade")
   finish()
-  clock = 125
+  clock = 160
+  health, mana = 1200, 100
+  W.CheckLow()
+  check(not holding(), "30% health, 10% mana: not critical")
+  finish()
+  clock = 170
+  health = 400
+  W.CheckLow()
+  check(holding() and not rising(), "critical from no line: rises and stays")
+
+  clock = 185
   mana = 310
   W.CheckLow()
-  check(not blinking(), "low warning: 31% mana - nothing")
+  check(not rising() and not holding(), "low warning: 31% mana - nothing")
   mana, secretHealth = 50, true
   W.CheckLow()
-  check(blinking(), "low warning: secret health - blink behind the gate")
+  check(rising() and holding(), "low warning: secret health - both faces behind their gates")
   check(f.health.alpha == SECRET and f.mana.alpha == 1, "low warning: secret health goes straight into SetAlpha")
+  check(f.critHealth.alpha == SECRET and f.critMana.alpha == 1, "low warning: secret health into the holder gate too")
   finish()
-  clock = 140
+  clock = 200
   mana = 400
   W.CheckLow()
-  check(not blinking(), "low warning: secret health, plain mana above 30% - nothing")
-  mana = 50
+  check(not rising() and not holding(), "low warning: secret health, plain mana above 30% - nothing")
+  mana = 250
   dead = true
   W.CheckLow()
-  check(not blinking(), "low warning: dead - nothing")
+  check(not rising(), "low warning: dead - nothing")
   dead = false
   ns.SetLowWarning(false)
   W.CheckLow()
-  check(not blinking(), "low warning: switched off - nothing")
+  check(not rising(), "low warning: switched off - nothing")
   ns.SetLowWarning(true)
-  check(blinking(), "low warning: switched on again - blinks")
+  check(rising(), "low warning: switched on again - rises")
   finish()
-  clock = 160
+  clock = 220
   maxMana = 0
   W.CheckLow()
-  check(not blinking(), "low warning: no mana bar - nothing")
+  check(not rising() and not holding(), "low warning: no mana bar - nothing")
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end

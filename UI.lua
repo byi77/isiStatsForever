@@ -1513,11 +1513,21 @@ local BANNER_LINE_GAP = 16 -- px between text and hairline
 local BANNER_TINT = 0.55 -- share of the color in the text (rest: value white)
 local banner
 
+-- Position and hairlines of a banner face at `age` (seconds since it began).
+local function bannerMotion(self, age)
+  local life = BANNER_IN + BANNER_HOLD + BANNER_OUT
+  local left = math.max(0, 1 - age / life)
+  self.text:SetPoint("CENTER", self, "CENTER", 0, BANNER_START + BANNER_RISE * (1 - left * left))
+  local open = smooth(age / (BANNER_IN + 0.35))
+  local w = math.max(1, BANNER_LINE * open)
+  self.lineL:SetWidth(w)
+  self.lineR:SetWidth(w)
+end
+
 local function bannerUpdate(self, elapsed)
   local age = self.age + elapsed
   self.age = age
-  local life = BANNER_IN + BANNER_HOLD + BANNER_OUT
-  if age >= life then
+  if age >= BANNER_IN + BANNER_HOLD + BANNER_OUT then
     self:Hide()
     return
   elseif age < BANNER_IN then
@@ -1527,12 +1537,7 @@ local function bannerUpdate(self, elapsed)
   else
     self:SetAlpha(1)
   end
-  local left = 1 - age / life
-  self.text:SetPoint("CENTER", self, "CENTER", 0, BANNER_START + BANNER_RISE * (1 - left * left))
-  local open = smooth(age / (BANNER_IN + 0.35))
-  local w = math.max(1, BANNER_LINE * open)
-  self.lineL:SetWidth(w)
-  self.lineR:SetWidth(w)
+  bannerMotion(self, age)
 end
 
 local function bannerLine(owner, point, relPoint, x, outward)
@@ -1557,66 +1562,85 @@ local function paintBannerLine(tex, c)
   end
 end
 
+-- One banner face (text + two hairlines); the combat banner and the low
+-- health / mana warning look the same (user request 2026-12-08).
+local function newBannerFace(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:EnableMouse(false)
+  f.text = f:CreateFontString(nil, "OVERLAY")
+  f.text:SetPoint("CENTER", f, "CENTER", 0, 0)
+  f.lineL = bannerLine(f, "RIGHT", "LEFT", -BANNER_LINE_GAP, "left")
+  f.lineR = bannerLine(f, "LEFT", "RIGHT", BANNER_LINE_GAP, "right")
+  f:Hide()
+  return f
+end
+
+-- Text and color, back to the start of the rise (hidden until shown).
+local function startBannerFace(f, text, color)
+  f.text:SetFontObject(fonts.banner)
+  f.text:SetShadowOffset(0, -2)
+  f.text:SetShadowColor(0, 0, 0, 0.8)
+  f.text:SetText(text)
+  f.shownText = text
+  local c, v = C[color or "value"] or C.value, C.value
+  local t = BANNER_TINT
+  f.text:SetTextColor(v[1] + (c[1] - v[1]) * t, v[2] + (c[2] - v[2]) * t, v[3] + (c[3] - v[3]) * t)
+  paintBannerLine(f.lineL, c)
+  paintBannerLine(f.lineR, c)
+  f.lineL:SetWidth(1)
+  f.lineR:SetWidth(1)
+  f.age = 0
+  f.text:SetPoint("CENTER", f, "CENTER", 0, BANNER_START)
+  f:SetAlpha(0)
+end
+
 function UI.ShowCombatBanner(text, color)
   if not banner then
-    banner = CreateFrame("Frame", nil, UIParent)
+    banner = newBannerFace(UIParent)
     banner:SetSize(800, BANNER_SIZE + 10)
     banner:SetPoint("CENTER", UIParent, "CENTER", 0, BANNER_Y)
     banner:SetFrameStrata("HIGH")
-    banner:EnableMouse(false)
-    banner.text = banner:CreateFontString(nil, "OVERLAY")
-    banner.text:SetPoint("CENTER", banner, "CENTER", 0, 0)
-    banner.lineL = bannerLine(banner, "RIGHT", "LEFT", -BANNER_LINE_GAP, "left")
-    banner.lineR = bannerLine(banner, "LEFT", "RIGHT", BANNER_LINE_GAP, "right")
     banner:SetScript("OnUpdate", bannerUpdate)
-    banner:Hide()
   end
-  banner.text:SetFontObject(fonts.banner)
-  banner.text:SetShadowOffset(0, -2)
-  banner.text:SetShadowColor(0, 0, 0, 0.8)
-  banner.text:SetText(text)
-  banner.shownText = text
-  local c, v = C[color or "value"] or C.value, C.value
-  local t = BANNER_TINT
-  banner.text:SetTextColor(v[1] + (c[1] - v[1]) * t, v[2] + (c[2] - v[2]) * t, v[3] + (c[3] - v[3]) * t)
-  paintBannerLine(banner.lineL, c)
-  paintBannerLine(banner.lineR, c)
-  banner.lineL:SetWidth(1)
-  banner.lineR:SetWidth(1)
-  banner.age = 0
-  banner.text:SetPoint("CENTER", banner, "CENTER", 0, BANNER_START)
-  banner:SetAlpha(0)
+  startBannerFace(banner, text, color)
   banner:Show()
 end
 
 -- ---------------------------------------------------------------- low health and mana
 
--- Warnings.CheckLow (user request 2026-12-07): one line in the middle that
--- blinks twice and is gone. The line sits in two frames whose alphas are the
--- health and the mana gate (1 = low, 0 = not; may be secret, from a step curve:
--- SetAlpha takes secrets), so it is only seen while both are low.
--- The line is an alert card (bigger font) that pulses twice softly.
--- User request 2026-12-08: 1.1 s in all came and went too fast; now ~3.4 s.
-local LOW_ON, LOW_OFF = 1.5, 0.4 -- one pulse shown, then dark before the second
-local LOW_FADE = 0.3 -- soft edges of a pulse
-local LOW_Y = 40 -- under the combat banner
-local LOW_H = 38
+-- Warnings.CheckLow (user requests 2026-12-07 / 08): the line looks and moves
+-- like the combat banner (rises and fades, the `riser`). Critical (health and
+-- mana both at 10 % or less): the same line rises, stops at the top of its
+-- climb and stays there blinking (the `holder`) until it is no longer critical.
+-- The faces sit in gate frames whose alphas are 1 = low, 0 = not (may be
+-- secret, from a step curve: SetAlpha takes secrets): health -> mana hold
+-- both faces, critical health -> critical mana hold the holder only.
+-- LOW: y = frame center (below the combat banner, so both fit at once),
+-- period / dim = the holder's blink, leave = its fade-out.
+local LOW = { y = 60, period = 1.1, dim = 0.3, leave = 0.4 }
 local low
 
-local function lowUpdate(self, elapsed)
+local function lowHoldUpdate(self, elapsed)
   local age = self.age + elapsed
   self.age = age
-  if age >= 2 * LOW_ON + LOW_OFF then
-    self:Hide()
-    return
+  if self.leaving then
+    self.fade = math.max(0, self.fade - elapsed / LOW.leave)
+    if self.fade <= 0 then
+      self:Hide()
+      return
+    end
   end
-  local t = age % (LOW_ON + LOW_OFF)
-  if t >= LOW_ON then
-    self:SetAlpha(0)
+  local stop = BANNER_IN + BANNER_HOLD
+  local alpha
+  if age < stop then
+    bannerMotion(self, age)
+    alpha = age < BANNER_IN and smooth(age / BANNER_IN) or 1
   else
-    self:SetAlpha(smooth(math.min(t, LOW_ON - t) / LOW_FADE))
+    bannerMotion(self, stop)
+    local t = age - stop
+    alpha = LOW.dim + (1 - LOW.dim) * (0.5 + 0.5 * math.cos(2 * math.pi * t / LOW.period))
   end
-  cardBar(self, 1 - age / (2 * LOW_ON + LOW_OFF))
+  self:SetAlpha(alpha * self.fade)
 end
 
 local function lowFrames()
@@ -1624,40 +1648,75 @@ local function lowFrames()
     return low
   end
   local health = CreateFrame("Frame", nil, UIParent)
-  health:SetSize(800, LOW_H + 10)
-  health:SetPoint("CENTER", UIParent, "CENTER", 0, LOW_Y)
+  health:SetSize(800, BANNER_SIZE + 10)
+  health:SetPoint("CENTER", UIParent, "CENTER", 0, LOW.y)
   health:SetFrameStrata("HIGH")
   health:EnableMouse(false)
   local mana = CreateFrame("Frame", nil, health)
   mana:SetAllPoints(health)
-  local blink = newCard(mana, LOW_H, "alertBig")
-  blink:SetPoint("CENTER", mana, "CENTER", 0, 0)
-  paintCard(blink, "bad")
-  blink:SetScript("OnUpdate", lowUpdate)
-  blink:Hide()
-  low = { health = health, mana = mana, blink = blink }
+  local critHealth = CreateFrame("Frame", nil, mana)
+  critHealth:SetAllPoints(mana)
+  local critMana = CreateFrame("Frame", nil, critHealth)
+  critMana:SetAllPoints(critHealth)
+  local riser = newBannerFace(mana)
+  riser:SetAllPoints(mana)
+  riser:SetScript("OnUpdate", bannerUpdate)
+  local holder = newBannerFace(critMana)
+  holder:SetAllPoints(critMana)
+  holder:SetScript("OnUpdate", lowHoldUpdate)
+  low = { health = health, mana = mana, critHealth = critHealth, critMana = critMana, riser = riser, holder = holder }
   return low
 end
 
--- The gates, also while a blink runs (a secret gate follows every change).
-function UI.SetLowGates(healthAlpha, manaAlpha)
+-- The gates, also while a face runs (a secret gate follows every change).
+function UI.SetLowGates(healthAlpha, manaAlpha, critHealthAlpha, critManaAlpha)
   local f = lowFrames()
   f.health:SetAlpha(healthAlpha)
   f.mana:SetAlpha(manaAlpha)
+  f.critHealth:SetAlpha(critHealthAlpha or 0)
+  f.critMana:SetAlpha(critManaAlpha or 0)
 end
 
-function UI.BlinkLow(text)
-  local blink = lowFrames().blink
-  labelCard(blink, text)
-  blink.shownText = text
-  blink.age = 0
-  blink:SetAlpha(0)
-  blink:Show()
+-- The holder is up (and not fading out).
+function UI.LowHeld()
+  return low ~= nil and low.holder:IsShown() and not low.holder.leaving
+end
+
+-- mode "rise": rises and fades; "hold": rises and stays blinking (takes over
+-- a riser still climbing, so it seems to stop); "both": each behind its gates
+-- (critical unknown: secret values).
+function UI.ShowLow(text, mode)
+  local f = lowFrames()
+  if mode == "hold" or mode == "both" then
+    local riser, holder = f.riser, f.holder
+    if not UI.LowHeld() then
+      startBannerFace(holder, text, "bad")
+      holder.fade, holder.leaving = 1, nil
+      if mode == "hold" and riser:IsShown() and riser.age < BANNER_IN + BANNER_HOLD then
+        holder.age = riser.age
+      end
+      holder:Show()
+    end
+    if mode == "hold" then
+      riser:Hide()
+      return
+    end
+  end
+  startBannerFace(f.riser, text, "bad")
+  f.riser:Show()
+end
+
+-- No longer critical: the holder fades out.
+function UI.ReleaseLowHold()
+  if UI.LowHeld() then
+    low.holder.leaving = true
+  end
 end
 
 function UI.HideLow()
   if low then
-    low.blink:Hide()
+    low.riser:Hide()
+    low.holder:Hide()
   end
 end
 

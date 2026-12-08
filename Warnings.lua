@@ -1629,23 +1629,27 @@ end
 -- ---------------------------------------------------------------- low health and mana
 
 -- User request 2026-12-07: health and mana both at 30 % or less (raised from
--- 20 % / 10 % on 2026-12-08) ->
--- a line in the middle blinks twice and is gone (UI.BlinkLow), at most once
--- every LOW_EVERY seconds, again after that while it lasts. Only for a
--- character with mana. UnitHealth is declared SecretReturns (secret in combat)
--- and mana may be secret too: a secret is never compared. Then the line sits
--- behind gates from UnitHealthPercent / UnitPowerPercent with a step curve
--- (1 up to the limit, 0 above) and is only seen while both are low. The addon
--- cannot know then whether it was seen, so a blink on a health or mana change
--- starts at most every LOW_EVERY seconds, seen or not: it can come late by up
--- to LOW_EVERY seconds. Plain values decide exactly.
+-- 20 % / 10 % on 2026-12-08) -> a line in the middle that looks and moves like
+-- the combat banner (UI.ShowLow), at most once every LOW_EVERY seconds, again
+-- after that while it lasts. Critical (both at 10 % or less, user request
+-- 2026-12-08): the line stops at the top of its climb and stays there blinking
+-- until it is no longer critical. Only for a character with mana. UnitHealth
+-- is declared SecretReturns (secret in combat) and mana may be secret too: a
+-- secret is never compared. Then the faces sit behind gates from
+-- UnitHealthPercent / UnitPowerPercent with step curves (1 up to the limit,
+-- 0 above) and are only seen while both are low (critical). The addon cannot
+-- know then whether one was seen, so a line on a health or mana change starts
+-- at most every LOW_EVERY seconds, seen or not: it can come late by up to
+-- LOW_EVERY seconds; with critical unknown both faces run, each behind its
+-- gates. Plain values decide exactly.
 local LOW_HEALTH, LOW_MANA = 0.3, 0.3 -- at or below
+local CRIT_HEALTH, CRIT_MANA = 0.1, 0.1 -- at or below: the line stays
 local LOW_EDGE = 0.0005 -- the curve steps just above the limit, so the limit itself counts
 local LOW_EVERY = 10
 local MANA = 0
-local lowLast -- GetTime() of the last blink started
+local lowLast -- GetTime() of the last line started
 local hasMana -- last plain answer: the character has a mana bar
-local healthCurve, manaCurve
+local curves = {} -- health, mana, critHealth, critMana
 
 Warnings.LOW_EVENTS = {
   UNIT_HEALTH = true,
@@ -1681,8 +1685,8 @@ end
 -- The gate alpha: 1 when plain and low, else the curve's (secret) answer;
 -- nil when there is no answer at all.
 local function gate(isLow, fn, ...)
-  if isLow then
-    return 1
+  if isLow ~= nil then
+    return isLow and 1 or 0
   end
   local alpha = call(fn, ...)
   if not isSecret(alpha) and type(alpha) ~= "number" then
@@ -1705,32 +1709,54 @@ function Warnings.CheckLow()
     ns.UI.HideLow()
     return
   end
-  local lowHealth = below(call(UnitHealth, "player"), call(UnitHealthMax, "player"), LOW_HEALTH)
-  local lowMana = below(call(UnitPower, "player", MANA), maxMana, LOW_MANA)
+  local healthNow, healthMax = call(UnitHealth, "player"), call(UnitHealthMax, "player")
+  local manaNow = call(UnitPower, "player", MANA)
+  local lowHealth = below(healthNow, healthMax, LOW_HEALTH)
+  local lowMana = below(manaNow, maxMana, LOW_MANA)
   if lowHealth == false or lowMana == false then
     ns.UI.HideLow()
     return
   end
-  local healthAlpha = gate(lowHealth, healthCurve and UnitHealthPercent, "player", true, healthCurve)
-  local manaAlpha = gate(lowMana, manaCurve and UnitPowerPercent, "player", MANA, false, manaCurve)
+  local critHealth = below(healthNow, healthMax, CRIT_HEALTH)
+  local critMana = below(manaNow, maxMana, CRIT_MANA)
+  local healthAlpha = gate(lowHealth, curves.health and UnitHealthPercent, "player", true, curves.health)
+  local manaAlpha = gate(lowMana, curves.mana and UnitPowerPercent, "player", MANA, false, curves.mana)
+  local critHealthAlpha = gate(critHealth, curves.critHealth and UnitHealthPercent, "player", true, curves.critHealth)
+  local critManaAlpha = gate(critMana, curves.critMana and UnitPowerPercent, "player", MANA, false, curves.critMana)
   if healthAlpha == nil or manaAlpha == nil then
     return -- secret and no curve: nothing known, stay quiet
   end
-  ns.UI.SetLowGates(healthAlpha, manaAlpha)
+  local critical = critHealth and critMana
+  local notCritical = critHealth == false or critMana == false or critHealthAlpha == nil or critManaAlpha == nil
+  ns.UI.SetLowGates(healthAlpha, manaAlpha, critHealthAlpha, critManaAlpha)
+  if notCritical then
+    ns.UI.ReleaseLowHold()
+  end
+  local held = ns.UI.LowHeld()
+  if critical and held then
+    return -- it stays on screen
+  end
   local now = clock()
-  if lowLast and now - lowLast < LOW_EVERY then
+  if not critical and lowLast and now - lowLast < LOW_EVERY then
     return
   end
   lowLast = now
-  ns.UI.BlinkLow(L.LOW_HEALTH_MANA)
-  if lowHealth and lowMana and type(C_Timer) == "table" and C_Timer.After then
+  local mode = "both"
+  if critical then
+    mode = "hold"
+  elseif notCritical or held then
+    mode = "rise"
+  end
+  ns.UI.ShowLow(L.LOW_HEALTH_MANA, mode)
+  if lowHealth and lowMana and not critical and type(C_Timer) == "table" and C_Timer.After then
     C_Timer.After(LOW_EVERY, Warnings.CheckLow) -- still low without a change: again
   end
 end
 
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.
 function Warnings.SetupLow()
-  healthCurve, manaCurve = stepCurve(LOW_HEALTH), stepCurve(LOW_MANA)
+  curves.health, curves.mana = stepCurve(LOW_HEALTH), stepCurve(LOW_MANA)
+  curves.critHealth, curves.critMana = stepCurve(CRIT_HEALTH), stepCurve(CRIT_MANA)
   local events = CreateFrame("Frame")
   for event in pairs(Warnings.LOW_EVENTS) do
     pcall(events.RegisterUnitEvent, events, event, "player")
