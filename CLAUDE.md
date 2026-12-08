@@ -171,8 +171,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   +20 %, 1.60.1.71309; `Flights.HasPerk` = `IsPlayerSpell` / `C_SpellBook.IsSpellKnown` / its aura) -> measurements
   with it in `IsiStatsDB.flightsPerk`, `Flights.Get(from, to[, perk])` returns seconds + converted flag (other state
   x / / 1.2, shown "~"); shipped times count as without the perk (assumption). Stops: `routeChain` / `routeStops`
-  (legs summed while known) -> ticks on the bar (two short notches on the top / bottom edge, light ahead, dark once
-  passed; a full-height line cut through the text) + tooltip lines. `/reload`: `PLAYER_LEAVING_WORLD` keeps the flight
+  (legs summed while known) -> waypoints on the bar (round node on the bottom edge: dark ring, light hollow dot ahead,
+  filled blue once passed; a full-height line and short notches were rejected as no design) + tooltip lines. `/reload`: `PLAYER_LEAVING_WORLD` keeps the flight
   in `IsiStatsDB.activeFlight` (`Flights.Keep`), `PLAYER_ENTERING_WORLD` takes it up while `UnitOnTaxi` (one retry
   after 1 s, max 1 h; `GetTime()` runs on across a reload). Not checked in game: perk detection, resume after reload.
 - Professions: skill line IDs through `Data.GetSkill`; a rank cap of 75 / 150 / 225 warns from level
