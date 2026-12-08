@@ -1212,4 +1212,7 @@ function Data.DebugDump(print)
       print("skill " .. id .. ": " .. (isSecret(info) and "<secret>" or tostring(info)))
     end
   end
+  if ns.Warnings and ns.Warnings.LowDebug then
+    ns.Warnings.LowDebug(print)
+  end
 end

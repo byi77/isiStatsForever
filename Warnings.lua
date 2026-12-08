@@ -1650,6 +1650,7 @@ local MANA = 0
 local lowLast -- GetTime() of the last line started
 local hasMana -- last plain answer: the character has a mana bar
 local curves = {} -- health, mana, critHealth, critMana
+local lowStep = "never" -- where the last check ended (/isistats debug)
 
 Warnings.LOW_EVENTS = {
   UNIT_HEALTH = true,
@@ -1682,21 +1683,23 @@ local function below(value, max, limit)
   return value / max <= limit
 end
 
--- The gate alpha: 1 when plain and low, else the curve's (secret) answer;
--- nil when there is no answer at all.
+-- The gate alpha: 1 when plain and low, 0 when plain and not, else the
+-- curve's (secret) answer; nil when there is no answer at all. The second
+-- return says whether there is one, so a secret alpha is never compared.
 local function gate(isLow, fn, ...)
   if isLow ~= nil then
-    return isLow and 1 or 0
+    return isLow and 1 or 0, true
   end
   local alpha = call(fn, ...)
   if not isSecret(alpha) and type(alpha) ~= "number" then
-    return nil
+    return nil, false
   end
-  return alpha
+  return alpha, true
 end
 
 function Warnings.CheckLow()
   if not ns.GetLowWarning() then
+    lowStep = "off"
     ns.UI.HideLow()
     return
   end
@@ -1706,6 +1709,7 @@ function Warnings.CheckLow()
   end
   local dead = call(UnitIsDeadOrGhost, "player")
   if not hasMana or (not isSecret(dead) and dead) then
+    lowStep = "no mana bar or dead"
     ns.UI.HideLow()
     return
   end
@@ -1714,30 +1718,39 @@ function Warnings.CheckLow()
   local lowHealth = below(healthNow, healthMax, LOW_HEALTH)
   local lowMana = below(manaNow, maxMana, LOW_MANA)
   if lowHealth == false or lowMana == false then
+    lowStep = "not low"
     ns.UI.HideLow()
     return
   end
   local critHealth = below(healthNow, healthMax, CRIT_HEALTH)
   local critMana = below(manaNow, maxMana, CRIT_MANA)
-  local healthAlpha = gate(lowHealth, curves.health and UnitHealthPercent, "player", true, curves.health)
-  local manaAlpha = gate(lowMana, curves.mana and UnitPowerPercent, "player", MANA, false, curves.mana)
-  local critHealthAlpha = gate(critHealth, curves.critHealth and UnitHealthPercent, "player", true, curves.critHealth)
-  local critManaAlpha = gate(critMana, curves.critMana and UnitPowerPercent, "player", MANA, false, curves.critMana)
-  if healthAlpha == nil or manaAlpha == nil then
+  local healthAlpha, healthKnown = gate(lowHealth, curves.health and UnitHealthPercent, "player", true, curves.health)
+  local manaAlpha, manaKnown = gate(lowMana, curves.mana and UnitPowerPercent, "player", MANA, false, curves.mana)
+  local critHealthAlpha, critHealthKnown =
+    gate(critHealth, curves.critHealth and UnitHealthPercent, "player", true, curves.critHealth)
+  local critManaAlpha, critManaKnown =
+    gate(critMana, curves.critMana and UnitPowerPercent, "player", MANA, false, curves.critMana)
+  if not healthKnown or not manaKnown then
+    lowStep = "secret, no curve"
     return -- secret and no curve: nothing known, stay quiet
   end
+  if not critHealthKnown or not critManaKnown then
+    critHealthAlpha, critManaAlpha = 0, 0 -- no answer: the holder stays shut
+  end
   local critical = critHealth and critMana
-  local notCritical = critHealth == false or critMana == false or critHealthAlpha == nil or critManaAlpha == nil
+  local notCritical = critHealth == false or critMana == false or not critHealthKnown or not critManaKnown
   ns.UI.SetLowGates(healthAlpha, manaAlpha, critHealthAlpha, critManaAlpha)
   if notCritical then
     ns.UI.ReleaseLowHold()
   end
   local held = ns.UI.LowHeld()
   if critical and held then
+    lowStep = "held"
     return -- it stays on screen
   end
   local now = clock()
   if not critical and lowLast and now - lowLast < LOW_EVERY then
+    lowStep = "waiting 10 s"
     return
   end
   lowLast = now
@@ -1747,10 +1760,71 @@ function Warnings.CheckLow()
   elseif notCritical or held then
     mode = "rise"
   end
+  lowStep = "shown " .. mode
   ns.UI.ShowLow(L.LOW_HEALTH_MANA, mode)
   if lowHealth and lowMana and not critical and type(C_Timer) == "table" and C_Timer.After then
     C_Timer.After(LOW_EVERY, Warnings.CheckLow) -- still low without a change: again
   end
+end
+
+-- /isistats debug: what the last check saw and decided, and the frames.
+function Warnings.LowDebug(print)
+  local function shown(v)
+    return isSecret(v) and "<secret>" or tostring(v)
+  end
+  print(
+    "low warning:",
+    shown(ns.GetLowWarning()),
+    "step:",
+    lowStep,
+    "hasMana:",
+    tostring(hasMana),
+    "curves:",
+    tostring(curves.health ~= nil) .. "/" .. tostring(curves.critHealth ~= nil),
+    "last:",
+    tostring(lowLast),
+    "now:",
+    tostring(clock())
+  )
+  print(
+    "low values: health",
+    shown(call(UnitHealth, "player")),
+    "/",
+    shown(call(UnitHealthMax, "player")),
+    "mana",
+    shown(call(UnitPower, "player", MANA)),
+    "/",
+    shown(call(UnitPowerMax, "player", MANA))
+  )
+  local f = ns.UI.LowFrames()
+  if not f then
+    print("low frames: none")
+    return
+  end
+  local function face(name, fr)
+    local _, _, _, _, y = fr.text:GetPoint()
+    return string.format(
+      "%s shown=%s visible=%s alpha=%s age=%s y=%s text=%s",
+      name,
+      tostring(fr:IsShown()),
+      tostring(fr:IsVisible()),
+      shown(fr:GetAlpha()),
+      tostring(fr.age),
+      tostring(y),
+      tostring(fr.text:GetText())
+    )
+  end
+  print(
+    "low gates:",
+    shown(f.health:GetAlpha()),
+    shown(f.mana:GetAlpha()),
+    shown(f.critHealth:GetAlpha()),
+    shown(f.critMana:GetAlpha()),
+    "health frame visible:",
+    tostring(f.health:IsVisible())
+  )
+  print(face("riser", f.riser))
+  print(face("holder", f.holder))
 end
 
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.

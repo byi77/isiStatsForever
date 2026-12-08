@@ -1673,8 +1673,8 @@ function UI.SetLowGates(healthAlpha, manaAlpha, critHealthAlpha, critManaAlpha)
   local f = lowFrames()
   f.health:SetAlpha(healthAlpha)
   f.mana:SetAlpha(manaAlpha)
-  f.critHealth:SetAlpha(critHealthAlpha or 0)
-  f.critMana:SetAlpha(critManaAlpha or 0)
+  f.critHealth:SetAlpha(critHealthAlpha) -- never `or 0`: a secret must not be tested
+  f.critMana:SetAlpha(critManaAlpha)
 end
 
 -- The holder is up (and not fading out).
