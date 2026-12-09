@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the low health and mana warning no longer rises again every 10 seconds. It rises once, then stays at the top bobbing gently while the value is at 30% or less, and fades out once you recover. At 10% or less it blinks as well. When the game hides the values in combat, it now follows them right away instead of up to 10 seconds late.
+
 ## 0.15.25 - 2026-12-09
 
 - Fixed: at 10% mana or less (or health) the low warning could show twice: a line rose, faded at the top and came back blinking there, and every 10 seconds another one climbed into it. Now the rising line and the one that stays blinking never show at the same time.

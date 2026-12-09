@@ -1517,11 +1517,13 @@ local banner
 local function bannerMotion(self, age)
   local life = BANNER_IN + BANNER_HOLD + BANNER_OUT
   local left = math.max(0, 1 - age / life)
-  self.text:SetPoint("CENTER", self, "CENTER", 0, BANNER_START + BANNER_RISE * (1 - left * left))
+  local y = BANNER_START + BANNER_RISE * (1 - left * left)
+  self.text:SetPoint("CENTER", self, "CENTER", 0, y)
   local open = smooth(age / (BANNER_IN + 0.35))
   local w = math.max(1, BANNER_LINE * open)
   self.lineL:SetWidth(w)
   self.lineR:SetWidth(w)
+  return y
 end
 
 local function bannerUpdate(self, elapsed)
@@ -1608,10 +1610,11 @@ end
 
 -- ---------------------------------------------------------------- low health and mana
 
--- Warnings.CheckLow (user requests 2026-12-07 / 08): the line looks and moves
--- like the combat banner (rises and fades, the `riser`). Critical: the same
--- line rises, stops at the top of its climb and stays there blinking (the
--- `holder`) until it is no longer critical. One lane per kind ("health",
+-- Warnings.CheckLow (user requests 2026-12-07 / 08 / 09): the line looks like
+-- the combat banner and rises like it, but stops at the top of its climb and
+-- stays there bobbing gently up and down while the value is low (the `riser`,
+-- user request 2026-12-09: stay and bob instead of rising every 10 s); then it
+-- fades out. Critical: the same, blinking as well (the `holder`). One lane per kind ("health",
 -- "mana", "both", user request 2026-12-08: each on its own), all at the same
 -- place; their gates exclude each other, so at most one is seen. A lane holds
 -- gate chains (nested frames) whose alphas are 1 = open, 0 = shut (may be
@@ -1627,8 +1630,19 @@ end
 -- (user request 2026-12-08: up where the alert cards are, a little below them;
 -- the rise ends at +BANNER_START + BANNER_RISE = 120 from the center, so the
 -- text ends some px under the lowest card), period / dim = the holder's blink,
--- leave = its fade-out; risers / riserGates / holdGates = faces and chain lengths per lane.
-local LOW = { below = 150, period = 1.1, dim = 0.3, leave = 0.4, risers = 2, riserGates = 4, holdGates = 2 }
+-- leave = the fade-out; bob / bobPeriod = px up and down and seconds of the bobbing; risers /
+-- riserGates / holdGates = faces and chain lengths per lane.
+local LOW = {
+  below = 150,
+  period = 1.1,
+  dim = 0.3,
+  leave = 0.4,
+  bob = 5,
+  bobPeriod = 1.8,
+  risers = 2,
+  riserGates = 4,
+  holdGates = 2,
+}
 local low -- kind -> lane
 
 local function lowHoldUpdate(self, elapsed)
@@ -1647,9 +1661,14 @@ local function lowHoldUpdate(self, elapsed)
     bannerMotion(self, age)
     alpha = age < BANNER_IN and smooth(age / BANNER_IN) or 1
   else
-    bannerMotion(self, stop)
+    -- at the top: bob, going on upwards where the climb stopped
     local t = age - stop
-    alpha = LOW.dim + (1 - LOW.dim) * (0.5 + 0.5 * math.cos(2 * math.pi * t / LOW.period))
+    local y = bannerMotion(self, stop)
+    self.text:SetPoint("CENTER", self, "CENTER", 0, y + LOW.bob * math.sin(2 * math.pi * t / LOW.bobPeriod))
+    alpha = 1
+    if self.blink then
+      alpha = LOW.dim + (1 - LOW.dim) * (0.5 + 0.5 * math.cos(2 * math.pi * t / LOW.period))
+    end
   end
   self:SetAlpha(alpha * self.fade)
 end
@@ -1684,13 +1703,18 @@ local function lowLane(kind)
     local gates = lowChain(root, LOW.riserGates)
     local face = newBannerFace(gates[#gates])
     face:SetAllPoints(gates[#gates])
-    face:SetScript("OnUpdate", bannerUpdate)
+    face:SetScript("OnUpdate", lowHoldUpdate)
     lane.risers[i], lane.riserGates[i] = face, gates
   end
   lane.holdGates = lowChain(root, LOW.holdGates)
   lane.holder = newBannerFace(lane.holdGates[#lane.holdGates])
   lane.holder:SetAllPoints(lane.holdGates[#lane.holdGates])
   lane.holder:SetScript("OnUpdate", lowHoldUpdate)
+  lane.holder.blink = true
+  lane.faces = { lane.holder }
+  for _, riser in ipairs(lane.risers) do
+    lane.faces[#lane.faces + 1] = riser
+  end
   low[kind] = lane
   return lane
 end
@@ -1718,45 +1742,34 @@ function UI.SetLowGates(kind, risers, hold)
   setGates(lane.holdGates, hold)
 end
 
--- The lane's holder is up (and not fading out).
-function UI.LowHeld(kind)
+-- The lane is up: its faces run (and are not fading out).
+function UI.LowUp(kind)
   local lane = low and low[kind]
   return lane ~= nil and lane.holder:IsShown() and not lane.holder.leaving
 end
 
--- mode "rise": rises and fades; "hold": rises and stays blinking (takes over
--- a riser still climbing, so it seems to stop); "both": each behind its gates
--- (critical unknown: secret values).
-function UI.ShowLow(kind, text, mode)
-  local lane = lowLane(kind)
-  local holder = lane.holder
-  if mode == "hold" or mode == "both" then
-    if not UI.LowHeld(kind) then
-      startBannerFace(holder, text, "bad")
-      holder.fade, holder.leaving = 1, nil
-      local riser = lane.risers[1] -- all risers start together
-      if mode == "hold" and riser:IsShown() and riser.age < BANNER_IN + BANNER_HOLD then
-        holder.age = riser.age
-      end
-      holder:Show()
-    end
-    if mode == "hold" then
-      for _, riser in ipairs(lane.risers) do
-        riser:Hide()
-      end
-      return
-    end
+-- Puts the lane up: every face (risers and holder) starts its climb at the
+-- same moment, so the gates only switch which one is seen, at the same place.
+-- Already up: nothing, the line stays where it is.
+function UI.ShowLow(kind, text)
+  if UI.LowUp(kind) then
+    return
   end
-  for _, riser in ipairs(lane.risers) do
-    startBannerFace(riser, text, "bad")
-    riser:Show()
+  local lane = lowLane(kind)
+  for _, face in ipairs(lane.faces) do
+    startBannerFace(face, text, "bad")
+    face.fade, face.leaving = 1, nil
+    face:Show()
   end
 end
 
--- No longer critical: the holder fades out.
-function UI.ReleaseLowHold(kind)
-  if UI.LowHeld(kind) then
-    low[kind].holder.leaving = true
+-- No longer low: the lane's faces fade out.
+function UI.ReleaseLow(kind)
+  local lane = low and low[kind]
+  if lane and UI.LowUp(kind) then
+    for _, face in ipairs(lane.faces) do
+      face.leaving = true
+    end
   end
 end
 
@@ -1764,10 +1777,9 @@ end
 function UI.HideLow(kind)
   for k, lane in pairs(low or {}) do
     if kind == nil or k == kind then
-      for _, riser in ipairs(lane.risers) do
-        riser:Hide()
+      for _, face in ipairs(lane.faces) do
+        face:Hide()
       end
-      lane.holder:Hide()
     end
   end
 end

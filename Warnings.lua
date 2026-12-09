@@ -1628,33 +1628,32 @@ end
 
 -- ---------------------------------------------------------------- low health and mana
 
--- User requests 2026-12-07 / 08: low health and / or mana (30 % or less) -> a
--- line in the middle that looks and moves like the combat banner (UI.ShowLow),
--- one kind each (user request 2026-12-08): "Wenig Leben!" (health low, mana
--- not), "Wenig Mana!" (mana low, health not), "Wenig Leben und Mana!" (both).
--- At most once every LOW_EVERY seconds per kind, again after that while it
--- lasts. Critical (the kind's values at 10 % or less, for "both" both of them):
--- the line stops at the top of its climb and stays there blinking until it is
--- no longer critical. Characters without mana only get the health kind.
+-- User requests 2026-12-07 / 08 / 09: low health and / or mana (30 % or less)
+-- -> a line in the middle that looks like the combat banner and rises like it,
+-- then stays at the top of its climb bobbing gently while it lasts (user
+-- request 2026-12-09, instead of a new line every 10 s), and fades out once
+-- it is over (UI.ShowLow / UI.ReleaseLow). One kind each (user request
+-- 2026-12-08): "Wenig Leben!" (health low, mana not), "Wenig Mana!" (mana low,
+-- health not), "Wenig Leben und Mana!" (both). Critical (the kind's values at
+-- 10 % or less, for "both" both of them): it blinks as well. Characters without
+-- mana only get the health kind.
 -- UnitHealth is declared SecretReturns and is secret even out of combat in
 -- Forever (debug 2026-12-08); mana may be secret too: a secret is never
--- compared. Then the faces sit behind gates from UnitHealthPercent /
+-- compared. So every kind sits behind gates from UnitHealthPercent /
 -- UnitPowerPercent with gate curves (low: 1 up to the limit, high: 1 above it,
--- crit: 1 up to 10 %, calm: 1 above 10 %), so a kind is only seen while its
--- condition holds, and the kinds exclude each other. The addon cannot know then
--- whether a line was seen, so it starts one on a health or mana change at most
--- every LOW_EVERY seconds, seen or not (up to LOW_EVERY seconds late); with
--- critical unknown riser and holder both run, the riser behind "not critical",
--- the holder behind "critical", so only one of them is seen (bug 2026-12-09: both
--- were seen at 10 % or less, the line came twice). Plain values decide exactly.
+-- crit: 1 up to 10 %, calm: 1 above 10 %), set on every health / mana change:
+-- the riser (bobbing) behind low and calm, the holder (bobbing and blinking)
+-- behind crit, so only one of them is seen (bug 2026-12-09: both were seen at
+-- 10 % or less, the line came twice), and the kinds exclude each other. A lane
+-- stays up while its kind is possible (plain values: while it is low; secret:
+-- the gates decide, so with secrets a line shows at once at the top when the
+-- value drops, without the climb). Plain values decide exactly.
 local LOW_LIMIT, CRIT_LIMIT = 0.3, 0.1 -- at or below
 local LOW_EDGE = 0.0005 -- the curve edge starts at the limit, so the limit itself counts
-local LOW_EVERY = 10
 local LOW_TEST_SECONDS = 6
 local MANA = 0
 local LOW_KINDS = { "health", "mana", "both" }
 local LOW_TEXT = { health = "LOW_HEALTH", mana = "LOW_MANA", both = "LOW_HEALTH_MANA" }
-local lowLast = {} -- kind -> GetTime() of the last line started
 local hasMana -- last plain answer: the character has a mana bar
 local curves = {} -- low, high, crit, calm (gate curves; the same for health and mana)
 local lowStep = "never" -- where the last check ended (/isistats debug)
@@ -1721,71 +1720,39 @@ local function manaPercent(curve)
 end
 
 -- What one kind needs from the two values: its riser gates (one list per
--- riser face), holder gates and plain answers (nil = unknown) for "can it be"
--- and "is it critical". Riser = low and not critical, holder = critical.
+-- riser face), holder gates and the plain answer (nil = unknown) for "can it
+-- be". Riser = low and not critical, holder = critical.
 local function kindState(kind, h, m)
   if kind == "health" then
     return {
       risers = { { h.lowA, m.highA, h.calmA } },
       hold = { h.critA, m.highA },
       possible = h.low ~= false and m.low ~= true,
-      active = h.low == true and m.low == false,
-      critical = h.crit,
     }
   elseif kind == "mana" then
     return {
       risers = { { m.lowA, h.highA, m.calmA } },
       hold = { m.critA, h.highA },
       possible = m.low ~= false and h.low ~= true,
-      active = m.low == true and h.low == false,
-      critical = m.crit,
     }
-  end
-  local critical
-  if h.crit == false or m.crit == false then
-    critical = false
-  elseif h.crit and m.crit then
-    critical = true
   end
   return {
     -- not critical = health above 10 % or mana above 10 %: two risers
     risers = { { h.lowA, m.lowA, h.calmA }, { h.lowA, m.lowA, h.critA, m.calmA } },
     hold = { h.critA, m.critA },
     possible = h.low ~= false and m.low ~= false,
-    active = h.low == true and m.low == true,
-    critical = critical,
   }
 end
 
-local function checkKind(kind, h, m, now)
+local function checkKind(kind, h, m)
   local k = kindState(kind, h, m)
   if not k.possible then
-    ns.UI.HideLow(kind)
+    ns.UI.ReleaseLow(kind)
     return kind .. " no"
   end
   ns.UI.SetLowGates(kind, k.risers, k.hold)
-  if k.critical == false then
-    ns.UI.ReleaseLowHold(kind)
-  end
-  local held = ns.UI.LowHeld(kind)
-  if k.critical and held then
-    return kind .. " held"
-  end
-  if not k.critical and lowLast[kind] and now - lowLast[kind] < LOW_EVERY then
-    return kind .. " waiting"
-  end
-  lowLast[kind] = now
-  local mode = "both"
-  if k.critical then
-    mode = "hold"
-  elseif k.critical == false or held then
-    mode = "rise"
-  end
-  ns.UI.ShowLow(kind, L[LOW_TEXT[kind]], mode)
-  if k.active and not k.critical and type(C_Timer) == "table" and C_Timer.After then
-    C_Timer.After(LOW_EVERY, Warnings.CheckLow) -- still low without a change: again
-  end
-  return kind .. " shown " .. mode
+  ns.UI.ShowLow(kind, L[LOW_TEXT[kind]])
+  return kind .. " up"
 end
 
 function Warnings.CheckLow()
@@ -1813,17 +1780,16 @@ function Warnings.CheckLow()
   if hasMana then
     m = lowValue(call(UnitPower, "player", MANA), maxMana, manaPercent)
   else
-    m = { low = false, crit = false, lowA = 0, highA = 1, critA = 0, known = true }
+    m = { low = false, crit = false, lowA = 0, highA = 1, critA = 0, calmA = 1, known = true }
   end
   if not h.known or not m.known then
     lowStep = "secret, no curve"
     ns.UI.HideLow()
     return
   end
-  local now = clock()
   local steps = {}
   for _, kind in ipairs(LOW_KINDS) do
-    steps[#steps + 1] = checkKind(kind, h, m, now)
+    steps[#steps + 1] = checkKind(kind, h, m)
   end
   lowStep = table.concat(steps, ", ")
 end
@@ -1886,8 +1852,8 @@ end
 -- warning (UnitHealthPercent / UnitPowerPercent into the gates' SetAlpha), with
 -- a curve that is 1 at any share, so it shows at full health: tells whether
 -- the faces and the secret gates work, apart from the limits. Like a real
--- warning only one face: the riser, or with "hold" the holder (stops at the
--- top and blinks). "plain": plain 1s in the riser's gates. Real checks wait
+-- warning only one face is seen: the riser (stays bobbing), or with "hold" the
+-- holder (bobbing and blinking). "plain": plain 1s in the riser's gates. Real checks wait
 -- LOW_TEST_SECONDS, then set the gates back.
 function Warnings.LowTest(variant)
   local plainGates, hold = variant == "plain", variant == "hold"
@@ -1904,11 +1870,10 @@ function Warnings.LowTest(variant)
   ns.UI.HideLow()
   if hold then
     ns.UI.SetLowGates("both", {}, { h, m })
-    ns.UI.ShowLow("both", L.LOW_HEALTH_MANA, "hold")
   else
     ns.UI.SetLowGates("both", { { h, m } }, nil)
-    ns.UI.ShowLow("both", L.LOW_HEALTH_MANA, "rise")
   end
+  ns.UI.ShowLow("both", L.LOW_HEALTH_MANA)
 end
 
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.
