@@ -15,7 +15,7 @@
 - **Fishing pole warning**: red row while a fishing pole is equipped; when combat starts with it, a screen warning, once per fight.
 - **Warnings that don't nag**: every screen warning shows for 5 seconds, then goes away, and comes back briefly every 3 minutes while the cause lasts (gathering tracking off and Resurrection Sickness stay on screen silently). Silent by default, a warning sound can be switched on in the settings.
 - **Gathering tracking warning**: a text that stays on screen, without sound, while you have herbalism or mining and Find Herbs / Find Minerals is off (e.g. after a death).
-- **Class and gear warnings**: screen reminders for low soul shards, low ammo, Cheetah / Pack aspect in combat, an unhappy or missing pet, missing Battle Shout, Defensive Stance without a shield, missing poisons, imbues and self buffs, low reagents, broken gear, and a short hint when you carry a debuff you can remove yourself.
+- **Class and gear warnings**: screen reminders for low soul shards, low ammo, Cheetah / Pack aspect in combat (out of combat a calm hint when it goes on), Aspect of the Hawk not on (fine with the Monkey), missing Trueshot Aura, an unhappy or missing pet, missing Battle Shout, Defensive Stance without a shield, missing poisons, imbues and self buffs, low reagents, broken gear, and a short hint when you carry a debuff you can remove yourself.
 - **Flight times**: every whole flight you take is measured and saved on your own install; measured times of many routes ship with the addon, and your own measurement always wins. The flight map tooltip shows the time of each flight point (or a ~ estimate from saved stretches), and during the flight a bar shows start -> destination with the time left (counting up when the time is not known yet), with a mark for every stop on the way. Frequent Flier times are kept apart, and a /reload during a flight keeps the measurement.
 - **Loot time**: quest items and gear you loot show in their tooltip when and where you looted them (one grey line, not for consumables).
 - **Destroyed items**: a chat line with the item you just destroyed and how many, and "Last destroyed" in its tooltip.
@@ -24,7 +24,7 @@
 - **Professions** at their rank's maximum, time to the maximum weapon skill, gold per hour, hearthstone cooldown, repair costs (automatic repair optional), time per level.
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Gear durability**, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs per session, flight statistics.
-- **Low health and mana**: a rising line in the middle of the screen at 30% health or mana or less (each on its own, or both); at 10% it stays on screen blinking.
+- **Low health and mana**: at 30% health or mana or less (each on its own, or both) a line rises in the middle of the screen and stays there, bobbing gently, until you recover; at 10% it blinks as well.
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.
 - **Damage meter reset**: Blizzard's damage meter starts empty in every group you join, at the first fight or after 60 seconds, so short layer-hop groups keep your numbers.
 - **Chat history**: Up / Down in the chat input step through your sent lines, also after a restart.
