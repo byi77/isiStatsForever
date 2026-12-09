@@ -135,7 +135,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `aspect_info` = out of combat a calm `accent` notice 5 s, silent, when one of them goes on; `aspect_hawk` = yellow
   reminder while none of `FINE_ASPECTS` is on (Hawk ranks 13165 / 14318-14322 / 25296, Monkey 13163), only once a
   hawk rank is known and not while Cheetah / Pack is on. Aspect of the Falcon 469145 ("Gerfalke") left out: only item
-  231891 teaches it and that item has no ItemSparse entry in Forever (Season of Discovery leftover, not obtainable). Self buffs and reagents are tables generated from
+  231891 teaches it and that item has no ItemSparse entry in Forever 1.60.1.71309 (no name / text), so not obtainable
+  as far as the data tells. Judge Forever only by its own data and the game, never by Season of Discovery, Classic
+  Era or retail knowledge (user 2026-12-09). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only

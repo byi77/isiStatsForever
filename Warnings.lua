@@ -70,8 +70,9 @@ local DAZE_ASPECTS = { 5118, 13159 } -- Aspect of the Cheetah, Aspect of the Pac
 -- User request 2026-12-09: a hunter should have Aspect of the Hawk on, Monkey is
 -- fine too. Game data 1.60.1.71309 (SkillLineAbility 50, SpellLevels): Hawk ranks
 -- at 10, 18, 28, 38, 48, 58, 60; Monkey 13163. Left out: Aspect of the Falcon
--- 469145 ("Gerfalke"), taught only by item 231891, which has no ItemSparse entry
--- (no name) in Forever: a Season of Discovery leftover, not in the game.
+-- 469145 ("Gerfalke"): in the Forever data only item 231891 teaches it, and that
+-- item has no ItemSparse entry (no name, no text), so it is not obtainable as far
+-- as the data tells. Re-check in game if a hunter ever has it.
 local HAWK_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296 }
 local FINE_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163 }
 local CALL_PET = { 883 }
