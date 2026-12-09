@@ -91,16 +91,20 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   a riser still climbing is taken over at its age; while it stays no new line of that kind. Not dead; switch
   `db.lowWarning` (default on). Player health is secret even out of combat in Forever (debug 2026-12-08): every
   value goes through `UnitHealthPercent` / `UnitPowerPercent` with gate curves (`U.gateCurve(limit, edge[, inverse])`
-  in Util.lua: linear with a steep edge from limit to limit + 0.0005; low, not-low (inverse), crit) into the alphas
-  of gate frames (as the VIP cross). Each lane (`lowLane`) holds a riser chain (two gates) and a holder chain:
-  health = low H x not-low M (holder crit H x not-low M), mana = low M x not-low H, both = low H x low M (holder crit
-  H x crit M), so at most one kind is seen. With secrets a line starts on suspicion on a health / mana event at most
+  in Util.lua: linear with a steep edge from limit to limit + 0.0005; low, not-low (inverse), crit, calm = not-crit
+  (inverse)) into the alphas of gate frames (as the VIP cross). Each lane (`lowLane`) holds riser chains (`LOW.risers`
+  faces, `LOW.riserGates` gates each) and a holder chain; `UI.SetLowGates(kind, {riser lists}, holder list)`:
+  health = low H x not-low M x calm H (holder crit H x not-low M), mana = low M x not-low H x calm M (holder crit M x
+  not-low H), both = two risers low H x low M x calm H and low H x low M x crit H x calm M ("not both critical" is an
+  or) (holder crit H x crit M), so at most one kind and per kind riser or holder is seen (bug 2026-12-09: without the
+  calm gate riser and holder both showed at 10 % or less with secrets, the line came twice). UI.lua is close to Lua
+  5.1's 200 main-chunk locals: new constants into existing tables (`LOW`), helpers inside functions. With secrets a line starts on suspicion on a health / mana event at most
   every 10 s per kind, seen or not (up to 10 s late); with critical unknown riser and holder both run behind their
   gates. Gate alphas are never compared or tested (`gate` returns a known flag). `Enum.LuaCurveType.Step` evaluated
   right in game (1 / 0), linear is kept as it is unambiguous. `/isistats debug` prints `Warnings.LowDebug` (steps per
   kind, values, curves at 20 % / 50 %, faces). Hidden `/isistats lowtest` (`Warnings.LowTest`, not in the help): the
-  `both` lane through the real API path with curves that are 1 at any share (`lowtest plain`: plain 1s); real checks
-  wait 6 s. Checked in game 2026-12-08: both lowtests visible; a real low state not yet.
+  `both` lane's riser through the real API path with curves that are 1 at any share (`lowtest hold`: the holder only,
+  `lowtest plain`: plain 1s); one face only, like a real warning; real checks wait 6 s. Checked in game 2026-12-08: both lowtests visible; 2026-12-09 a real low mana state showed twice (fixed by the calm gate, fix not yet checked in game).
 - Minimap tracking: `C_Minimap.GetTrackingInfo(i)` (`spellID`, `active`), events
   `MINIMAP_UPDATE_TRACKING` and `CVAR_UPDATE` for `minimapTrackedInfov4` (as Blizzard's tracking button in the
   Mainline Minimap.lua that Forever loads; bug 2026-11-29: no warning after switching off), plus the 30 s ticker

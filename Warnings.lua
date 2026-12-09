@@ -1640,11 +1640,13 @@ end
 -- Forever (debug 2026-12-08); mana may be secret too: a secret is never
 -- compared. Then the faces sit behind gates from UnitHealthPercent /
 -- UnitPowerPercent with gate curves (low: 1 up to the limit, high: 1 above it,
--- crit: 1 up to 10 %), so a kind is only seen while its condition holds, and
--- the kinds exclude each other. The addon cannot know then whether a line was
--- seen, so it starts one on a health or mana change at most every LOW_EVERY
--- seconds, seen or not (up to LOW_EVERY seconds late); with critical unknown
--- riser and holder both run, each behind its gates. Plain values decide exactly.
+-- crit: 1 up to 10 %, calm: 1 above 10 %), so a kind is only seen while its
+-- condition holds, and the kinds exclude each other. The addon cannot know then
+-- whether a line was seen, so it starts one on a health or mana change at most
+-- every LOW_EVERY seconds, seen or not (up to LOW_EVERY seconds late); with
+-- critical unknown riser and holder both run, the riser behind "not critical",
+-- the holder behind "critical", so only one of them is seen (bug 2026-12-09: both
+-- were seen at 10 % or less, the line came twice). Plain values decide exactly.
 local LOW_LIMIT, CRIT_LIMIT = 0.3, 0.1 -- at or below
 local LOW_EDGE = 0.0005 -- the curve edge starts at the limit, so the limit itself counts
 local LOW_EVERY = 10
@@ -1654,7 +1656,7 @@ local LOW_KINDS = { "health", "mana", "both" }
 local LOW_TEXT = { health = "LOW_HEALTH", mana = "LOW_MANA", both = "LOW_HEALTH_MANA" }
 local lowLast = {} -- kind -> GetTime() of the last line started
 local hasMana -- last plain answer: the character has a mana bar
-local curves = {} -- low, high, crit (gate curves; the same for health and mana)
+local curves = {} -- low, high, crit, calm (gate curves; the same for health and mana)
 local lowStep = "never" -- where the last check ended (/isistats debug)
 local lowTestUntil = 0 -- /isistats lowtest: real checks wait until then
 
@@ -1694,15 +1696,19 @@ end
 -- percent(curve) = the API's share through a curve.
 local function lowValue(now, max, percent)
   local v = { low = below(now, max, LOW_LIMIT), crit = below(now, max, CRIT_LIMIT) }
-  local high
+  local high, calm
   if v.low ~= nil then
     high = not v.low
   end
-  local ok1, ok2, ok3
+  if v.crit ~= nil then
+    calm = not v.crit
+  end
+  local ok1, ok2, ok3, ok4
   v.lowA, ok1 = gate(v.low, percent, curves.low)
   v.highA, ok2 = gate(high, percent, curves.high)
   v.critA, ok3 = gate(v.crit, percent, curves.crit)
-  v.known = ok1 and ok2 and ok3
+  v.calmA, ok4 = gate(calm, percent, curves.calm)
+  v.known = ok1 and ok2 and ok3 and ok4
   return v
 end
 
@@ -1714,19 +1720,22 @@ local function manaPercent(curve)
   return call(UnitPowerPercent, "player", MANA, false, curve)
 end
 
--- What one kind needs from the two values: its riser gates, holder gates and
--- plain answers (nil = unknown) for "can it be" and "is it critical".
+-- What one kind needs from the two values: its riser gates (one list per
+-- riser face), holder gates and plain answers (nil = unknown) for "can it be"
+-- and "is it critical". Riser = low and not critical, holder = critical.
 local function kindState(kind, h, m)
   if kind == "health" then
     return {
-      gates = { h.lowA, m.highA, h.critA, m.highA },
+      risers = { { h.lowA, m.highA, h.calmA } },
+      hold = { h.critA, m.highA },
       possible = h.low ~= false and m.low ~= true,
       active = h.low == true and m.low == false,
       critical = h.crit,
     }
   elseif kind == "mana" then
     return {
-      gates = { m.lowA, h.highA, m.critA, h.highA },
+      risers = { { m.lowA, h.highA, m.calmA } },
+      hold = { m.critA, h.highA },
       possible = m.low ~= false and h.low ~= true,
       active = m.low == true and h.low == false,
       critical = m.crit,
@@ -1739,7 +1748,9 @@ local function kindState(kind, h, m)
     critical = true
   end
   return {
-    gates = { h.lowA, m.lowA, h.critA, m.critA },
+    -- not critical = health above 10 % or mana above 10 %: two risers
+    risers = { { h.lowA, m.lowA, h.calmA }, { h.lowA, m.lowA, h.critA, m.calmA } },
+    hold = { h.critA, m.critA },
     possible = h.low ~= false and m.low ~= false,
     active = h.low == true and m.low == true,
     critical = critical,
@@ -1752,8 +1763,7 @@ local function checkKind(kind, h, m, now)
     ns.UI.HideLow(kind)
     return kind .. " no"
   end
-  local g = k.gates
-  ns.UI.SetLowGates(kind, g[1], g[2], g[3], g[4])
+  ns.UI.SetLowGates(kind, k.risers, k.hold)
   if k.critical == false then
     ns.UI.ReleaseLowHold(kind)
   end
@@ -1841,16 +1851,21 @@ function Warnings.LowDebug(print)
     return shown(v)
   end
   print(
-    "low curves 20%/50%: low",
+    "low curves 20%/50% (crit, calm 5%/20%): low",
     at(curves.low, 0.2) .. "/" .. at(curves.low, 0.5),
     "high",
     at(curves.high, 0.2) .. "/" .. at(curves.high, 0.5),
     "crit",
-    at(curves.crit, 0.2) .. "/" .. at(curves.crit, 0.5)
+    at(curves.crit, 0.05) .. "/" .. at(curves.crit, 0.2),
+    "calm",
+    at(curves.calm, 0.05) .. "/" .. at(curves.calm, 0.2)
   )
   for kind, lane in pairs(ns.UI.LowFrames() or {}) do
-    for _, name in ipairs({ "riser", "holder" }) do
-      local fr = lane[name]
+    local faces = { holder = lane.holder }
+    for i, riser in ipairs(lane.risers) do
+      faces["riser" .. i] = riser
+    end
+    for name, fr in pairs(faces) do
       local _, _, _, _, y = fr.text:GetPoint()
       print(
         string.format(
@@ -1870,9 +1885,12 @@ end
 -- /isistats lowtest: the "both" lane through the same API path as a real
 -- warning (UnitHealthPercent / UnitPowerPercent into the gates' SetAlpha), with
 -- a curve that is 1 at any share, so it shows at full health: tells whether
--- the faces and the secret gates work, apart from the limits. "plain": plain
--- 1s in the gates. Real checks wait LOW_TEST_SECONDS, then set the gates back.
-function Warnings.LowTest(plainGates)
+-- the faces and the secret gates work, apart from the limits. Like a real
+-- warning only one face: the riser, or with "hold" the holder (stops at the
+-- top and blinks). "plain": plain 1s in the riser's gates. Real checks wait
+-- LOW_TEST_SECONDS, then set the gates back.
+function Warnings.LowTest(variant)
+  local plainGates, hold = variant == "plain", variant == "hold"
   local open = not plainGates and U.gateCurve(1, LOW_EDGE)
   local h = open and call(UnitHealthPercent, "player", true, open)
   local m = open and call(UnitPowerPercent, "player", MANA, false, open)
@@ -1884,8 +1902,13 @@ function Warnings.LowTest(plainGates)
   end
   lowTestUntil = clock() + LOW_TEST_SECONDS
   ns.UI.HideLow()
-  ns.UI.SetLowGates("both", h, m, h, m)
-  ns.UI.ShowLow("both", L.LOW_HEALTH_MANA, "both")
+  if hold then
+    ns.UI.SetLowGates("both", {}, { h, m })
+    ns.UI.ShowLow("both", L.LOW_HEALTH_MANA, "hold")
+  else
+    ns.UI.SetLowGates("both", { { h, m } }, nil)
+    ns.UI.ShowLow("both", L.LOW_HEALTH_MANA, "rise")
+  end
 end
 
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.
@@ -1893,6 +1916,7 @@ function Warnings.SetupLow()
   curves.low = U.gateCurve(LOW_LIMIT, LOW_EDGE)
   curves.high = U.gateCurve(LOW_LIMIT, LOW_EDGE, true)
   curves.crit = U.gateCurve(CRIT_LIMIT, LOW_EDGE)
+  curves.calm = U.gateCurve(CRIT_LIMIT, LOW_EDGE, true)
   local events = CreateFrame("Frame")
   for event in pairs(Warnings.LOW_EVENTS) do
     pcall(events.RegisterUnitEvent, events, event, "player")

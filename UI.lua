@@ -1614,15 +1614,21 @@ end
 -- `holder`) until it is no longer critical. One lane per kind ("health",
 -- "mana", "both", user request 2026-12-08: each on its own), all at the same
 -- place; their gates exclude each other, so at most one is seen. A lane holds
--- two gate chains of two frames each, whose alphas are 1 = open, 0 = shut (may
--- be secret, from a gate curve: SetAlpha takes secrets): one for the riser,
--- one for the holder.
+-- gate chains (nested frames) whose alphas are 1 = open, 0 = shut (may be
+-- secret, from a gate curve: SetAlpha takes secrets): one per riser face and
+-- one for the holder. A riser's chain also holds "not critical", the holder's
+-- "critical", so the two never show at once, also when critical is secret (bug
+-- 2026-12-09: both ran behind open gates at 10 % or less, a line rose, faded at
+-- the top and came back blinking there, and every 10 s a new one climbed into
+-- it). "Not critical" of the combined kind is "health above 10 % or mana above
+-- 10 %", an or that one chain cannot hold: it gets two risers (health not
+-- critical / health critical but mana not), which exclude each other too.
 -- LOW: below = px from the alert cards' bottom edge down to the lanes' center
 -- (user request 2026-12-08: up where the alert cards are, a little below them;
 -- the rise ends at +BANNER_START + BANNER_RISE = 120 from the center, so the
 -- text ends some px under the lowest card), period / dim = the holder's blink,
--- leave = its fade-out.
-local LOW = { below = 150, period = 1.1, dim = 0.3, leave = 0.4 }
+-- leave = its fade-out; risers / riserGates / holdGates = faces and chain lengths per lane.
+local LOW = { below = 150, period = 1.1, dim = 0.3, leave = 0.4, risers = 2, riserGates = 4, holdGates = 2 }
 local low -- kind -> lane
 
 local function lowHoldUpdate(self, elapsed)
@@ -1648,12 +1654,15 @@ local function lowHoldUpdate(self, elapsed)
   self:SetAlpha(alpha * self.fade)
 end
 
-local function lowChain(root)
-  local a = CreateFrame("Frame", nil, root)
-  a:SetAllPoints(root)
-  local b = CreateFrame("Frame", nil, a)
-  b:SetAllPoints(a)
-  return a, b
+-- `n` nested frames on `root`; the last one parents the face.
+local function lowChain(root, n)
+  local gates, parent = {}, root
+  for i = 1, n do
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetAllPoints(parent)
+    gates[i], parent = f, f
+  end
+  return gates
 end
 
 local function lowLane(kind)
@@ -1670,27 +1679,43 @@ local function lowLane(kind)
   end
   root:SetFrameStrata("HIGH")
   root:EnableMouse(false)
-  local lane = { root = root }
-  lane.gateA, lane.gateB = lowChain(root)
-  lane.holdA, lane.holdB = lowChain(root)
-  lane.riser = newBannerFace(lane.gateB)
-  lane.riser:SetAllPoints(lane.gateB)
-  lane.riser:SetScript("OnUpdate", bannerUpdate)
-  lane.holder = newBannerFace(lane.holdB)
-  lane.holder:SetAllPoints(lane.holdB)
+  local lane = { root = root, risers = {}, riserGates = {} }
+  for i = 1, LOW.risers do
+    local gates = lowChain(root, LOW.riserGates)
+    local face = newBannerFace(gates[#gates])
+    face:SetAllPoints(gates[#gates])
+    face:SetScript("OnUpdate", bannerUpdate)
+    lane.risers[i], lane.riserGates[i] = face, gates
+  end
+  lane.holdGates = lowChain(root, LOW.holdGates)
+  lane.holder = newBannerFace(lane.holdGates[#lane.holdGates])
+  lane.holder:SetAllPoints(lane.holdGates[#lane.holdGates])
   lane.holder:SetScript("OnUpdate", lowHoldUpdate)
   low[kind] = lane
   return lane
 end
 
 -- The gates of one lane, also while a face runs (a secret gate follows every
--- change): a, b for the riser, holdA, holdB for the holder.
-function UI.SetLowGates(kind, a, b, holdA, holdB)
+-- change): risers = one alpha list per riser face (missing = that face shut),
+-- hold = the holder's list. A list shorter than its chain leaves the rest
+-- open. Never `or 0` on a value: a secret must not be tested.
+function UI.SetLowGates(kind, risers, hold)
+  local function setGates(gates, alphas)
+    for i, gate in ipairs(gates) do
+      if not alphas then
+        gate:SetAlpha(i == 1 and 0 or 1)
+      elseif i <= #alphas then
+        gate:SetAlpha(alphas[i])
+      else
+        gate:SetAlpha(1)
+      end
+    end
+  end
   local lane = lowLane(kind)
-  lane.gateA:SetAlpha(a)
-  lane.gateB:SetAlpha(b)
-  lane.holdA:SetAlpha(holdA) -- never `or 0`: a secret must not be tested
-  lane.holdB:SetAlpha(holdB)
+  for i, gates in ipairs(lane.riserGates) do
+    setGates(gates, risers[i])
+  end
+  setGates(lane.holdGates, hold)
 end
 
 -- The lane's holder is up (and not fading out).
@@ -1704,23 +1729,28 @@ end
 -- (critical unknown: secret values).
 function UI.ShowLow(kind, text, mode)
   local lane = lowLane(kind)
-  local riser, holder = lane.riser, lane.holder
+  local holder = lane.holder
   if mode == "hold" or mode == "both" then
     if not UI.LowHeld(kind) then
       startBannerFace(holder, text, "bad")
       holder.fade, holder.leaving = 1, nil
+      local riser = lane.risers[1] -- all risers start together
       if mode == "hold" and riser:IsShown() and riser.age < BANNER_IN + BANNER_HOLD then
         holder.age = riser.age
       end
       holder:Show()
     end
     if mode == "hold" then
-      riser:Hide()
+      for _, riser in ipairs(lane.risers) do
+        riser:Hide()
+      end
       return
     end
   end
-  startBannerFace(riser, text, "bad")
-  riser:Show()
+  for _, riser in ipairs(lane.risers) do
+    startBannerFace(riser, text, "bad")
+    riser:Show()
+  end
 end
 
 -- No longer critical: the holder fades out.
@@ -1734,7 +1764,9 @@ end
 function UI.HideLow(kind)
   for k, lane in pairs(low or {}) do
     if kind == nil or k == kind then
-      lane.riser:Hide()
+      for _, riser in ipairs(lane.risers) do
+        riser:Hide()
+      end
       lane.holder:Hide()
     end
   end

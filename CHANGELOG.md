@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: at 10% mana or less (or health) the low warning could show twice: a line rose, faded at the top and came back blinking there, and every 10 seconds another one climbed into it. Now the rising line and the one that stays blinking never show at the same time.
+
 ## 0.15.24 - 2026-12-08
 
 - Added: `/isistats debug` also shows the state of the low health and mana warning (values, last decision, frames).

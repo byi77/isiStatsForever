@@ -4311,7 +4311,7 @@ do
   Enum = Enum or {}
   Enum.LuaCurveType = { Linear = 0, Step = 1 }
   local SECRET = {}
-  local health, mana, maxMana, dead, secretHealth, clock = 2000, 500, 1000, false, false, 100
+  local health, mana, maxMana, dead, secretHealth, secretMana, clock = 2000, 500, 1000, false, false, false, 100
   issecretvalue = function(v)
     return v == SECRET
   end
@@ -4325,6 +4325,9 @@ do
     return secretHealth and SECRET or health
   end
   UnitPower = function(_, power)
+    if power == 0 and secretMana then
+      return SECRET
+    end
     return power == 0 and mana or 0
   end
   UnitPowerMax = function(_, power)
@@ -4383,13 +4386,33 @@ do
     local lanes = ns.UI.LowFrames()
     return lanes and lanes[kind]
   end
+  -- A chain is shut when one of its alphas is a plain 0 (a secret may be open).
+  local function open(gates)
+    for _, g in ipairs(gates) do
+      if g.alpha == 0 then
+        return false
+      end
+    end
+    return true
+  end
+  -- A riser face running behind a chain that is not plainly shut.
   local function rising(kind)
     local l = lane(kind)
-    return l and l.riser.shown or false
+    for i, riser in ipairs(l and l.risers or {}) do
+      if riser.shown and open(l.riserGates[i]) then
+        return true
+      end
+    end
+    return false
   end
   local function holding(kind)
     local l = lane(kind)
     return l and l.holder.shown or false
+  end
+  -- The holder could be seen: running and its chain not plainly shut.
+  local function holdingOpen(kind)
+    local l = lane(kind)
+    return holding(kind) and open(l.holdGates)
   end
   local function quiet()
     return not rising("health")
@@ -4400,11 +4423,16 @@ do
       and not holding("both")
   end
   local function finish(kind)
-    local riser = lane(kind).riser
-    riser.scripts.OnUpdate(riser, 5)
+    for _, riser in ipairs(lane(kind).risers) do
+      riser.scripts.OnUpdate(riser, 5)
+    end
   end
   local function trackY(kind)
-    for _, face in ipairs({ lane(kind).riser, lane(kind).holder }) do
+    local faces = { lane(kind).holder }
+    for _, riser in ipairs(lane(kind).risers) do
+      faces[#faces + 1] = riser
+    end
+    for _, face in ipairs(faces) do
       face.text.SetPoint = function(self, _, _, _, _, y)
         self.y = y
       end
@@ -4418,14 +4446,14 @@ do
   mana = 300
   W.CheckLow()
   check(rising("mana") and not rising("health") and not rising("both"), "low mana alone: the mana line")
-  check(lane("mana").riser.shownText == ns.L.LOW_MANA, "low mana alone: its text")
+  check(lane("mana").risers[1].shownText == ns.L.LOW_MANA, "low mana alone: its text")
   check(not ns.UI.LowFrames().health or not rising("health"), "low mana alone: no health line")
   finish("mana")
   clock = 105
   mana, health = 500, 1200
   W.CheckLow()
   check(rising("health") and not rising("mana") and not rising("both"), "low health alone: the health line")
-  check(lane("health").riser.shownText == ns.L.LOW_HEALTH, "low health alone: its text")
+  check(lane("health").risers[1].shownText == ns.L.LOW_HEALTH, "low health alone: its text")
   finish("health")
   clock = 106
   health, mana = 1240, 300
@@ -4437,11 +4465,12 @@ do
   check(rising("both") and not rising("health"), "exactly 30% health and 30% mana - the combined line only")
   local both = lane("both")
   trackY("both")
-  check(both.riser.shownText == ns.L.LOW_HEALTH_MANA, "combined: its text")
-  check(both.gateA.alpha == 1 and both.gateB.alpha == 1, "combined: plain values open both gates")
-  check(both.holdA.alpha == 0 and both.holdB.alpha == 0, "combined: not critical - holder gates shut")
+  check(both.risers[1].shownText == ns.L.LOW_HEALTH_MANA, "combined: its text")
+  check(open(both.riserGates[1]), "combined: plain values open the first riser's gates")
+  check(not open(both.riserGates[2]), "combined: health not critical - the second riser is shut")
+  check(both.holdGates[1].alpha == 0 and both.holdGates[2].alpha == 0, "combined: not critical - holder gates shut")
   check(#timers >= 1 and timers[#timers].delay == 10, "combined: looks again after 10 s")
-  local riser = both.riser
+  local riser = both.risers[1]
   riser.scripts.OnUpdate(riser, 0.1)
   local y1 = riser.text.y
   riser.scripts.OnUpdate(riser, 0.5)
@@ -4463,7 +4492,8 @@ do
   local holder = both.holder
   check(holding("both") and not rising("both"), "critical: the holder takes over the climbing line")
   check(holder.age > 0.5, "critical: it keeps the climb where the line was")
-  check(both.holdA.alpha == 1 and both.holdB.alpha == 1, "critical: holder gates open")
+  check(open(both.holdGates), "critical: holder gates open")
+  check(not open(both.riserGates[1]) and not open(both.riserGates[2]), "critical: riser gates shut")
   holder.scripts.OnUpdate(holder, 1)
   local top = holder.text.y
   holder.scripts.OnUpdate(holder, 3)
@@ -4498,16 +4528,24 @@ do
   W.CheckLow()
   check(not rising("health") and not holding("health"), "secret health, mana 5%: no health-only line")
   check(holding("mana"), "secret health, mana 5%: the mana line stays (critical mana)")
-  check(lane("mana").gateB.alpha == SECRET, "secret health: the mana line's 'health not low' gate is the secret")
+  check(
+    lane("mana").riserGates[1][2].alpha == SECRET,
+    "secret health: the mana line's 'health not low' gate is the secret"
+  )
   check(rising("both") and holding("both"), "secret health, mana 5%: combined riser and holder behind their gates")
-  check(both.gateA.alpha == SECRET and both.gateB.alpha == 1, "secret health goes straight into SetAlpha")
-  check(both.holdA.alpha == SECRET and both.holdB.alpha == 1, "secret health into the holder gate too")
+  check(
+    both.riserGates[1][1].alpha == SECRET and both.riserGates[1][2].alpha == 1,
+    "secret health goes straight into SetAlpha"
+  )
+  check(both.riserGates[1][3].alpha == SECRET, "secret health: the riser waits behind 'health not critical'")
+  check(not open(both.riserGates[2]), "secret health, mana 5%: the second riser (mana not critical) is shut")
+  check(both.holdGates[1].alpha == SECRET and both.holdGates[2].alpha == 1, "secret health into the holder gate too")
   clock = 200
   mana = 400
   W.CheckLow()
   check(not holding("mana") and not rising("both") and not holding("both"), "secret health, mana 40%: mana kinds gone")
   check(
-    rising("health") and lane("health").gateA.alpha == SECRET,
+    rising("health") and lane("health").riserGates[1][1].alpha == SECRET,
     "secret health, mana 40%: health line behind its gate"
   )
   finish("health")
@@ -4534,15 +4572,41 @@ do
   check(quiet(), "no mana bar, health fine: nothing")
   maxMana = 1000
   SlashCmdList.ISISTATS("lowtest")
-  check(rising("both") and holding("both"), "lowtest: both faces through the real gates")
-  check(both.gateA.alpha == SECRET and both.gateB.alpha == 1, "lowtest: the API answers go into the gates")
+  check(rising("both") and not holding("both"), "lowtest: one face, the riser, through the real gates")
+  check(
+    both.riserGates[1][1].alpha == SECRET and both.riserGates[1][2].alpha == 1,
+    "lowtest: the API answers go into the gates"
+  )
   W.CheckLow()
   check(rising("both"), "lowtest: real checks wait")
   ns.UI.HideLow()
   clock = 240
-  SlashCmdList.ISISTATS("lowtest plain")
-  check(rising("both") and both.gateA.alpha == 1 and both.gateB.alpha == 1, "lowtest plain: plain 1s in the gates")
+  SlashCmdList.ISISTATS("lowtest hold")
+  check(holdingOpen("both") and not rising("both"), "lowtest hold: only the holder")
+  check(both.holdGates[1].alpha == SECRET, "lowtest hold: the API answer goes into the holder gate")
   ns.UI.HideLow()
+  clock = 250
+  SlashCmdList.ISISTATS("lowtest plain")
+  check(
+    rising("both") and both.riserGates[1][1].alpha == 1 and both.riserGates[1][2].alpha == 1,
+    "lowtest plain: plain 1s in the gates"
+  )
+  ns.UI.HideLow()
+
+  -- Bug 2026-12-09: with secret mana at 10 % or less the line came twice (riser
+  -- and holder both behind open gates). Now exactly one of them can be seen.
+  clock = 300
+  health, mana, secretMana = 2000, 50, true
+  W.CheckLow()
+  check(holdingOpen("mana") and not rising("mana"), "secret mana 5%: only the holder can be seen, no riser")
+  clock = 320
+  W.CheckLow()
+  check(not rising("mana"), "secret mana 5%: a new line 10 s later stays behind its shut gate")
+  mana = 200
+  W.CheckLow()
+  check(rising("mana") and not holdingOpen("mana"), "secret mana 20%: only the riser can be seen")
+  ns.UI.HideLow()
+  secretMana, mana = false, 500
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end

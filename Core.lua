@@ -1085,8 +1085,8 @@ SlashCmdList.ISISTATS = function(msg)
   elseif cmd == "lowtest" then
     -- Diagnosis (not in the help): the low warning through its real secret
     -- gates, opened by a curve that is 1 at any value (Warnings.LowTest).
-    -- "plain": the gates get plain 1s instead (secret gates or the faces?).
-    ns.Warnings.LowTest(arg == "plain")
+    -- "hold": the holder only; "plain": the gates get plain 1s instead (secret gates or the faces?).
+    ns.Warnings.LowTest(arg)
   elseif cmd == "vip" then
     -- Hidden VIP helper (Vip.lua): not in the help text, the settings or the README.
     out(ns.Vip.Toggle() and L.CMD_VIP_ON or L.CMD_VIP_OFF)
