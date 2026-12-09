@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added: hunters get a calm blue hint for 5 seconds, without a sound, when Aspect of the Cheetah or the Pack goes on out of combat ("Aspect of the Cheetah is on - hits daze you"). In combat the red warning stays as before.
+- Added: hunters get a reminder while neither Aspect of the Hawk nor of the Monkey is on (Aspect of the Falcon counts too), once they have learned the hawk.
+
 - Added: hunters get a reminder out of combat while Trueshot Aura is missing, once they have learned it (all ranks, also the Forever talent rank). On by default, switchable with the other warnings.
 
 ## 0.15.26 - 2026-12-09

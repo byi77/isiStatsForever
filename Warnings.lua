@@ -67,6 +67,12 @@ local SHARD_SPELLS = {
 local BATTLE_SHOUT = { 6673, 5242, 6192, 11549, 11550, 11551, 25289 }
 Warnings.BATTLE_SHOUT = BATTLE_SHOUT -- (CombatCache: the shout's attack power in combat)
 local DAZE_ASPECTS = { 5118, 13159 } -- Aspect of the Cheetah, Aspect of the Pack
+-- User request 2026-12-09: a hunter should have Aspect of the Hawk on, Monkey is
+-- fine too. Game data 1.60.1.71309 (SkillLineAbility 50, SpellLevels): Hawk ranks
+-- at 10, 18, 28, 38, 48, 58, 60; Monkey 13163; Aspect of the Falcon 469145 (level
+-- 60, melee and ranged attack power, "Gerfalke") counts as the hawk's big brother.
+local HAWK_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296 }
+local FINE_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163, 469145 }
 local CALL_PET = { 883 }
 local DEFENSIVE_STANCE = { 71 } -- the stance's own aura
 local DEFENSIVE_FORM = 18 -- SpellShapeshiftForm "Defensive Stance" (SpellEffect aura 36 of spell 71)
@@ -1025,6 +1031,55 @@ Warnings.LIST = {
       end
       local count = num(call(GetInventoryItemCount, "player", SLOT_AMMO))
       return count and count <= AMMO_LOW and string.format(L.WARN_AMMO_FMT, count)
+    end,
+  },
+  { -- User request 2026-12-09: Cheetah / Pack on -> a calm hint, not a warning
+    -- (in combat the red "aspect" warning takes over). Once for 5 s when it goes on.
+    key = "aspect_info",
+    class = "HUNTER",
+    calm = true,
+    alive = true,
+    delay = 0,
+    silent = true,
+    color = "accent",
+    notice = 5,
+    renotice = true,
+    check = function()
+      local unknown = false
+      for _, spellID in ipairs(DAZE_ASPECTS) do
+        local on = hasAura({ spellID })
+        if on then
+          return string.format(L.WARN_ASPECT_INFO_FMT, spellName(spellID))
+        elseif on == nil then
+          unknown = true
+        end
+      end
+      if unknown then
+        return nil
+      end
+      return false
+    end,
+  },
+  { -- User request 2026-12-09: otherwise always the hawk (monkey is fine too),
+    -- once the hawk is learned. Cheetah / Pack have their own hint and warning.
+    key = "aspect_hawk",
+    class = "HUNTER",
+    alive = true,
+    color = "warn",
+    check = function()
+      local knows = knowsAny(HAWK_ASPECTS)
+      if not knows then
+        return knows
+      end
+      local daze = hasAura(DAZE_ASPECTS)
+      if daze ~= false then
+        return daze and false or nil
+      end
+      local fine = hasAura(FINE_ASPECTS)
+      if fine == nil then
+        return nil
+      end
+      return not fine and L.WARN_ASPECT_HAWK_TEXT
     end,
   },
   {

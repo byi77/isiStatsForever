@@ -130,7 +130,11 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `GetInventoryAlertStatus` (DurabilityFrame); pet = `C_PetInfo.GetPetHappiness` (PetHappiness.lua);
   stance = `GetShapeshiftFormID()` (Defensive Stance = form 18, SpellShapeshiftForm), else aura 71; never the stance bar (bug 2026-12-01, talent build 2: Battle Stance read as Defensive both through the `GetShapeshiftForm` index and through the bar slot marked active; `/isistats debug` prints the stance data); poisons / imbues =
   `C_Item.GetWeaponEnchantInfo` (BuffFrame). Hunter self buff (feedback 2026-12-09): Trueshot Aura, all five
-  ranks 1299346 / 1299348 / 19506 / 20905 / 20906 (levels 25-60, 1299346 = talent) as know and aura. Self buffs and reagents are tables generated from
+  ranks 1299346 / 1299348 / 19506 / 20905 / 20906 (levels 25-60, 1299346 = talent) as know and aura. Hunter aspects
+  (user request 2026-12-09; game data: only Cheetah 5118 and Pack 13159 daze): `aspect` = red in combat (as before),
+  `aspect_info` = out of combat a calm `accent` notice 5 s, silent, when one of them goes on; `aspect_hawk` = yellow
+  reminder while none of `FINE_ASPECTS` is on (Hawk ranks 13165 / 14318-14322 / 25296, Monkey 13163, Aspect of the
+  Falcon 469145 "Gerfalke", level 60), only once a hawk rank is known and not while Cheetah / Pack is on. Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only

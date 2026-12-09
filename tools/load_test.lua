@@ -1014,6 +1014,37 @@ do
   check(shown("hunter_buffs") == nil, "hunter: not in combat")
   fight(false)
 
+  -- User request 2026-12-09: hawk (or monkey) expected, cheetah / pack a calm hint.
+  auras[1299348] = {}
+  knownSpells = { [1299346] = true, [13165] = true, [14318] = true, [5118] = true }
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == ns.L.WARN_ASPECT_HAWK_TEXT, "hunter without an aspect: hawk not active")
+  auras[14318] = {}
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == nil, "hawk on: fine")
+  auras[14318], auras[13163] = nil, {}
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == nil, "monkey on: fine too")
+  auras[13163], auras[469145] = nil, {}
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == nil, "falcon (level 60) on: fine too")
+  auras[469145], auras[5118] = nil, {}
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == nil, "cheetah on: no hawk reminder")
+  local hint = shown("aspect_info")
+  check(hint ~= nil and hint ~= ns.L.WARN_ASPECT_TEXT, "cheetah on out of combat: the calm hint")
+  fight(true)
+  check(shown("aspect_info") == nil, "cheetah in combat: no calm hint")
+  check(shown("aspect") == ns.L.WARN_ASPECT_TEXT, "cheetah in combat: the red warning")
+  fight(false)
+  auras[5118] = nil
+  after3s("UNIT_AURA")
+  check(shown("aspect_info") == nil, "cheetah off: hint gone")
+  knownSpells = { [1299346] = true, [13163] = true }
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == nil, "hawk not learned yet: no reminder")
+  auras[1299348] = nil
+
   -- Bug 2026-12-05: Arcane Intellect "missing" while a buff of another name
   -- keeps it out ("A more powerful spell is already active").
   class = "MAGE"
