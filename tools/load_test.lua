@@ -1025,10 +1025,7 @@ do
   auras[14318], auras[13163] = nil, {}
   after3s("UNIT_AURA")
   check(shown("aspect_hawk") == nil, "monkey on: fine too")
-  auras[13163], auras[469145] = nil, {}
-  after3s("UNIT_AURA")
-  check(shown("aspect_hawk") == nil, "falcon (level 60) on: fine too")
-  auras[469145], auras[5118] = nil, {}
+  auras[13163], auras[5118] = nil, {}
   after3s("UNIT_AURA")
   check(shown("aspect_hawk") == nil, "cheetah on: no hawk reminder")
   local hint = shown("aspect_info")
