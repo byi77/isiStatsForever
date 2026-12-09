@@ -423,6 +423,14 @@ local SELF_BUFFS = {
       },
     },
   },
+  HUNTER = {
+    { -- Trueshot Aura (feedback 2026-12-09: missing). Game data 1.60.1.71309: SpellName,
+      -- SkillLineAbility 163 (Marksmanship), SpellLevels (25, 32, 40, 50, 60; 1299346 is the
+      -- talent, TraitDefinition 134469), SpellEffect 65 / aura 124 on the caster.
+      know = { 1299346, 1299348, 19506, 20905, 20906 },
+      auras = { 1299346, 1299348, 19506, 20905, 20906 },
+    },
+  },
 }
 
 -- ---------------------------------------------------------------- readers
@@ -1138,6 +1146,7 @@ Warnings.LIST = {
   { key = "druid_buffs", class = "DRUID", calm = true, alive = true, check = selfBuffsCheck("DRUID") },
   { key = "paladin_buffs", class = "PALADIN", calm = true, alive = true, check = selfBuffsCheck("PALADIN") },
   { key = "shaman_buffs", class = "SHAMAN", calm = true, alive = true, check = selfBuffsCheck("SHAMAN") },
+  { key = "hunter_buffs", class = "HUNTER", calm = true, alive = true, check = selfBuffsCheck("HUNTER") },
   {
     key = "righteous_fury",
     class = "PALADIN",

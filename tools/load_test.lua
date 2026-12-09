@@ -997,6 +997,23 @@ do
   check(shown("imbue") == nil, "imbued: gone at once")
   fight(false)
 
+  -- Feedback 2026-12-09: Trueshot Aura was not checked for hunters.
+  class = "HUNTER"
+  ns.ResetRows()
+  knownSpells = {}
+  after3s()
+  check(shown("hunter_buffs") == nil, "hunter without Trueshot Aura learned: nothing")
+  knownSpells = { [1299346] = true, [1299348] = true }
+  after3s()
+  check(shown("hunter_buffs") ~= nil, "hunter: Trueshot Aura missing out of combat")
+  auras[1299348] = {}
+  after3s("UNIT_AURA")
+  check(shown("hunter_buffs") == nil, "hunter: Trueshot Aura on - nothing")
+  auras[1299348] = nil
+  fight(true)
+  check(shown("hunter_buffs") == nil, "hunter: not in combat")
+  fight(false)
+
   -- Bug 2026-12-05: Arcane Intellect "missing" while a buff of another name
   -- keeps it out ("A more powerful spell is already active").
   class = "MAGE"

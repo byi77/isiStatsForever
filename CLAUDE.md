@@ -129,7 +129,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   item 6265 is a reagent as in classic (SpellReagents 1.60.1.71037); ammo = slot 0; durability =
   `GetInventoryAlertStatus` (DurabilityFrame); pet = `C_PetInfo.GetPetHappiness` (PetHappiness.lua);
   stance = `GetShapeshiftFormID()` (Defensive Stance = form 18, SpellShapeshiftForm), else aura 71; never the stance bar (bug 2026-12-01, talent build 2: Battle Stance read as Defensive both through the `GetShapeshiftForm` index and through the bar slot marked active; `/isistats debug` prints the stance data); poisons / imbues =
-  `C_Item.GetWeaponEnchantInfo` (BuffFrame). Self buffs and reagents are tables generated from
+  `C_Item.GetWeaponEnchantInfo` (BuffFrame). Hunter self buff (feedback 2026-12-09): Trueshot Aura, all five
+  ranks 1299346 / 1299348 / 19506 / 20905 / 20906 (levels 25-60, 1299346 = talent) as know and aura. Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
