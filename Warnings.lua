@@ -1062,8 +1062,9 @@ Warnings.LIST = {
       return false
     end,
   },
-  { -- User request 2026-12-09: otherwise always the hawk (monkey is fine too),
-    -- once the hawk is learned. Cheetah / Pack have their own hint and warning.
+  { -- User request 2026-12-09: the hawk reminder always comes while the hawk is
+    -- off (also with Cheetah / Pack on), only not while the monkey is on; once the
+    -- hawk is learned.
     key = "aspect_hawk",
     class = "HUNTER",
     alive = true,
@@ -1072,10 +1073,6 @@ Warnings.LIST = {
       local knows = knowsAny(HAWK_ASPECTS)
       if not knows then
         return knows
-      end
-      local daze = hasAura(DAZE_ASPECTS)
-      if daze ~= false then
-        return daze and false or nil
       end
       local fine = hasAura(FINE_ASPECTS)
       if fine == nil then

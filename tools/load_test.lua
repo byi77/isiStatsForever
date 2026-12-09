@@ -1027,7 +1027,7 @@ do
   check(shown("aspect_hawk") == nil, "monkey on: fine too")
   auras[13163], auras[5118] = nil, {}
   after3s("UNIT_AURA")
-  check(shown("aspect_hawk") == nil, "cheetah on: no hawk reminder")
+  check(shown("aspect_hawk") == ns.L.WARN_ASPECT_HAWK_TEXT, "cheetah on: the hawk reminder comes too")
   local hint = shown("aspect_info")
   check(hint ~= nil and hint ~= ns.L.WARN_ASPECT_TEXT, "cheetah on out of combat: the calm hint")
   fight(true)
