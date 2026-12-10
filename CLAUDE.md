@@ -141,15 +141,21 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   Era or retail knowledge (user 2026-12-09). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
-- Shadow Trance (user request 2026-12-10, `shadow_trance` in `Warnings.LIST`): Nightfall 18094 and the T2 4-piece
-  467983 give aura 17941; in the Forever data (1.60.1.71309) it only makes the next Shadow Bolt instant (SpellEffect
-  aura 108 misc 10, -100 %, 10 s), no mana effect - the user remembered "no mana cost". Green, sticky, silent,
-  `delay = 0`. A hidden aura (combat) falls back to `C_Spell.GetSpellInfo(<highest known Shadow Bolt rank>).castTime
-  == 0` (ranks from SkillLineAbility 593); unknown counts as off so a card never sticks. Researched 2026-12-10 (no
-  pre-test needed): the aura is secret in combat - DB2 `SpellAuraVisibility` (1.60.1.71309, 189 rows: raid buffs,
-  HoTs, a few curses / specials) is the list of auras kept readable, and 17941 is not on it; `C_Spell.GetSpellInfo`
-  carries no secret annotation in the Forever API docs (Gethe/wow-ui-source `forever`), so `castTime` stays plain in
-  combat. Not checked in game: that `castTime` reads 0 under the trance.
+- Procs (user requests 2026-12-10, `PROCS` + `procWarning` in `Warnings.lua`): proc auras that make the next spell
+  free (aura 108 misc 14, -100 %) or instant (misc 10), only what the Forever data (1.60.1.71309) lets a character get:
+  `shadow_trance` 17941 (Nightfall 18094; next Shadow Bolt instant, no mana effect - the user remembered "no mana
+  cost"), `clearcast_mage` 12536 (Arcane Concentration), `missile_barrage` 400589 (talent 400588 in tree 1112),
+  `clearcast_shaman` 16246 (Elemental Focus, tree 1082), `clearcast_druid` 16870 (Omen of Clarity 16864, trainer
+  spell), `holy_purpose` 1284536 (Searing Light 14909: next Holy Nova free). Left out: raid set bonuses (no set item
+  in ItemSparse), flat cast time cuts (Infusion of Light -1 s), self-cast ones (Presence of Mind, Nature's Swiftness,
+  Inner Focus), The Quick and the Dead (out of combat only). Talent trees with TraitSystemID 0 are used too (shaman
+  1082 is the only shaman tree). Green, sticky, silent, `delay = 0`. Researched (no pre-test): none of these auras is
+  in DB2 `SpellAuraVisibility` (the list of auras kept readable in combat: raid buffs, HoTs, a few specials), so all
+  are hidden in combat; then the highest known rank of the reference spells (class mask of the aura, SkillLineAbility
+  ranks) tells: `C_Spell.GetSpellInfo(...).castTime == 0` or every `C_Spell.GetSpellPowerCost(...)` cost 0 (neither
+  carries a secret annotation in the Forever API docs, Gethe/wow-ui-source `forever`). Missile Barrage only while the
+  mage bolts are not free too (`unless`, else it is Clearcasting). Unknown counts as off so a card never sticks. Not
+  checked in game: that cast time / cost read 0 under the procs.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character

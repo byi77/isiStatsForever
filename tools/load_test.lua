@@ -521,6 +521,46 @@ do
   trancedCast = 0
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("shadow_trance") == nil, "hidden aura, no cast time: nothing shown")
+  -- User request 2026-12-10: the same for the other classes' procs; a hidden
+  -- cost proc tells by the reference spell's power cost.
+  class = "MAGE"
+  C_Secrets = secretsBackup
+  auras[12536] = {}
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("clearcast_mage") == ns.L.WARN_CLEARCAST_MAGE, "mage clearcasting: text at once")
+  auras[12536] = nil
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("clearcast_mage") == nil, "mage clearcasting used: gone")
+  C_Secrets = {
+    ShouldSpellAuraBeSecret = function()
+      return true
+    end,
+  }
+  local free = {}
+  C_SpellBook = {
+    IsSpellKnown = function(id)
+      return id == 8400 or id == 5145
+    end,
+  }
+  C_Spell = {
+    GetSpellPowerCost = function(id)
+      return { { type = 0, name = "MANA", cost = free[id] and 0 or 100 } }
+    end,
+  }
+  free[5145] = true
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("missile_barrage") == ns.L.WARN_MISSILE_BARRAGE, "hidden: free missiles, paid fireball = barrage")
+  check(shown("clearcast_mage") == nil, "hidden: paid fireball = no clearcasting")
+  free[8400] = true
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("clearcast_mage") == ns.L.WARN_CLEARCAST_MAGE, "hidden: free fireball = clearcasting")
+  check(shown("missile_barrage") == nil, "hidden: everything free = clearcasting, not barrage")
+  free = {}
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("clearcast_mage") == nil and shown("missile_barrage") == nil, "hidden: costs back, both gone")
+  C_Spell = {}
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("clearcast_mage") == nil, "hidden, no cost API: nothing shown")
   C_Spell, C_Secrets, C_SpellBook = spellBackup, secretsBackup, knownBackup
   class = "HUNTER"
   check(shown("pet_missing") == nil, "pet there: fine")

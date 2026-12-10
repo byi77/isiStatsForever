@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added: warlocks see a green text at the top of the screen, without a sound, while Shadow Trance from Nightfall is on ("Shadow Trance - next Shadow Bolt is instant"). It goes away once the proc is used or runs out. When the game hides the aura in combat, Shadow Bolt's cast time of 0 tells instead. On by default, switchable with the other warnings.
+- Added: the same green text for the other procs that make your next spell free or faster: Clearcasting for mages (Arcane Concentration), shamans (Elemental Focus) and druids (Omen of Clarity), Missile Barrage for mages and Holy Purpose for priests (Searing Light: next Holy Nova costs no mana). In combat, where the game hides these buffs, the spell's mana cost of 0 tells instead.
 
 ## 0.15.27 - 2026-12-09
 

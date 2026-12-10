@@ -92,9 +92,61 @@ local RES_SICKNESS = { 15007 } -- Resurrection Sickness (10 min after the spirit
 -- 467983 put the warlock in Shadow Trance 17941. Game data 1.60.1.71309: the
 -- aura only makes the next Shadow Bolt instant (SpellEffect aura 108, misc 10
 -- cast time, -100 %), no mana effect; 10 s (SpellDuration 1).
-local SHADOW_TRANCE = { 17941 }
--- Shadow Bolt ranks (SkillLineAbility 593, warlock class mask), highest first.
-local SHADOW_BOLT = { 25307, 11661, 11660, 11659, 7641, 1106, 1088, 705, 695, 686 }
+-- User request 2026-12-10 ("the same for shaman, mage, maybe other classes"):
+-- every proc aura the Forever data lets a character get that makes the next
+-- spell free (aura 108 misc 14 cost -100 %) or instant (misc 10 cast time
+-- -100 %): talents in the class trees, trainer spells; raid set bonuses left
+-- out (no set item has an ItemSparse entry in 1.60.1.71309). None of the auras
+-- is in SpellAuraVisibility, so all are hidden in combat: `spells` = reference
+-- spell ranks (SkillLineAbility, highest first) the aura's class mask covers;
+-- the highest known rank's cast time (`read = "cast"`) or power cost ("cost")
+-- reading 0 tells instead (C_Spell.GetSpellInfo / GetSpellPowerCost carry no
+-- secret annotation). `unless`: ranks whose cost 0 means another proc.
+local FIREBALL = { 25306, 10151, 10150, 10149, 10148, 8402, 8401, 8400, 3140, 145, 143, 133 }
+local FROSTBOLT = { 25304, 10181, 10180, 10179, 8408, 8407, 8406, 7322, 837, 205, 116 }
+local MAGE_BOLTS = {}
+for _, list in ipairs({ FIREBALL, FROSTBOLT }) do
+  for _, spellID in ipairs(list) do
+    MAGE_BOLTS[#MAGE_BOLTS + 1] = spellID
+  end
+end
+local PROCS = {
+  -- Nightfall 18094 / T2 4-piece 467983 -> Shadow Trance: next Shadow Bolt
+  -- instant (10 s), no mana effect.
+  shadow_trance = {
+    auras = { 17941 },
+    spells = { 25307, 11661, 11660, 11659, 7641, 1106, 1088, 705, 695, 686 },
+    read = "cast",
+  },
+  -- Arcane Concentration 11213 -> Clearcasting: next damage spell costs no mana.
+  clearcast_mage = { auras = { 12536 }, spells = MAGE_BOLTS, read = "cost" },
+  -- Missile Barrage 400588 (talent, tree 1112) -> next Arcane Missiles half the
+  -- channel and no mana; Clearcasting frees the missiles too, so not while the
+  -- bolts are free as well.
+  missile_barrage = {
+    auras = { 400589 },
+    spells = { 25345, 10212, 10211, 8417, 8416, 5145, 5144, 5143 },
+    read = "cost",
+    unless = MAGE_BOLTS,
+  },
+  -- Elemental Focus 16164 (tree 1082) -> Clearcasting: next elemental damage
+  -- spell costs no mana. Lightning Bolt: the trainer ranks only.
+  clearcast_shaman = {
+    auras = { 16246 },
+    spells = { 15208, 15207, 10392, 10391, 6041, 943, 915, 548, 529, 403 },
+    read = "cost",
+  },
+  -- Omen of Clarity 16864 (trainer spell) -> Clearcasting: next damage or
+  -- healing spell or offensive ability costs no mana, rage or energy (Wrath
+  -- does not use it, so Healing Touch tells).
+  clearcast_druid = {
+    auras = { 16870 },
+    spells = { 25297, 9889, 9888, 9758, 8903, 6778, 5189, 5188, 5187, 5186, 5185 },
+    read = "cost",
+  },
+  -- Searing Light 14909 (tree 1114) -> Holy Purpose: next Holy Nova costs no mana.
+  holy_purpose = { auras = { 1284536 }, spells = { 27801, 27800, 27799, 15431, 15430, 15237 }, read = "cost" },
+}
 local BAGS_LOW = 2 -- free slots in the normal bags
 local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon and character
 local bagHint -- { text, ends } of that hint while it is shown
@@ -1017,29 +1069,75 @@ local function dispelText()
   return #raid > 0 and L.WARN_DISPEL or false
 end
 
--- Shadow Trance on: true / false, nil = unknown. A hidden aura (combat) falls
--- back to the cast time of the highest known Shadow Bolt rank: the trance's
--- -100 % brings it to 0.
-local function inShadowTrance()
-  local on = hasAura(SHADOW_TRANCE)
-  if on ~= nil then
-    return on
-  end
+-- The highest known rank of `spells` casts at once ("cast") or for free
+-- ("cost"): true / false, nil = unknown; false when no rank is known.
+local function nextCastFree(spells, read)
   local spell = type(C_Spell) == "table" and C_Spell or {}
-  for _, spellID in ipairs(SHADOW_BOLT) do
+  for _, spellID in ipairs(spells) do
     local known = knowsAny({ spellID })
     if known == nil then
       return nil
     elseif known then
-      local info = call(spell.GetSpellInfo, spellID)
-      local cast = type(info) == "table" and not isSecret(info) and num(info.castTime) or nil
-      if cast == nil then
+      if read == "cast" then
+        local info = call(spell.GetSpellInfo, spellID)
+        local cast = type(info) == "table" and not isSecret(info) and num(info.castTime) or nil
+        if cast == nil then
+          return nil
+        end
+        return cast == 0
+      end
+      local costs = call(spell.GetSpellPowerCost, spellID)
+      if type(costs) ~= "table" or isSecret(costs) then
         return nil
       end
-      return cast == 0
+      for _, cost in ipairs(costs) do
+        local amount = type(cost) == "table" and not isSecret(cost) and num(cost.cost) or nil
+        if amount == nil then
+          return nil
+        elseif amount > 0 then
+          return false
+        end
+      end
+      return true
     end
   end
   return false
+end
+
+-- A PROCS entry on: true / false, nil = unknown. A hidden aura (combat) falls
+-- back to the reference spell's cast time or cost (see PROCS).
+local function procOn(proc)
+  local on = hasAura(proc.auras)
+  if on ~= nil then
+    return on
+  end
+  on = nextCastFree(proc.spells, proc.read)
+  if on and proc.unless then
+    local other = nextCastFree(proc.unless, "cost")
+    if other == nil then
+      return nil
+    end
+    return not other
+  end
+  return on
+end
+
+-- User request 2026-12-10: a proc on screen while it is on, green, without a
+-- sound. Unknown counts as off: a card must never stay up after the proc was
+-- used while the aura is hidden.
+local function procWarning(key, class)
+  return {
+    key = key,
+    class = class,
+    alive = true,
+    delay = 0,
+    sticky = true,
+    silent = true,
+    color = "good",
+    check = function()
+      return procOn(PROCS[key]) and L["WARN_" .. key:upper()] or false
+    end,
+  }
 end
 
 Warnings.LIST = {
@@ -1482,21 +1580,12 @@ Warnings.LIST = {
       return on and L.WARN_RES_SICKNESS or on
     end,
   },
-  {
-    -- User request 2026-12-10: Shadow Trance (Nightfall) on screen while it is
-    -- on, green, without a sound. Unknown counts as off: a card must never
-    -- stay up after the proc was used while the aura is hidden.
-    key = "shadow_trance",
-    class = "WARLOCK",
-    alive = true,
-    delay = 0,
-    sticky = true,
-    silent = true,
-    color = "good",
-    check = function()
-      return inShadowTrance() and L.WARN_SHADOW_TRANCE or false
-    end,
-  },
+  procWarning("shadow_trance", "WARLOCK"),
+  procWarning("clearcast_mage", "MAGE"),
+  procWarning("missile_barrage", "MAGE"),
+  procWarning("clearcast_shaman", "SHAMAN"),
+  procWarning("clearcast_druid", "DRUID"),
+  procWarning("holy_purpose", "PRIEST"),
   {
     key = "durability",
     check = function()
