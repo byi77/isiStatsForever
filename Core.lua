@@ -805,6 +805,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     for e in pairs(ns.LootLog.EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
+    for e in pairs(ns.TargetInfo.EVENTS) do
+      pcall(self.RegisterEvent, self, e)
+    end
     for e in pairs(ns.Warnings.EVENTS) do
       if e ~= "UNIT_AURA" then -- registered for the player only, above
         pcall(self.RegisterEvent, self, e)
@@ -851,6 +854,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       end)
     end
   else
+    if ns.TargetInfo.EVENTS[event] then
+      ns.TargetInfo.OnEvent(event, arg1) -- target info; the others may use the event too
+    end
     if event == "GROUP_JOINED" or event == "GROUP_FORMED" then
       resetMeterOnJoin(arg2)
       return

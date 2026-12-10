@@ -19,7 +19,7 @@ formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
-`Vip.lua` hidden VIP helpers.
+`Vip.lua` hidden VIP helpers - `TargetInfo.lua` target info ("i" in the title bar).
 
 ## Target client
 
@@ -156,6 +156,22 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   carries a secret annotation in the Forever API docs, Gethe/wow-ui-source `forever`). Missile Barrage only while the
   mage bolts are not free too (`unless`, else it is Clearcasting). Unknown counts as off so a card never sticks. Not
   checked in game: that cast time / cost read 0 under the procs.
+- Target info (user request 2026-12-10, `TargetInfo.lua`, "i" button left of the close button in `UI.Create`): only
+  another player in the target, in inspect range (`CanInspect` + `CheckInteractDistance(unit, 1)`), out of combat (in a
+  fight only "Im Kampf gesperrt", no request, no old values; user 2026-12-10). Hover = tooltip "Warte bitte, ich lade
+  Target-Informationen ..." plus name / level / race / class / guild + rank at once, then two server requests: Inspect
+  (`NotifyInspect` -> `INSPECT_READY`, as the Camelot InspectFrame; talent points per tree from the inspect trait config
+  -1 via `GetConfigInfo(-1).treeIDs[1]` + `GetGroupDisplayInfoByTreeID` / `GetGroupCurrencyInfo`, as the Camelot talent
+  frame's tree headers; `C_PaperDollInfo.GetInspectItemLevel`; `ClearInspectPlayer` unless the InspectFrame is open) and
+  the achievement comparison (`SetAchievementComparisonUnit` -> `INSPECT_ACHIEVEMENT_READY` -> `GetComparisonStatistic`,
+  then `ClearAchievementComparisonUnit`). Statistic IDs (Achievement 1.60.1.71309): highest profession skills 1527 1532
+  1535 1544 1538 1536 1537 1541 1542, First Aid 281, Cooking 1524, Fishing 1519; gold most owned 334, acquired 328;
+  counters 107 98 60 932 1487 588 319 320 342 339 349 193; `GetComparisonAchievementPoints`. Values shown as the game
+  formats them (money with coin icons), "--" = none. Current gold and the profession list of another player are never
+  sent by the game. The comparison slot is shared: not while the achievement window compares; hooks on Set / Clear
+  mark use by others (5 s hold), and Blizzard's hidden `AchievementFrameComparison` only listens for the event while
+  visible (guard installed before every request). One request per 5 s, readings fresh 60 s, timeout 15 s; events come
+  through Core (`TargetInfo.EVENTS`). Never name other addons for this feature (user 2026-12-10). Not checked in game.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character

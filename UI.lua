@@ -2223,6 +2223,25 @@ function UI.Create()
     ns.Hide()
   end)
 
+  -- Target info (user request 2026-12-10): "i" left of the close button; the
+  -- mouse on it shows the target player's info (TargetInfo.lua).
+  local info = CreateFrame("Button", nil, bar)
+  info:SetSize(TITLE_H, TITLE_H)
+  info:SetPoint("RIGHT", close, "LEFT", 0, 0)
+  local i = info:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  i:SetPoint("CENTER", 0, 1)
+  i:SetText("i")
+  setColor(i, "dim")
+  info:SetScript("OnEnter", function(self)
+    setColor(i, "accent")
+    ns.TargetInfo.OnEnter(self)
+  end)
+  info:SetScript("OnLeave", function()
+    setColor(i, "dim")
+    ns.TargetInfo.OnLeave()
+  end)
+  frame.targetInfo = info
+
   -- The installed version (TOC) at the bottom left, in the margin the resize
   -- grip keeps free on the right; nothing if unknown.
   local version = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")

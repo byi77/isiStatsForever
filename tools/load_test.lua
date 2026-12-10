@@ -4884,6 +4884,183 @@ do
   end
 end
 
+-- Target info (user request 2026-12-10): the "i" button in the title bar.
+do
+  local names = {
+    "GameTooltip",
+    "UnitExists",
+    "UnitIsPlayer",
+    "UnitIsUnit",
+    "UnitGUID",
+    "InCombatLockdown",
+    "CanInspect",
+    "NotifyInspect",
+    "ClearInspectPlayer",
+    "SetAchievementComparisonUnit",
+    "ClearAchievementComparisonUnit",
+    "GetComparisonStatistic",
+    "GetComparisonAchievementPoints",
+    "C_Traits",
+    "C_PaperDollInfo",
+    "GetUnitName",
+    "UnitLevel",
+    "UnitRace",
+    "UnitClass",
+    "GetGuildInfo",
+    "GetTime",
+  }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local after = C_Timer.After
+  C_Timer.After = function() end
+  local tip, clock, fight, near, target = {}, 100, false, true, true
+  local sent = { inspect = 0, compare = 0, clear = 0 }
+  GameTooltip = {
+    SetOwner = function()
+      tip = {}
+    end,
+    AddLine = function(_, text)
+      tip[#tip + 1] = text
+    end,
+    AddDoubleLine = function(_, left, right)
+      tip[#tip + 1] = left .. "=" .. right
+    end,
+    IsOwned = function()
+      return true
+    end,
+    Show = function() end,
+    Hide = function() end,
+  }
+  local function has(text)
+    for _, l in ipairs(tip) do
+      if l == text then
+        return true
+      end
+    end
+    return false
+  end
+  GetTime = function()
+    return clock
+  end
+  UnitExists = function()
+    return target
+  end
+  UnitIsPlayer = function()
+    return true
+  end
+  UnitIsUnit = function()
+    return false
+  end
+  UnitGUID = function()
+    return "Player-1-ABC"
+  end
+  InCombatLockdown = function()
+    return fight
+  end
+  CanInspect = function()
+    return near
+  end
+  NotifyInspect = function()
+    sent.inspect = sent.inspect + 1
+  end
+  ClearInspectPlayer = function() end
+  SetAchievementComparisonUnit = function()
+    sent.compare = sent.compare + 1
+  end
+  ClearAchievementComparisonUnit = function()
+    sent.clear = sent.clear + 1
+  end
+  local statValues = { [1527] = "225", [334] = "12g 5s", [107] = "4711", [1532] = "--" }
+  GetComparisonStatistic = function(id)
+    return statValues[id] or "--"
+  end
+  GetComparisonAchievementPoints = function()
+    return 120
+  end
+  C_Traits = {
+    GetConfigInfo = function(id)
+      return id == -1 and { treeIDs = { 1116 } } or nil
+    end,
+    GetGroupDisplayInfoByTreeID = function()
+      return { { groupID = 1, displayName = "Gebrechen" }, { groupID = 2, displayName = "Dämonologie" } }
+    end,
+    GetGroupCurrencyInfo = function()
+      return {
+        { traitNodeGroupID = 1, currencyInfos = { { spent = 31 } } },
+        { traitNodeGroupID = 2, currencyInfos = { { spent = 20 } } },
+      }
+    end,
+  }
+  C_PaperDollInfo = {
+    GetInspectItemLevel = function()
+      return 52.4
+    end,
+  }
+  GetUnitName = function()
+    return "Ada Brightwood"
+  end
+  UnitLevel = function()
+    return 42
+  end
+  UnitRace = function()
+    return "Mensch"
+  end
+  UnitClass = function()
+    return "Hexenmeister", "WARLOCK"
+  end
+  GetGuildInfo = function()
+    return "Die Gilde", "Offizier"
+  end
+  local button = {}
+  local ev = StubFrames[1]
+  target = false
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_NO_PLAYER), "target info: no player in the target")
+  target, fight = true, true
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_COMBAT) and sent.inspect == 0 and sent.compare == 0, "target info: locked in combat, nothing sent")
+  fight = false
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_WAIT), "target info: wait text while loading")
+  check(has("Ada Brightwood") and has(ns.L.TI_GUILD .. "=Die Gilde (Offizier)"), "target info: name and guild at once")
+  check(sent.inspect == 1 and sent.compare == 1, "target info: inspect and statistics requested")
+  ev.scripts.OnEvent(ev, "INSPECT_READY", "Player-1-OTHER")
+  check(not has("Gebrechen=31"), "target info: another player's answer ignored")
+  ev.scripts.OnEvent(ev, "INSPECT_READY", "Player-1-ABC")
+  check(has("Gebrechen=31") and has("Dämonologie=20"), "target info: talent points per tree")
+  check(has(ns.L.TI_ITEM_LEVEL .. "=52"), "target info: item level")
+  check(has(ns.L.TI_WAIT), "target info: still waiting for the statistics")
+  ev.scripts.OnEvent(ev, "INSPECT_ACHIEVEMENT_READY", "Player-1-ABC")
+  check(not has(ns.L.TI_WAIT), "target info: all in, no wait text")
+  check(
+    has(ns.L.TI_PROF_ALCHEMY .. "=225") and not has(ns.L.TI_PROF_BLACKSMITHING .. "=--"),
+    "target info: professions"
+  )
+  check(has(ns.L.TI_GOLD_PEAK .. "=12g 5s") and has(ns.L.TI_KILLS .. "=4711"), "target info: gold and counters")
+  check(sent.clear == 1, "target info: comparison released after the answer")
+  clock = clock + 10
+  ns.TargetInfo.OnEnter(button)
+  check(sent.inspect == 1 and has("Gebrechen=31"), "target info: fresh reading, no new request")
+  clock = clock + 120
+  near = false
+  ns.TargetInfo.OnEnter(button)
+  check(sent.inspect == 1, "target info: too far, nothing sent")
+  near = true
+  CheckInteractDistance = function()
+    return false
+  end
+  ns.TargetInfo.OnEnter(button)
+  check(sent.inspect == 1, "target info: out of inspect range, nothing sent")
+  CheckInteractDistance = nil
+  ns.TargetInfo.OnLeave()
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  C_Timer.After = after
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

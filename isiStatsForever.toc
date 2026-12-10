@@ -31,5 +31,6 @@ Data.lua
 CombatCache.lua
 UI.lua
 Options.lua
+TargetInfo.lua
 Core.lua
 Vip.lua
