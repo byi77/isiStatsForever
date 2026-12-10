@@ -55,7 +55,6 @@ local COUNTERS = {
   { id = 320, label = "TI_DUELS_LOST" },
   { id = 342, label = "TI_EPICS" },
   { id = 339, label = "TI_MOUNTS" },
-  { id = 349, label = "TI_FLIGHTS" },
   { id = 193, label = "TI_BIG_HIT" },
 }
 
@@ -406,48 +405,130 @@ local function heading(text)
   line(text, "section")
 end
 
-local function pairs_of(list, stats)
-  local shown = 0
-  for _, entry in ipairs(list) do
-    local value = stats[entry.id]
-    if value then
-      pair(L[entry.label], value)
-      shown = shown + 1
+local function joined(list, sep)
+  local parts = {}
+  for _, v in ipairs(list) do
+    if v then
+      parts[#parts + 1] = v
     end
   end
-  return shown
+  return #parts > 0 and table.concat(parts, sep) or nil
 end
 
--- "Stufe 42 Mensch Krieger", guild with rank and the PvP / group state.
-local function basics()
+-- Head: name and level, race and class with the guild, then rank and state.
+local function header()
   local name = str(call(GetUnitName, UNIT, true)) or str(call(UnitName, UNIT)) or "?"
-  GameTooltip:AddLine(name, rgb("heading"))
   local level = num(call(UnitLevel, UNIT))
-  local race = str(call(UnitRace, UNIT))
-  local class = str(call(UnitClass, UNIT))
-  local parts = {}
-  if level and level > 0 then
-    parts[#parts + 1] = string.format(L.TI_LEVEL_FMT, level)
-  end
-  parts[#parts + 1] = race
-  parts[#parts + 1] = class
-  if #parts > 0 then
-    line(table.concat(parts, " "), "value")
-  end
+  local hr, hg, hb = rgb("heading")
+  local vr, vg, vb = rgb("value")
+  GameTooltip:AddDoubleLine(
+    name,
+    level and level > 0 and string.format(L.TI_LEVEL_FMT, level) or "",
+    hr,
+    hg,
+    hb,
+    vr,
+    vg,
+    vb
+  )
   local guild, rank = call(GetGuildInfo, UNIT)
   guild, rank = str(guild), str(rank)
-  if guild then
-    pair(L.TI_GUILD, rank and string.format("%s (%s)", guild, rank) or guild)
+  local who = joined({ str(call(UnitRace, UNIT)), str(call(UnitClass, UNIT)) }, " ")
+  local lr, lg, lb = rgb("label")
+  local ar, ag, ab = rgb("accent")
+  GameTooltip:AddDoubleLine(who or "", guild and string.format("<%s>", guild) or "", lr, lg, lb, ar, ag, ab)
+  local state = joined({
+    rank,
+    flag(UnitIsPVP, UNIT) and L.TI_PVP or nil,
+    (flag(UnitInRaid, UNIT) or flag(UnitInParty, UNIT)) and L.TI_GROUP or nil,
+  }, " · ")
+  if state then
+    line(state, "dim")
   end
-  local state = {}
-  if flag(UnitIsPVP, UNIT) then
-    state[#state + 1] = L.TI_PVP
+end
+
+-- "Gebrechen  31 / 20 / 0": the tree with the most points, then all trees.
+local function talentText(trees)
+  local top, points = nil, {}
+  for _, tree in ipairs(trees) do
+    points[#points + 1] = tostring(tree.spent)
+    if tree.spent > 0 and (not top or tree.spent > top.spent) then
+      top = tree
+    end
   end
-  if flag(UnitInRaid, UNIT) or flag(UnitInParty, UNIT) then
-    state[#state + 1] = L.TI_GROUP
+  if not top then
+    return L.TI_NO_POINTS
   end
-  if #state > 0 then
-    line(table.concat(state, " · "), "dim")
+  return string.format("%s  %s", top.name, table.concat(points, " / "))
+end
+
+local function count(stats, id)
+  return stats[id] or "0"
+end
+
+-- Overview: what tells most at a glance.
+local function overview(entry)
+  local stats = entry.stats or {}
+  if not (entry.trees or entry.itemLevel or entry.points or stats[334] or stats[328]) then
+    return
+  end
+  heading(L.TI_OVERVIEW)
+  if entry.trees then
+    pair(L.TI_TALENTS, talentText(entry.trees))
+  end
+  if entry.itemLevel and entry.itemLevel > 0 then
+    pair(L.TI_ITEM_LEVEL, string.format("%.0f", entry.itemLevel))
+  end
+  if entry.points then
+    pair(L.TI_POINTS, tostring(entry.points))
+  end
+  for _, gold in ipairs(GOLD) do
+    if stats[gold.id] then
+      pair(L[gold.label], stats[gold.id])
+    end
+  end
+end
+
+-- Professions with a value, highest first.
+local function professions(stats)
+  local list = {}
+  for index, prof in ipairs(PROFESSIONS) do
+    local value = stats[prof.id]
+    if value then
+      list[#list + 1] = { label = L[prof.label], value = value, n = tonumber(value) or 0, index = index }
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.n ~= b.n then
+      return a.n > b.n
+    end
+    return a.index < b.index
+  end)
+  heading(L.TI_PROFESSIONS)
+  if #list == 0 then
+    line(L.TI_NONE, "dim")
+  end
+  for _, prof in ipairs(list) do
+    pair(prof.label, prof.value)
+  end
+end
+
+-- Statistics, related counters in one line.
+local function counters(stats)
+  heading(L.TI_COUNTERS)
+  pair(L.TI_KILLS, count(stats, 107))
+  pair(L.TI_QUESTS, count(stats, 98))
+  pair(L.TI_DEATHS, count(stats, 60))
+  pair(L.TI_DUNGEONS, count(stats, 932))
+  if stats[588] or stats[1487] then
+    pair(L.TI_PVP_KILLS, string.format("%s / %s", count(stats, 588), count(stats, 1487)))
+  end
+  if stats[319] or stats[320] then
+    pair(L.TI_DUELS, string.format("%s : %s", count(stats, 319), count(stats, 320)))
+  end
+  pair(L.TI_EPICS_MOUNTS, string.format("%s / %s", count(stats, 342), count(stats, 339)))
+  if stats[193] then
+    pair(L.TI_BIG_HIT, stats[193])
   end
 end
 
@@ -470,39 +551,18 @@ function TargetInfo.Show(button)
   end
   TargetInfo.Expire()
   local entry = cache[guid] or {}
-  basics()
-  local waiting = pending and pending.guid == guid
-  if waiting then
+  header()
+  if pending and pending.guid == guid then
     GameTooltip:AddLine(" ")
     line(L.TI_WAIT, "accent")
   elseif failed[guid] and not (entry.inspectAt and entry.statsAt) then
     GameTooltip:AddLine(" ")
     line(L["TI_FAIL_" .. failed[guid]:upper()], "warn")
   end
-  if entry.trees or entry.itemLevel then
-    heading(L.TI_TALENTS)
-    for _, tree in ipairs(entry.trees or {}) do
-      pair(tree.name, tostring(tree.spent))
-    end
-    if entry.itemLevel and entry.itemLevel > 0 then
-      pair(L.TI_ITEM_LEVEL, string.format("%.0f", entry.itemLevel))
-    end
-  end
-  local stats = entry.stats
-  if stats then
-    heading(L.TI_PROFESSIONS)
-    if pairs_of(PROFESSIONS, stats) == 0 then
-      line(L.TI_NONE, "dim")
-    end
-    heading(L.TI_GOLD)
-    if pairs_of(GOLD, stats) == 0 then
-      line(L.TI_NONE, "dim")
-    end
-    heading(L.TI_COUNTERS)
-    pairs_of(COUNTERS, stats)
-    if entry.points then
-      pair(L.TI_POINTS, tostring(entry.points))
-    end
+  overview(entry)
+  if entry.stats then
+    professions(entry.stats)
+    counters(entry.stats)
     GameTooltip:AddLine(" ")
     line(L.TI_NOTE, "dim")
   end

@@ -172,6 +172,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   mark use by others (5 s hold), and Blizzard's hidden `AchievementFrameComparison` only listens for the event while
   visible (guard installed before every request). One request per 5 s, readings fresh 60 s, timeout 15 s; events come
   through Core (`TargetInfo.EVENTS`). Never name other addons for this feature (user 2026-12-10). Not checked in game.
+  Tooltip order (user request 2026-12-10: sorted, clear at a glance): head (name | level; race class | <guild>; rank ·
+  PvP · group, dim), wait / error line, "Auf einen Blick" (Skillung = top tree + "31 / 20 / 0", item level,
+  achievement points, gold peak, gold acquired), Berufe sorted by value (highest first), Statistik (kills, quests,
+  deaths, dungeons, honor kills / killing blows, duels won : lost, epics / mounts, largest hit), one dim note line.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character

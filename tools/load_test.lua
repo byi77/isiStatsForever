@@ -4972,7 +4972,7 @@ do
   ClearAchievementComparisonUnit = function()
     sent.clear = sent.clear + 1
   end
-  local statValues = { [1527] = "225", [334] = "12g 5s", [107] = "4711", [1532] = "--" }
+  local statValues = { [1527] = "225", [1538] = "300", [334] = "12g 5s", [107] = "4711", [1532] = "--", [319] = "12" }
   GetComparisonStatistic = function(id)
     return statValues[id] or "--"
   end
@@ -5024,12 +5024,13 @@ do
   fight = false
   ns.TargetInfo.OnEnter(button)
   check(has(ns.L.TI_WAIT), "target info: wait text while loading")
-  check(has("Ada Brightwood") and has(ns.L.TI_GUILD .. "=Die Gilde (Offizier)"), "target info: name and guild at once")
+  check(has("Ada Brightwood=" .. string.format(ns.L.TI_LEVEL_FMT, 42)), "target info: name and level at once")
+  check(has("Mensch Hexenmeister=<Die Gilde>") and has("Offizier"), "target info: race, class, guild and rank")
   check(sent.inspect == 1 and sent.compare == 1, "target info: inspect and statistics requested")
   ev.scripts.OnEvent(ev, "INSPECT_READY", "Player-1-OTHER")
-  check(not has("Gebrechen=31"), "target info: another player's answer ignored")
+  check(not has(ns.L.TI_TALENTS .. "=Gebrechen  31 / 20"), "target info: another player's answer ignored")
   ev.scripts.OnEvent(ev, "INSPECT_READY", "Player-1-ABC")
-  check(has("Gebrechen=31") and has("Dämonologie=20"), "target info: talent points per tree")
+  check(has(ns.L.TI_TALENTS .. "=Gebrechen  31 / 20"), "target info: main tree and points per tree")
   check(has(ns.L.TI_ITEM_LEVEL .. "=52"), "target info: item level")
   check(has(ns.L.TI_WAIT), "target info: still waiting for the statistics")
   ev.scripts.OnEvent(ev, "INSPECT_ACHIEVEMENT_READY", "Player-1-ABC")
@@ -5039,10 +5040,23 @@ do
     "target info: professions"
   )
   check(has(ns.L.TI_GOLD_PEAK .. "=12g 5s") and has(ns.L.TI_KILLS .. "=4711"), "target info: gold and counters")
+  check(has(ns.L.TI_DUELS .. "=12 : 0"), "target info: duels in one line")
+  local herbs, alchemy
+  for i, l in ipairs(tip) do
+    if l == ns.L.TI_PROF_HERBALISM .. "=300" then
+      herbs = i
+    elseif l == ns.L.TI_PROF_ALCHEMY .. "=225" then
+      alchemy = i
+    end
+  end
+  check(herbs and alchemy and herbs < alchemy, "target info: professions sorted by value")
   check(sent.clear == 1, "target info: comparison released after the answer")
   clock = clock + 10
   ns.TargetInfo.OnEnter(button)
-  check(sent.inspect == 1 and has("Gebrechen=31"), "target info: fresh reading, no new request")
+  check(
+    sent.inspect == 1 and has(ns.L.TI_TALENTS .. "=Gebrechen  31 / 20"),
+    "target info: fresh reading, no new request"
+  )
   clock = clock + 120
   near = false
   ns.TargetInfo.OnEnter(button)
