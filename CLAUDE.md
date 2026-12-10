@@ -141,6 +141,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   Era or retail knowledge (user 2026-12-09). Self buffs and reagents are tables generated from
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
+- Shadow Trance (user request 2026-12-10, `shadow_trance` in `Warnings.LIST`): Nightfall 18094 and the T2 4-piece
+  467983 give aura 17941; in the Forever data (1.60.1.71309) it only makes the next Shadow Bolt instant (SpellEffect
+  aura 108 misc 10, -100 %, 10 s), no mana effect - the user remembered "no mana cost". Green, sticky, silent,
+  `delay = 0`. A hidden aura (combat) falls back to `C_Spell.GetSpellInfo(<highest known Shadow Bolt rank>).castTime
+  == 0` (ranks from SkillLineAbility 593); unknown counts as off so a card never sticks. Not checked in game: whether
+  the aura is secret in combat and whether the cast time reads 0 under the trance.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character

@@ -88,6 +88,13 @@ local RIGHTEOUS_FURY = { 25780, 407627 }
 local REAGENT_LOW = 5
 local REAGENT_SECONDS = 5 -- the reagent notice
 local RES_SICKNESS = { 15007 } -- Resurrection Sickness (10 min after the spirit healer)
+-- User request 2026-12-10: Nightfall (talent 18094) and the T2 4-piece bonus
+-- 467983 put the warlock in Shadow Trance 17941. Game data 1.60.1.71309: the
+-- aura only makes the next Shadow Bolt instant (SpellEffect aura 108, misc 10
+-- cast time, -100 %), no mana effect; 10 s (SpellDuration 1).
+local SHADOW_TRANCE = { 17941 }
+-- Shadow Bolt ranks (SkillLineAbility 593, warlock class mask), highest first.
+local SHADOW_BOLT = { 25307, 11661, 11660, 11659, 7641, 1106, 1088, 705, 695, 686 }
 local BAGS_LOW = 2 -- free slots in the normal bags
 local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon and character
 local bagHint -- { text, ends } of that hint while it is shown
@@ -1010,6 +1017,31 @@ local function dispelText()
   return #raid > 0 and L.WARN_DISPEL or false
 end
 
+-- Shadow Trance on: true / false, nil = unknown. A hidden aura (combat) falls
+-- back to the cast time of the highest known Shadow Bolt rank: the trance's
+-- -100 % brings it to 0.
+local function inShadowTrance()
+  local on = hasAura(SHADOW_TRANCE)
+  if on ~= nil then
+    return on
+  end
+  local spell = type(C_Spell) == "table" and C_Spell or {}
+  for _, spellID in ipairs(SHADOW_BOLT) do
+    local known = knowsAny({ spellID })
+    if known == nil then
+      return nil
+    elseif known then
+      local info = call(spell.GetSpellInfo, spellID)
+      local cast = type(info) == "table" and not isSecret(info) and num(info.castTime) or nil
+      if cast == nil then
+        return nil
+      end
+      return cast == 0
+    end
+  end
+  return false
+end
+
 Warnings.LIST = {
   {
     key = "shards",
@@ -1448,6 +1480,21 @@ Warnings.LIST = {
     check = function()
       local on = hasAura(RES_SICKNESS)
       return on and L.WARN_RES_SICKNESS or on
+    end,
+  },
+  {
+    -- User request 2026-12-10: Shadow Trance (Nightfall) on screen while it is
+    -- on, green, without a sound. Unknown counts as off: a card must never
+    -- stay up after the proc was used while the aura is hidden.
+    key = "shadow_trance",
+    class = "WARLOCK",
+    alive = true,
+    delay = 0,
+    sticky = true,
+    silent = true,
+    color = "good",
+    check = function()
+      return inShadowTrance() and L.WARN_SHADOW_TRANCE or false
     end,
   },
   {

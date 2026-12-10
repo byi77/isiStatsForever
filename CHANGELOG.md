@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: warlocks see a green text at the top of the screen, without a sound, while Shadow Trance from Nightfall is on ("Shadow Trance - next Shadow Bolt is instant"). It goes away once the proc is used or runs out. When the game hides the aura in combat, Shadow Bolt's cast time of 0 tells instead. On by default, switchable with the other warnings.
+
 ## 0.15.27 - 2026-12-09
 
 - Added: hunters get a calm blue hint for 5 seconds, without a sound, when Aspect of the Cheetah or the Pack goes on out of combat ("Aspect of the Cheetah is on - hits daze you"). In combat the red warning stays as before.

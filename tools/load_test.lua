@@ -488,6 +488,41 @@ do
   auras[15007] = nil
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("res_sickness") == nil, "resurrection sickness gone: text gone")
+  -- User request 2026-12-10: Shadow Trance (Nightfall) while it is on.
+  class = "WARLOCK"
+  auras[17941] = {}
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("shadow_trance") == ns.L.WARN_SHADOW_TRANCE, "shadow trance: text at once")
+  auras[17941] = nil
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("shadow_trance") == nil, "shadow trance used: text gone")
+  local trancedCast, spellBackup, secretsBackup, knownBackup = 0, C_Spell, C_Secrets, C_SpellBook
+  C_Secrets = {
+    ShouldSpellAuraBeSecret = function()
+      return true
+    end,
+  }
+  C_SpellBook = {
+    IsSpellKnown = function(id)
+      return id == 705 or id == 883 or id == 6673
+    end,
+  }
+  C_Spell = {
+    GetSpellInfo = function(id)
+      return id == 705 and { castTime = trancedCast } or nil
+    end,
+  }
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("shadow_trance") == ns.L.WARN_SHADOW_TRANCE, "hidden aura: Shadow Bolt cast time 0 tells")
+  trancedCast = 2500
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("shadow_trance") == nil, "hidden aura: normal cast time, gone")
+  C_Spell = {}
+  trancedCast = 0
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(shown("shadow_trance") == nil, "hidden aura, no cast time: nothing shown")
+  C_Spell, C_Secrets, C_SpellBook = spellBackup, secretsBackup, knownBackup
+  class = "HUNTER"
   check(shown("pet_missing") == nil, "pet there: fine")
   deadPet = true
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
