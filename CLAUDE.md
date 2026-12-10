@@ -176,6 +176,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   PvP · group, dim), wait / error line, "Auf einen Blick" (Skillung = top tree + "31 / 20 / 0", item level,
   achievement points, gold peak, gold acquired), Berufe sorted by value (highest first), Statistik (kills, quests,
   deaths, dungeons, honor kills / killing blows, duels won : lost, epics / mounts, largest hit), one dim note line.
+  NPCs (user request 2026-12-10, `npcInfo`): any non-player unit in the target, only out of combat ("nix infight - keine
+  fehler riskieren"), no server request: name | level ("??" for -1 / world boss), `UnitCreatureType` · `UnitCreatureFamily`
+  (SecretWhenUnitIdentityRestricted, through `str()`) | `UnitClassification` (worldboss Boss red, rareelite / elite
+  yellow, rare blue); "Auf einen Blick": `UnitReaction` (<= 3 hostile, 4 neutral, >= 5 friendly), defense = level x 5
+  (world boss 315, ?? unknown), levels above you (+3 red, +1/+2 yellow); notes: `UnitPlayerControlled` (a player's
+  companion), `C_QuestLog.UnitIsRelatedToActiveQuest`, `UnitIsTapDenied`. Health left out (may be secret).
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character

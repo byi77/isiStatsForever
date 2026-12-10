@@ -5068,6 +5068,67 @@ do
   ns.TargetInfo.OnEnter(button)
   check(sent.inspect == 1, "target info: out of inspect range, nothing sent")
   CheckInteractDistance = nil
+  -- NPCs (user request 2026-12-10): read on the spot, only out of combat.
+  CheckInteractDistance = nil
+  local npcBackup = {}
+  for _, name in ipairs({
+    "UnitName",
+    "UnitClassification",
+    "UnitCreatureType",
+    "UnitCreatureFamily",
+    "UnitReaction",
+    "UnitIsTapDenied",
+    "UnitPlayerControlled",
+  }) do
+    npcBackup[name] = _G[name]
+  end
+  local npcLevel, npcRead = 45, 0
+  UnitIsPlayer = function()
+    return false
+  end
+  UnitName = function()
+    return "Grauer Wolf"
+  end
+  UnitLevel = function(unit)
+    return unit == "player" and 42 or npcLevel
+  end
+  UnitClassification = function()
+    npcRead = npcRead + 1
+    return "elite"
+  end
+  UnitCreatureType = function()
+    return "Wildtier"
+  end
+  UnitCreatureFamily = function()
+    return "Wolf"
+  end
+  UnitReaction = function()
+    return 2
+  end
+  UnitIsTapDenied = function()
+    return true
+  end
+  UnitPlayerControlled = function()
+    return false
+  end
+  local before = sent.inspect + sent.compare
+  ns.TargetInfo.OnEnter(button)
+  check(has("Grauer Wolf=" .. string.format(ns.L.TI_LEVEL_TEXT_FMT, "45")), "target info npc: name and level")
+  check(has("Wildtier · Wolf=" .. ns.L.TI_NPC_ELITE), "target info npc: type, family, elite")
+  check(has(ns.L.TI_REACTION .. "=" .. ns.L.TI_HOSTILE), "target info npc: hostile")
+  check(has(ns.L.TI_DEFENSE .. "=225") and has(ns.L.TI_LEVEL_DIFF .. "=+3"), "target info npc: defense and level gap")
+  check(has(ns.L.TI_TAPPED), "target info npc: tapped by someone else")
+  check(sent.inspect + sent.compare == before, "target info npc: no server request")
+  npcLevel = -1
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_DEFENSE .. "=??"), "target info npc: level ?? - defense unknown")
+  fight, npcRead = true, 0
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_COMBAT) and npcRead == 0, "target info npc: locked in combat, nothing read")
+  fight = false
+  for name, v in pairs(npcBackup) do
+    _G[name] = v
+  end
   ns.TargetInfo.OnLeave()
   for _, name in ipairs(names) do
     _G[name] = backup[name]

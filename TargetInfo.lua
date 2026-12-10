@@ -394,9 +394,9 @@ local function line(text, key)
   GameTooltip:AddLine(text, r, g, b, true)
 end
 
-local function pair(left, right)
+local function pair(left, right, key)
   local lr, lg, lb = rgb("label")
-  local rr, rg, rb = rgb("value")
+  local rr, rg, rb = rgb(key or "value")
   GameTooltip:AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb)
 end
 
@@ -532,6 +532,95 @@ local function counters(stats)
   end
 end
 
+-- ---------------------------------------------------------------- NPCs
+
+-- User request 2026-12-10: NPCs too, only out of combat (Show returns before
+-- this in a fight). Only what the game tells about the unit right here, no
+-- server request; every value through the secret checks (creature type and
+-- family are SecretWhenUnitIdentityRestricted), health left out.
+local RAID_BOSS_DEFENSE = 315 -- "Schlachtzugsboss" = level 63 (game's skill panel)
+local CLASSIFICATION = {
+  worldboss = { "TI_NPC_BOSS", "bad" },
+  rareelite = { "TI_NPC_RAREELITE", "warn" },
+  elite = { "TI_NPC_ELITE", "warn" },
+  rare = { "TI_NPC_RARE", "accent" },
+}
+
+-- Another unit (not a player, not you) in the target.
+local function targetNPC()
+  return flag(UnitExists, UNIT) and flag(UnitIsPlayer, UNIT) == false and flag(UnitIsUnit, UNIT, "player") == false
+end
+
+local function npcInfo()
+  local name = str(call(UnitName, UNIT)) or "?"
+  local level = num(call(UnitLevel, UNIT))
+  local classification = str(call(UnitClassification, UNIT))
+  local boss = classification == "worldboss"
+  local hr, hg, hb = rgb("heading")
+  local vr, vg, vb = rgb("value")
+  local levelText = (boss or level == -1) and "??" or (level and level > 0 and tostring(level)) or nil
+  GameTooltip:AddDoubleLine(
+    name,
+    levelText and string.format(L.TI_LEVEL_TEXT_FMT, levelText) or "",
+    hr,
+    hg,
+    hb,
+    vr,
+    vg,
+    vb
+  )
+  local kind = joined({ str(call(UnitCreatureType, UNIT)), str(call(UnitCreatureFamily, UNIT)) }, " · ")
+  local class = CLASSIFICATION[classification or ""]
+  local lr, lg, lb = rgb("label")
+  local cr, cg, cb = rgb(class and class[2] or "value")
+  GameTooltip:AddDoubleLine(kind or "", class and L[class[1]] or "", lr, lg, lb, cr, cg, cb)
+
+  heading(L.TI_OVERVIEW)
+  local reaction = num(call(UnitReaction, UNIT, "player"))
+  if reaction then
+    local text, key = L.TI_FRIENDLY, "good"
+    if reaction <= 3 then
+      text, key = L.TI_HOSTILE, "bad"
+    elseif reaction == 4 then
+      text, key = L.TI_NEUTRAL, "warn"
+    end
+    pair(L.TI_REACTION, text, key)
+  end
+  local mine = num(call(UnitLevel, "player"))
+  if boss then
+    pair(L.TI_DEFENSE, tostring(RAID_BOSS_DEFENSE))
+  elseif level and level > 0 then
+    pair(L.TI_DEFENSE, tostring(level * 5))
+    if mine then
+      local diff = level - mine
+      pair(
+        L.TI_LEVEL_DIFF,
+        diff > 0 and ("+" .. diff) or tostring(diff),
+        diff >= 3 and "bad" or diff > 0 and "warn" or "value"
+      )
+    end
+  else
+    pair(L.TI_DEFENSE, "??")
+  end
+  local notes = {}
+  if flag(UnitPlayerControlled, UNIT) then
+    notes[#notes + 1] = { L.TI_PET, "dim" }
+  end
+  local quest = type(C_QuestLog) == "table" and C_QuestLog.UnitIsRelatedToActiveQuest or nil
+  if flag(quest, UNIT) then
+    notes[#notes + 1] = { L.TI_QUEST, "accent" }
+  end
+  if flag(UnitIsTapDenied, UNIT) then
+    notes[#notes + 1] = { L.TI_TAPPED, "warn" }
+  end
+  if #notes > 0 then
+    GameTooltip:AddLine(" ")
+    for _, note in ipairs(notes) do
+      line(note[1], note[2])
+    end
+  end
+end
+
 function TargetInfo.Show(button)
   owner = button
   GameTooltip:SetOwner(button, "ANCHOR_BOTTOMLEFT")
@@ -544,8 +633,12 @@ function TargetInfo.Show(button)
   end
   local guid = targetGUID()
   if not guid then
-    GameTooltip:AddLine(L.TI_TITLE, rgb("heading"))
-    line(L.TI_NO_PLAYER)
+    if targetNPC() then
+      npcInfo()
+    else
+      GameTooltip:AddLine(L.TI_TITLE, rgb("heading"))
+      line(L.TI_NO_PLAYER)
+    end
     GameTooltip:Show()
     return
   end
