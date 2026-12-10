@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.29 - 2026-12-11
+
 - Added: target info. An "i" button in the title bar, left of the close button: with another player in your target, standing close and out of combat, hovering it shows "Please wait, loading target information" and then their level, race, class, guild and rank, talent points per tree, item level, professions with their highest skill, the most gold they ever owned and the gold they acquired, and statistics such as creatures killed, quests, deaths, dungeons, honorable kills, duels, epic items, mounts and achievement points. The game never sends another player's current gold or profession list, so these are the highest values ever reached. For an NPC in your target it shows level, elite / rare / boss, creature type and family, reaction, its defense, how many levels it is above you, whether it belongs to one of your quests and whether someone else already attacked it. Locked in combat.
 
 ## 0.15.28 - 2026-12-10
