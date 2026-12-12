@@ -16,7 +16,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 
 `Locale.lua` texts - `ErrorLog.lua` own error log - `Util.lua` guarded calls, secret values,
 formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
-`Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Catalog.lua` value rows and
+`Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Ammo.lua` ammo room on the quiver / pouch in the bag bar - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
 `Vip.lua` hidden VIP helpers - `TargetInfo.lua` target info ("i" in the title bar).
@@ -267,6 +267,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   switch `db.questLevel`. A follow-up quest offered right after a turn-in is not loaded yet (level 0, bug 2026-12-08):
   `RequestLoadQuestByID`, set on `QUEST_DATA_LOAD_RESULT` or the retries after 0.3 / 1 s, only for the same quest and
   an unchanged title (`ItemLevel.RetryQuestLevel`).
+- Ammo room (user request 2026-12-12, `Ammo.lua`): "-N" (palette `warn`, top of the button) on `CharacterBag0Slot`..`3Slot`
+  when the bag is item class 11 (quiver / ammo pouch, as Blizzard's `GamepadBagSlotMixin:IsAmmunitionBag`); N = per slot
+  `C_Item.GetItemMaxStackSizeByID` - `stackCount`, an empty slot a whole stack (stack of the bag's ammo, else equipped ammo
+  slot 0, else 200: every arrow / bullet stacks to 200 in ItemSparse 1.60.1.71309). Hidden at 0 or with `db.ammoRoom` off
+  (default on); an unreadable slot keeps the last number. Updates through a post-hook on `PaperDollItemSlotButton_Update`
+  (the bag buttons call it on `BAG_UPDATE_DELAYED`). Ammo in normal bags is not subtracted. Not checked in game.
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

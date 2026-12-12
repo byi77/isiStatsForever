@@ -26,6 +26,7 @@ Buffs.lua
 FlightSeeds.lua
 Flights.lua
 ItemLevel.lua
+Ammo.lua
 Catalog.lua
 Data.lua
 CombatCache.lua

@@ -3390,6 +3390,75 @@ do
   )
 end
 
+-- Ammo room: "-N" on a quiver / pouch in the bag bar, hidden when full or off.
+do
+  local backup = { C_Item, C_Container, GetInventoryItemID, PaperDollItemSlotButton_Update, n = 4 }
+  local bags = { [20] = 2101, [21] = 4500 } -- inventory slot -> bag item (quiver, normal bag)
+  local CLASS = { [2101] = 11, [4500] = 1, [2512] = 6 }
+  local contents = { -- bag 1 = the quiver: 6 slots, one full stack, one of 76, four empty
+    [1] = { { itemID = 2512, stackCount = 200 }, { itemID = 2512, stackCount = 76 } },
+    [2] = {},
+  }
+  GetInventoryItemID = function(_, slot)
+    return bags[slot]
+  end
+  C_Item = {
+    GetItemInfoInstant = function(id)
+      return id, "", "", "", 0, CLASS[id], 0
+    end,
+    GetItemMaxStackSizeByID = function(id)
+      return id == 2512 and 200 or 1
+    end,
+  }
+  C_Container = {
+    GetContainerNumSlots = function(bag)
+      return bag == 1 and 6 or 4
+    end,
+    GetContainerItemInfo = function(bag, slot)
+      return contents[bag] and contents[bag][slot]
+    end,
+  }
+  PaperDollItemSlotButton_Update = function() end
+  local quiver = CreateFrame("Button", "CharacterBag0Slot")
+  quiver.GetID = function()
+    return 20
+  end
+  quiver.GetBagID = function()
+    return 1
+  end
+  local normal = CreateFrame("Button", "CharacterBag1Slot")
+  normal.GetID = function()
+    return 21
+  end
+  normal.GetBagID = function()
+    return 2
+  end
+  ns.Ammo.Setup()
+  local mark = quiver.isiAmmoRoom
+  check(mark and mark.shown and mark.text == "-924", "ammo room: 124 + 4 empty stacks on the quiver")
+  check(normal.isiAmmoRoom == nil, "ammo room: nothing on a normal bag")
+  check(ns.Ammo.Room(1) == 924, "ammo room: Ammo.Room counts the bag")
+  contents[1][2].stackCount = 100
+  PaperDollItemSlotButton_Update(quiver)
+  check(mark.text == "-900", "ammo room: updated through the bag button update")
+  for slot = 1, 6 do
+    contents[1][slot] = { itemID = 2512, stackCount = 200 }
+  end
+  PaperDollItemSlotButton_Update(quiver)
+  check(not mark.shown, "ammo room: hidden when the quiver is full")
+  contents[1] = {}
+  ns.Ammo.Set(false)
+  check(not mark.shown, "ammo room: hidden with the option off")
+  ns.Ammo.Set(true)
+  check(mark.shown and mark.text == "-1200", "ammo room: empty quiver = 6 stacks of 200")
+  _G.CharacterBag0Slot, _G.CharacterBag1Slot = nil, nil
+  C_Item, C_Container, GetInventoryItemID, PaperDollItemSlotButton_Update = (table.unpack or unpack)(
+    backup,
+    1,
+    backup.n
+  )
+end
+
 -- /isistats perf: CPU share as Blizzard's addon list computes it, and memory.
 do
   local backup = { C_AddOnProfiler, GetAddOnMemoryUsage, UpdateAddOnMemoryUsage, print, n = 4 }

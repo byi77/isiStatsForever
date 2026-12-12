@@ -24,6 +24,7 @@
 - **XP per hour, kills to the next level, session values** (time, XP, gold, kills since the login): optional rows.
 - **Professions** at their rank's maximum, time to the maximum weapon skill, gold per hour, hearthstone cooldown, repair costs (automatic repair optional), time per level.
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
+- **Ammo room**: your quiver or ammo pouch in the bag bar shows how many arrows or bullets you need to buy to fill it, e.g. -1124.
 - **Gear durability**, level-up gains in the chat, a short hint for a weapon to train in the bags (each weapon only once per character), deaths and repair costs per session, flight statistics.
 - **Low health and mana**: at 30% health or mana or less (each on its own, or both) a line rises in the middle of the screen and stays there, bobbing gently, until you recover; at 10% it blinks as well.
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.

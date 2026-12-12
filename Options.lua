@@ -220,6 +220,7 @@ function Options.Sync()
   end
   if panel.questLevel then
     panel.questLevel:SetChecked(ns.ItemLevel.Get("questLevel"))
+    panel.ammoRoom:SetChecked(ns.Ammo.Get())
     panel.lootTooltip:SetChecked(ns.LootLog.Get())
     panel.destroyChat:SetChecked(ns.LootLog.GetDestroyChat())
   end
@@ -382,6 +383,9 @@ local function build()
   panel.questLevel = checkbox(content, 16, y, L.OPT_QUEST_LEVEL, function(checked)
     ns.ItemLevel.Set("questLevel", checked)
   end, L.TIP_QUEST_LEVEL)
+  panel.ammoRoom = checkbox(content, 16 + COL_W, y, L.OPT_AMMO_ROOM, function(checked)
+    ns.Ammo.Set(checked)
+  end, L.TIP_AMMO_ROOM)
   y = y - nextLine() - 4
 
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)

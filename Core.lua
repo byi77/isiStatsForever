@@ -30,6 +30,7 @@ local DEFAULTS = {
   ilvlCharacter = true, -- item level on the character window's slots
   ilvlBags = true, -- item level on the bag slots
   questLevel = true, -- "[25] Title" in the quest window (ItemLevel.lua)
+  ammoRoom = true, -- ammo that still fits, on the quiver / pouch in the bag bar (Ammo.lua)
   flightTimes = true, -- measure and keep flight times (Flights.lua)
   flightBar = true, -- bar during a flight with a known or estimated time
   flightBarUnknown = true, -- also for an unknown time (counting up)
@@ -767,6 +768,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.ErrorLog.Install(db)
     ns.Flights.Init(db)
     ns.ItemLevel.Init(db)
+    ns.Ammo.Init(db)
     ns.LootLog.Init(db)
     IsiStatsCharDB = IsiStatsCharDB or {}
     charDB = IsiStatsCharDB
@@ -783,6 +785,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.Options.Register()
     hookCharacterFrame()
     ns.ItemLevel.Setup()
+    ns.Ammo.Setup()
     ns.LootLog.Setup()
     ns.Vip.Setup()
     ns.Warnings.SetupLow()
