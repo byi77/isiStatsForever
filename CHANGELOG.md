@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.30 - 2026-12-12
+
 - Added: hunters see on their quiver or ammo pouch in the bag bar how much ammo still fits in, e.g. "-1124": buy that many arrows or bullets to fill it. Partly filled stacks count, the number is hidden while the bag is full. On by default, switchable in the settings ("Ammo room on the quiver").
 
 ## 0.15.29 - 2026-12-11
