@@ -243,6 +243,40 @@ local REAGENTS = {
   },
 }
 
+-- Conjured items (user request 2026-12-13): per family the spells that make
+-- them (every rank) and every item they make (each rank has its own name;
+-- healthstones also a variant per Improved Healthstone rank). low: fewer than
+-- this many in the bags is "low", none is always "none" (stones: only none).
+-- Class skill lines in SkillLineAbility, SpellEffect 24 CREATE_ITEM and
+-- ItemSparse (all conjured), 1.60.1.71346. Create Healthstone is a script
+-- (effect 77) that casts the rank's create spell for the talent rank, so its
+-- items are all "Healthstone" items. Left out: Soulstone (placed on someone),
+-- Spellstone / Firestone (worn in the off hand).
+local CONJURED = {
+  MAGE = {
+    {
+      key = "WATER",
+      low = 5,
+      know = { 5504, 5505, 5506, 6127, 10138, 10139, 10140, 468766 },
+      items = { 5350, 2288, 2136, 3772, 8077, 8078, 8079, 231778 },
+    },
+    {
+      key = "FOOD",
+      low = 5,
+      know = { 587, 597, 990, 6129, 10144, 10145, 28612 },
+      items = { 5349, 1113, 1114, 1487, 8075, 8076, 22895 },
+    },
+    { key = "MANA_GEM", know = { 759, 3552, 10053, 10054 }, items = { 5514, 5513, 8007, 8008 } },
+  },
+  WARLOCK = {
+    {
+      key = "HEALTHSTONE",
+      know = { 6201, 6202, 5699, 11729, 11730 },
+      items = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013 },
+    },
+  },
+}
+
 -- Self buffs checked out of combat: a group is missing when one of its "know"
 -- spells is known and none of its "auras" is on. label: a locale key for the
 -- group, else the name of the highest known spell. Same sources as REAGENTS
@@ -1390,6 +1424,45 @@ Warnings.LIST = {
         end
       end
       return #low > 0 and string.format(L.WARN_REAGENTS_FMT, table.concat(low, ", "))
+    end,
+  },
+  {
+    -- Conjured items (user request 2026-12-13): "Conjure: no water, low food".
+    -- Like the reagents a brief notice, again only when the text changes (one
+    -- runs out, another gets low); eating or drinking changes nothing.
+    key = "conjured",
+    classes = { MAGE = true, WARLOCK = true },
+    notice = REAGENT_SECONDS,
+    renotice = true,
+    alive = true,
+    check = function()
+      local _, classToken = call(UnitClass, "player")
+      local families = not isSecret(classToken) and CONJURED[classToken]
+      if not families then
+        return false
+      end
+      local parts = {}
+      for _, family in ipairs(families) do
+        local known = knowsAny(family.know)
+        if known == nil then
+          return nil
+        elseif known then
+          local count = 0
+          for _, item in ipairs(family.items) do
+            local n = itemCount(item)
+            if not n then
+              return nil
+            end
+            count = count + n
+          end
+          if count == 0 then
+            parts[#parts + 1] = L["CONJ_" .. family.key .. "_NONE"]
+          elseif family.low and count < family.low then
+            parts[#parts + 1] = L["CONJ_" .. family.key .. "_LOW"]
+          end
+        end
+      end
+      return #parts > 0 and string.format(L.WARN_CONJURED_FMT, table.concat(parts, ", "))
     end,
   },
   {

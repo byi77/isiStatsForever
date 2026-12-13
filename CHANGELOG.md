@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: mages and warlocks get a short notice when they are short of something they can conjure: mages under 5 water or food, or no mana gem; warlocks no healthstone ("Conjure: no water, low on food"). Every rank counts, also the healthstones of Improved Healthstone. Only for what the character has learned to conjure. Again only when another one runs out or gets low. On by default, switchable with the other warnings.
+
 - Added: 23 more shipped flight times (78 routes now), one updated.
 - Changed: your own measured flight time now always comes first. Before, a time you flew with Frequent Flier lost against a shipped time when you asked without the perk.
 

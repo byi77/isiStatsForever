@@ -1019,6 +1019,41 @@ do
     GetTime = reagentTime
   end
 
+  -- Conjured items (user request 2026-12-13): every rank counts, water and
+  -- food low under 5, stones only when none is left.
+  local L = ns.L
+  class = "MAGE"
+  ns.ResetRows()
+  knownSpells = { [5504] = true, [587] = true }
+  items = {}
+  after3s()
+  check(
+    shown("conjured") == L.WARN_CONJURED_FMT:format(L.CONJ_WATER_NONE .. ", " .. L.CONJ_FOOD_NONE),
+    "mage: no water, no food; mana gem not known"
+  )
+  knownSpells[759] = true
+  items = { [5350] = 3, [5349] = 20 }
+  after3s()
+  check(
+    shown("conjured") == L.WARN_CONJURED_FMT:format(L.CONJ_WATER_LOW .. ", " .. L.CONJ_MANA_GEM_NONE),
+    "mage: 3 water is low, mana gem known and missing"
+  )
+  items[8079], items[8008] = 2, 1 -- a higher rank's water and gem count too
+  after3s()
+  check(shown("conjured") == nil, "mage: 5 water of two ranks and a gem: fine")
+  class = "WARLOCK"
+  ns.ResetRows()
+  knownSpells = { [6201] = true }
+  items = {}
+  after3s()
+  check(shown("conjured") == L.WARN_CONJURED_FMT:format(L.CONJ_HEALTHSTONE_NONE), "warlock: no healthstone")
+  items[19005] = 1 -- the Improved Healthstone variant
+  after3s()
+  check(shown("conjured") == nil, "warlock: a talent variant counts")
+  knownSpells, items = {}, {}
+  after3s()
+  check(shown("conjured") == nil, "warlock: create spell not known: nothing")
+
   class = "DRUID"
   ns.ResetRows()
   knownSpells = { [20484] = true, [20739] = true, [1126] = true }

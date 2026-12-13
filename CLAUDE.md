@@ -184,6 +184,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   companion), `C_QuestLog.UnitIsRelatedToActiveQuest`, `UnitIsTapDenied`. Health left out (may be secret).
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
+- Conjured items (user request 2026-12-13, `conjured` in `Warnings.LIST`, table `CONJURED`): mage water / food
+  (fewer than 5 = low, 0 = none), mana gem, warlock healthstone (only none). A family counts once any of its create
+  spells is known (`knowsAny`); every rank's item counts (`C_Item.GetItemCount` summed). Data from class skill lines in
+  SkillLineAbility + SpellEffect 24 CREATE_ITEM + ItemSparse 1.60.1.71346; Create Healthstone is effect 77 (script)
+  that makes one of three variants per rank (Improved Healthstone), so all 15 "Healthstone" items count. Soulstone,
+  Spellstone, Firestone left out. Text names the kind, never a count or rank ("kein Wasser, wenig Essen"); `notice` 5 s
+  + `renotice` like the reagents. Not checked in game.
 - Dispel hint (user request 2026-12-08, `dispel` in `Warnings.LIST`, `dispelText`): only for types the character
   can remove with a learned spell (`DISPEL_SPELLS` per dispel type via `C_SpellBook.IsSpellKnown`; from SpellEffect
   38 Dispel on friend / self + SkillLineAbility 1.60.1.71309: class spells plus Dwarf Stoneform 20594 and Orc Shatter
