@@ -2,18 +2,16 @@
 
 ## Unreleased
 
+## 0.15.31 - 2026-12-13
+
 - Added: warlocks get a warning in combat when their demon is missing or dead, like the hunter pet warning. Not after Demonic Sacrifice: the game hides that buff in combat, so the state from before the fight counts.
 - Added: warlocks with the Soul Link talent get a reminder out of combat while their demon is out and Soul Link is not on.
-- Changed: Aspect of the Wild now counts as fine for the hunter's Aspect of the Hawk reminder, like Aspect of the Monkey.
-
 - Added: warlocks get a reminder out of combat while Demon Skin or Demon Armor is missing, and the "runs out in under 5 min" notice for it.
-- Fixed: hunters with the Lone Wolf talent no longer get the "no pet" warning in combat; they play without a pet on purpose.
-
 - Added: a short yellow notice without a sound when one of your own buffs has less than 5 minutes left ("Runs out in under 5 min: Arcane Intellect"), so you can renew it in time. All classes with self buffs (armors, Arcane Intellect, Fortitude, Inner Fire, Mark of the Wild, Thorns, Lightning Shield, ...). Once per buff, again when another one joins; never for buffs that last 5 minutes or less or have no end. On by default, switchable with the other warnings.
-
 - Added: mages and warlocks get a short notice when they are short of something they can conjure: mages under 5 water or food, or no mana gem; warlocks no healthstone ("Conjure: no water, low on food"). Every rank counts, also the healthstones of Improved Healthstone. Only for what the character has learned to conjure. Again only when another one runs out or gets low. On by default, switchable with the other warnings.
-
 - Added: 23 more shipped flight times (78 routes now), one updated.
+- Changed: Aspect of the Wild now counts as fine for the hunter's Aspect of the Hawk reminder, like Aspect of the Monkey.
+- Fixed: hunters with the Lone Wolf talent no longer get the "no pet" warning in combat; they play without a pet on purpose.
 - Changed: your own measured flight time now always comes first. Before, a time you flew with Frequent Flier lost against a shipped time when you asked without the perk.
 
 ## 0.15.30 - 2026-12-12
