@@ -1010,6 +1010,45 @@ local function selfBuffsCheck(classToken)
   end
 end
 
+-- Self buffs about to run out (user request 2026-12-13: "Arcane Intellect
+-- runs out in 5 min"): per group of SELF_BUFFS whose spell is known, its aura
+-- with under EXPIRE_SOON seconds left. Only auras that last longer than that
+-- (a 5 minute blessing would warn at every cast; auras and aspects without an
+-- end never do). The 30 s ticker in Core notices the time passing.
+local EXPIRE_SOON = 300
+
+local function expiringCheck()
+  local _, classToken = call(UnitClass, "player")
+  local groups = not isSecret(classToken) and SELF_BUFFS[classToken]
+  local getAura = type(C_UnitAuras) == "table" and C_UnitAuras.GetPlayerAuraBySpellID or nil
+  if not groups or type(getAura) ~= "function" then
+    return false
+  end
+  local now = clock()
+  local names = {}
+  for _, group in ipairs(groups) do
+    if bestKnown(group.know) then
+      for _, spellID in ipairs(group.auras) do
+        local aura = call(getAura, spellID)
+        if isSecret(aura) then
+          return nil
+        elseif type(aura) == "table" then
+          if isSecret(aura.expirationTime) or isSecret(aura.duration) then
+            return nil
+          end
+          local ends, length = num(aura.expirationTime), num(aura.duration)
+          local left = ends and ends > 0 and ends - now
+          if length and length > EXPIRE_SOON and left and left > 0 and left < EXPIRE_SOON then
+            names[#names + 1] = U.str(aura.name) or spellName(spellID)
+          end
+          break -- one aura per group
+        end
+      end
+    end
+  end
+  return #names > 0 and string.format(L.WARN_BUFFS_EXPIRING_FMT, table.concat(names, ", "))
+end
+
 -- ---------------------------------------------------------------- the list
 
 -- One entry per warning; settings row, default (on for every class, user
@@ -1365,6 +1404,17 @@ Warnings.LIST = {
   { key = "paladin_buffs", class = "PALADIN", calm = true, alive = true, check = selfBuffsCheck("PALADIN") },
   { key = "shaman_buffs", class = "SHAMAN", calm = true, alive = true, check = selfBuffsCheck("SHAMAN") },
   { key = "hunter_buffs", class = "HUNTER", calm = true, alive = true, check = selfBuffsCheck("HUNTER") },
+  {
+    -- Yellow, silent, 10 s once per buff run; again when another one joins.
+    key = "buffs_expiring",
+    classes = { MAGE = true, PRIEST = true, DRUID = true, PALADIN = true, SHAMAN = true, HUNTER = true },
+    notice = 10,
+    renotice = true,
+    alive = true,
+    silent = true,
+    color = "warn",
+    check = expiringCheck,
+  },
   {
     key = "righteous_fury",
     class = "PALADIN",

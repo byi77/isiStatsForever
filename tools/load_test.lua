@@ -1168,6 +1168,29 @@ do
   after3s("UNIT_AURA")
   check(shown("mage_buffs") == aiMissing, "scroll gone: missing again")
 
+  -- Running out soon (user request 2026-12-13): under 5 min left, only buffs
+  -- that last longer than that.
+  local expiryTime, now = GetTime, 1000
+  GetTime = function()
+    return now
+  end
+  local expiring = ns.L.WARN_BUFFS_EXPIRING_FMT:format("Arkane Intelligenz")
+  auras = { [10157] = { name = "Arkane Intelligenz", duration = 1800, expirationTime = now + 600 } }
+  after3s("UNIT_AURA")
+  check(shown("buffs_expiring") == nil and shown("mage_buffs") == nil, "arcane intellect 10 min left: fine")
+  auras[10157].expirationTime = now + 200
+  after3s("UNIT_AURA")
+  check(shown("buffs_expiring") == expiring, "arcane intellect under 5 min: notice")
+  auras[10157].duration = 300
+  after3s("UNIT_AURA")
+  check(shown("buffs_expiring") == nil, "a 5 minute buff never warns")
+  auras[10157] = { name = "Arkane Intelligenz", duration = 0, expirationTime = 0 }
+  after3s("UNIT_AURA")
+  check(shown("buffs_expiring") == nil, "a buff without an end never warns")
+  GetTime = expiryTime
+  auras = {}
+  after3s("UNIT_AURA")
+
   -- Camp elements (bug 2026-12-05): the Incense Candle's hidden bonus excludes Arcane Intellect.
   auras[1229513] = {}
   after3s("UNIT_AURA")

@@ -184,6 +184,11 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   companion), `C_QuestLog.UnitIsRelatedToActiveQuest`, `UnitIsTapDenied`. Health left out (may be secret).
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
+- Buffs running out (user request 2026-12-13, `buffs_expiring` in `Warnings.LIST`, `expiringCheck`): per SELF_BUFFS
+  group whose spell is known, the first of its `auras` on with `expirationTime - GetTime()` under `EXPIRE_SOON` 300 s,
+  only when its `duration` is longer than that (5 minute blessings, endless auras / aspects never). Name = the aura's
+  `name`. Yellow, silent, `notice` 10 s + `renotice`; the 30 s ticker in Core sees the time pass (up to 30 s late).
+  Hidden / secret aura fields = unknown. Not checked in game.
 - Conjured items (user request 2026-12-13, `conjured` in `Warnings.LIST`, table `CONJURED`): mage water / food
   (fewer than 5 = low, 0 = none), mana gem, warlock healthstone (only none). A family counts once any of its create
   spells is known (`knowsAny`); every rank's item counts (`C_Item.GetItemCount` summed). Data from class skill lines in
