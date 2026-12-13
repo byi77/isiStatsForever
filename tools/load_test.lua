@@ -1144,6 +1144,10 @@ do
   auras[14318], auras[13163] = nil, {}
   after3s("UNIT_AURA")
   check(shown("aspect_hawk") == nil, "monkey on: fine too")
+  auras[13163], auras[20190] = nil, {}
+  after3s("UNIT_AURA")
+  check(shown("aspect_hawk") == nil, "aspect of the wild on: fine too (user decision 2026-12-13)")
+  auras[20190] = nil
   auras[13163], auras[5118] = nil, {}
   after3s("UNIT_AURA")
   check(shown("aspect_hawk") == ns.L.WARN_ASPECT_HAWK_TEXT, "cheetah on: the hawk reminder comes too")
@@ -1210,6 +1214,39 @@ do
   after3s("UNIT_AURA")
   check(shown("warlock_buffs") == nil, "warlock: demon skin counts")
   auras = {}
+  -- No demon in combat, not after Demonic Sacrifice (hidden in combat: the
+  -- state seen before the fight counts); Soul Link with a demon out.
+  knownSpells = { [688] = true, [19028] = true }
+  pet, deadPet = false, false
+  fight(true)
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
+  check(shown("demon_missing") == ns.L.WARN_DEMON_MISSING, "warlock: no demon in combat")
+  fight(false)
+  check(shown("demon_missing") == nil, "warlock: fight over, no demon text")
+  auras = { [18791] = {} }
+  after3s("UNIT_AURA")
+  auras = {}
+  C_Secrets.ShouldSpellAuraBeSecret = function()
+    return true
+  end
+  fight(true)
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
+  check(shown("demon_missing") == nil, "warlock: sacrificed before the fight, aura hidden: no demon on purpose")
+  fight(false)
+  C_Secrets.ShouldSpellAuraBeSecret = function()
+    return false
+  end
+  after3s("UNIT_AURA")
+  pet = true
+  after3s("UNIT_PET")
+  check(shown("soul_link") == ns.L.WARN_BUFFS_MISSING_FMT:format("#19028"), "warlock: demon out, soul link missing")
+  auras = { [25228] = {} }
+  after3s("UNIT_AURA")
+  check(shown("soul_link") == nil, "warlock: soul link on")
+  auras, pet = {}, false
+  after3s("UNIT_PET")
+  check(shown("soul_link") == nil, "warlock: no demon, no soul link reminder")
+  pet = true
   class = "MAGE"
   ns.ResetRows()
   knownSpells = { [10157] = true }

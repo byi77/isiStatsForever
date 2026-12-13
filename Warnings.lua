@@ -74,11 +74,26 @@ local DAZE_ASPECTS = { 5118, 13159 } -- Aspect of the Cheetah, Aspect of the Pac
 -- item has no ItemSparse entry (no name, no text), so it is not obtainable as far
 -- as the data tells. Re-check in game if a hunter ever has it.
 local HAWK_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296 }
-local FINE_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163 }
+-- Hawk ranks, Monkey, and Aspect of the Wild 20043 / 20190 (user decision
+-- 2026-12-13: nature resistance for raids counts as fine too).
+local FINE_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163, 20043, 20190 }
 local CALL_PET = { 883 }
 -- Lone Wolf (talent, TraitDefinition in tree 1091, 1.60.1.71346): more damage
 -- while no pet is out, so these hunters play without one on purpose.
 local LONE_WOLF = 415370
+-- Warlock demons (user decision 2026-12-13): the summon spells (SkillLineAbility
+-- 354, SpellEffect 56 summon pet, 1.60.1.71346): Imp, Voidwalker, Succubus,
+-- Incubus, Felhunter. Demonic Sacrifice's effects (aura 112 misc 2228: Burning
+-- Shadow, Fel Stamina, Touch of Fire, Fel Energy, 2 hours) mean no demon on
+-- purpose; none of them is in SpellAuraVisibility, so they are hidden in combat
+-- and the last state read out of combat counts (Warnings.Update).
+local SUMMON_DEMON = { 688, 697, 712, 713, 691 }
+local SACRIFICE = { 18789, 18790, 18791, 18792 }
+local sacrificed = false
+-- Soul Link (talent 19028, tree 1116; user decision 2026-12-13): its aura on
+-- the warlock is 25228 (area aura on caster and demon, SpellEffect 119).
+local SOUL_LINK, SOUL_LINK_AURA = 19028, { 25228 }
+
 local DEFENSIVE_STANCE = { 71 } -- the stance's own aura
 local DEFENSIVE_FORM = 18 -- SpellShapeshiftForm "Defensive Stance" (SpellEffect aura 36 of spell 71)
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true } -- bow, gun, crossbow
@@ -565,6 +580,28 @@ local function knowsAny(spells)
     end
   end
   return false
+end
+
+-- True when the player has the spell (talents too), false, nil when unknown.
+local function hasSpell(spellID)
+  local own = call(IsPlayerSpell, spellID)
+  if isSecret(own) then
+    return nil
+  elseif own then
+    return true
+  end
+  return knowsAny({ spellID })
+end
+
+-- The pet's state: "none", "dead", "alive", nil when unknown.
+local function petState()
+  local exists, dead = call(UnitExists, "pet"), call(UnitIsDead, "pet")
+  if isSecret(exists) or isSecret(dead) then
+    return nil
+  elseif not exists then
+    return "none"
+  end
+  return dead and "dead" or "alive"
 end
 
 -- A hidden aura reads as nil in combat: nil is "missing" only when readable.
@@ -1341,10 +1378,10 @@ Warnings.LIST = {
       if not knows then
         return knows
       end
-      local lone = call(IsPlayerSpell, LONE_WOLF)
-      if isSecret(lone) then
+      local lone = hasSpell(LONE_WOLF)
+      if lone == nil then
         return nil
-      elseif lone or knowsAny({ LONE_WOLF }) then
+      elseif lone then
         return false -- plays without a pet on purpose (audit 2026-12-13)
       end
       local exists, dead = call(UnitExists, "pet"), call(UnitIsDead, "pet")
@@ -1424,6 +1461,56 @@ Warnings.LIST = {
   { key = "shaman_buffs", class = "SHAMAN", calm = true, alive = true, check = selfBuffsCheck("SHAMAN") },
   { key = "hunter_buffs", class = "HUNTER", calm = true, alive = true, check = selfBuffsCheck("HUNTER") },
   { key = "warlock_buffs", class = "WARLOCK", calm = true, alive = true, check = selfBuffsCheck("WARLOCK") },
+  {
+    -- Soul Link talent while a demon is out (user decision 2026-12-13).
+    key = "soul_link",
+    class = "WARLOCK",
+    calm = true,
+    alive = true,
+    check = function()
+      local knows = hasSpell(SOUL_LINK)
+      if not knows then
+        return knows
+      end
+      local state = petState()
+      if state ~= "alive" then
+        return state and false
+      end
+      local on = hasAura(SOUL_LINK_AURA)
+      if on == nil then
+        return nil
+      end
+      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(SOUL_LINK))
+    end,
+  },
+  {
+    -- No demon in combat (user decision 2026-12-13), like the hunter's pet;
+    -- not after Demonic Sacrifice.
+    key = "demon_missing",
+    class = "WARLOCK",
+    combat = true,
+    delay = 0,
+    check = function()
+      local knows = knowsAny(SUMMON_DEMON)
+      if not knows then
+        return knows
+      end
+      local state = petState()
+      if state == nil then
+        return nil
+      elseif state == "alive" then
+        return false
+      end
+      local on = hasAura(SACRIFICE)
+      if on ~= nil then
+        sacrificed = on
+      end
+      if sacrificed then
+        return false
+      end
+      return state == "dead" and L.WARN_DEMON_DEAD or L.WARN_DEMON_MISSING
+    end,
+  },
   {
     -- Yellow, silent, 10 s once per buff run; again when another one joins.
     key = "buffs_expiring",
@@ -1938,6 +2025,12 @@ end
 -- now: show without the delay (settings switched).
 function Warnings.Update(now)
   local classToken = playerClass()
+  if classToken == "WARLOCK" and not ns.IsInFight() then
+    local on = hasAura(SACRIFICE) -- hidden in combat: keep what was seen before
+    if on ~= nil then
+      sacrificed = on
+    end
+  end
   for _, warning in ipairs(Warnings.LIST) do
     local key = warning.key
     local result = false

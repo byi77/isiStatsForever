@@ -192,6 +192,11 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   missing from ItemSparse (Aspect of the Viper 216770, Heart of the Lion 226401, Conjure Water 468766 / item
   231780, Aspect of the Falcon). No further proc for these classes: Decimation is -40 %, Lock and Load, Fire
   Trance, Soul Fire!, Shielded in Righteousness, Improved Hammer of Wrath have no obtainable source.
+  User decisions 2026-12-13: Soul Link reminder (`soul_link`, calm: talent 19028 via `hasSpell`, demon alive, aura
+  25228 missing); `demon_missing` in combat (summon spells `SUMMON_DEMON`; not while Demonic Sacrifice 18789-18792 is on:
+  hidden in combat (not in SpellAuraVisibility), so `Warnings.Update` keeps the last state read out of combat in
+  `sacrificed`); Aspect of the Wild 20043 / 20190 in `FINE_ASPECTS`. Rejected: Demonic Sacrifice in the expiring
+  notice, Oath of Light reminder. Not checked in game: that 25228 sits on the warlock.
 - Buffs running out (user request 2026-12-13, `buffs_expiring` in `Warnings.LIST`, `expiringCheck`): per SELF_BUFFS
   group whose spell is known, the first of its `auras` on with `expirationTime - GetTime()` under `EXPIRE_SOON` 300 s,
   only when its `duration` is longer than that (5 minute blessings, endless auras / aspects never). Name = the aura's

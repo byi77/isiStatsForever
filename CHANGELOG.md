@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added: warlocks get a warning in combat when their demon is missing or dead, like the hunter pet warning. Not after Demonic Sacrifice: the game hides that buff in combat, so the state from before the fight counts.
+- Added: warlocks with the Soul Link talent get a reminder out of combat while their demon is out and Soul Link is not on.
+- Changed: Aspect of the Wild now counts as fine for the hunter's Aspect of the Hawk reminder, like Aspect of the Monkey.
+
 - Added: warlocks get a reminder out of combat while Demon Skin or Demon Armor is missing, and the "runs out in under 5 min" notice for it.
 - Fixed: hunters with the Lone Wolf talent no longer get the "no pet" warning in combat; they play without a pet on purpose.
 
