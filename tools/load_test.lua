@@ -570,6 +570,15 @@ do
   pet, deadPet = false, false
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
   check(shown("pet_missing") == ns.L.WARN_PET_MISSING, "no pet in combat")
+  local isPlayerSpell = IsPlayerSpell
+  IsPlayerSpell = function(id)
+    return id == 415370
+  end
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
+  check(shown("pet_missing") == nil, "lone wolf talent: no pet on purpose")
+  IsPlayerSpell = isPlayerSpell
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_PET", "player")
+  check(shown("pet_missing") == ns.L.WARN_PET_MISSING, "lone wolf gone: no pet in combat again")
   fight(false)
   check(shown("pet_missing") == nil, "fight over: no pet text")
   pet, happy = true, 2
@@ -1189,6 +1198,21 @@ do
   check(shown("buffs_expiring") == nil, "a buff without an end never warns")
   GetTime = expiryTime
   auras = {}
+  after3s("UNIT_AURA")
+
+  -- Warlock (audit 2026-12-13): Demon Skin / Demon Armor, missing and running out.
+  class = "WARLOCK"
+  ns.ResetRows()
+  knownSpells = { [706] = true }
+  after3s("UNIT_AURA")
+  check(shown("warlock_buffs") == ns.L.WARN_BUFFS_MISSING_FMT:format("#706"), "warlock: demon armor missing")
+  auras = { [696] = {} } -- an older Demon Skin rank still on
+  after3s("UNIT_AURA")
+  check(shown("warlock_buffs") == nil, "warlock: demon skin counts")
+  auras = {}
+  class = "MAGE"
+  ns.ResetRows()
+  knownSpells = { [10157] = true }
   after3s("UNIT_AURA")
 
   -- Camp elements (bug 2026-12-05): the Incense Candle's hidden bonus excludes Arcane Intellect.

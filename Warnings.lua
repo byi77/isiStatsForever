@@ -76,6 +76,9 @@ local DAZE_ASPECTS = { 5118, 13159 } -- Aspect of the Cheetah, Aspect of the Pac
 local HAWK_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296 }
 local FINE_ASPECTS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163 }
 local CALL_PET = { 883 }
+-- Lone Wolf (talent, TraitDefinition in tree 1091, 1.60.1.71346): more damage
+-- while no pet is out, so these hunters play without one on purpose.
+local LONE_WOLF = 415370
 local DEFENSIVE_STANCE = { 71 } -- the stance's own aura
 local DEFENSIVE_FORM = 18 -- SpellShapeshiftForm "Defensive Stance" (SpellEffect aura 36 of spell 71)
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true } -- bow, gun, crossbow
@@ -257,8 +260,10 @@ local CONJURED = {
     {
       key = "WATER",
       low = 5,
-      know = { 5504, 5505, 5506, 6127, 10138, 10139, 10140, 468766 },
-      items = { 5350, 2288, 2136, 3772, 8077, 8078, 8079, 231778 },
+      -- 468766 left out (audit 2026-12-13): only item 231780 teaches it, and that
+      -- item has no ItemSparse entry in 1.60.1.71346 (as Aspect of the Falcon).
+      know = { 5504, 5505, 5506, 6127, 10138, 10139, 10140 },
+      items = { 5350, 2288, 2136, 3772, 8077, 8078, 8079 },
     },
     {
       key = "FOOD",
@@ -530,6 +535,14 @@ local SELF_BUFFS = {
       -- talent, TraitDefinition 134469), SpellEffect 65 / aura 124 on the caster.
       know = { 1299346, 1299348, 19506, 20905, 20906 },
       auras = { 1299346, 1299348, 19506, 20905, 20906 },
+    },
+  },
+  WARLOCK = {
+    { -- Demon Skin / Demon Armor (audit 2026-12-13, 1.60.1.71346: SkillLineAbility 354
+      -- Demonology, levels 1 / 10 / 20 / 30 / 40 / 50 / 60, 30 minutes, aura on the
+      -- caster). Fel Armor 403619 left out: AcquireMethod 3 (never learned).
+      know = { 687, 696, 706, 1086, 11733, 11734, 11735 },
+      auras = { 687, 696, 706, 1086, 11733, 11734, 11735 },
     },
   },
 }
@@ -1328,6 +1341,12 @@ Warnings.LIST = {
       if not knows then
         return knows
       end
+      local lone = call(IsPlayerSpell, LONE_WOLF)
+      if isSecret(lone) then
+        return nil
+      elseif lone or knowsAny({ LONE_WOLF }) then
+        return false -- plays without a pet on purpose (audit 2026-12-13)
+      end
       local exists, dead = call(UnitExists, "pet"), call(UnitIsDead, "pet")
       if isSecret(exists) or isSecret(dead) then
         return nil
@@ -1404,10 +1423,19 @@ Warnings.LIST = {
   { key = "paladin_buffs", class = "PALADIN", calm = true, alive = true, check = selfBuffsCheck("PALADIN") },
   { key = "shaman_buffs", class = "SHAMAN", calm = true, alive = true, check = selfBuffsCheck("SHAMAN") },
   { key = "hunter_buffs", class = "HUNTER", calm = true, alive = true, check = selfBuffsCheck("HUNTER") },
+  { key = "warlock_buffs", class = "WARLOCK", calm = true, alive = true, check = selfBuffsCheck("WARLOCK") },
   {
     -- Yellow, silent, 10 s once per buff run; again when another one joins.
     key = "buffs_expiring",
-    classes = { MAGE = true, PRIEST = true, DRUID = true, PALADIN = true, SHAMAN = true, HUNTER = true },
+    classes = {
+      MAGE = true,
+      PRIEST = true,
+      DRUID = true,
+      PALADIN = true,
+      SHAMAN = true,
+      HUNTER = true,
+      WARLOCK = true,
+    },
     notice = 10,
     renotice = true,
     alive = true,

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added: warlocks get a reminder out of combat while Demon Skin or Demon Armor is missing, and the "runs out in under 5 min" notice for it.
+- Fixed: hunters with the Lone Wolf talent no longer get the "no pet" warning in combat; they play without a pet on purpose.
+
 - Added: a short yellow notice without a sound when one of your own buffs has less than 5 minutes left ("Runs out in under 5 min: Arcane Intellect"), so you can renew it in time. All classes with self buffs (armors, Arcane Intellect, Fortitude, Inner Fire, Mark of the Wild, Thorns, Lightning Shield, ...). Once per buff, again when another one joins; never for buffs that last 5 minutes or less or have no end. On by default, switchable with the other warnings.
 
 - Added: mages and warlocks get a short notice when they are short of something they can conjure: mages under 5 water or food, or no mana gem; warlocks no healthstone ("Conjure: no water, low on food"). Every rank counts, also the healthstones of Improved Healthstone. Only for what the character has learned to conjure. Again only when another one runs out or gets low. On by default, switchable with the other warnings.

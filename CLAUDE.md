@@ -184,6 +184,14 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   companion), `C_QuestLog.UnitIsRelatedToActiveQuest`, `UnitIsTapDenied`. Health left out (may be secret).
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
+- Audit warlock / hunter / paladin (user request 2026-12-13, 1.60.1.71346): Forever has one talent tree per class
+  (hunter 1091, paladin 1100, warlock 1116, TraitSystemID 10) holding all three classic trees. Added: warlock
+  SELF_BUFFS Demon Skin / Demon Armor (`warlock_buffs`, also in `buffs_expiring`); `pet_missing` silent with Lone
+  Wolf 415370 (`IsPlayerSpell`, else `IsSpellKnown`). Not obtainable (left out): AcquireMethod 3 = never learned
+  (Fel Armor, Metamorphosis, Sacred Shield, Inspiration Exemplar, Righteous Fury 407627); taught only by items
+  missing from ItemSparse (Aspect of the Viper 216770, Heart of the Lion 226401, Conjure Water 468766 / item
+  231780, Aspect of the Falcon). No further proc for these classes: Decimation is -40 %, Lock and Load, Fire
+  Trance, Soul Fire!, Shielded in Righteousness, Improved Hammer of Wrath have no obtainable source.
 - Buffs running out (user request 2026-12-13, `buffs_expiring` in `Warnings.LIST`, `expiringCheck`): per SELF_BUFFS
   group whose spell is known, the first of its `auras` on with `expirationTime - GetTime()` under `EXPIRE_SOON` 300 s,
   only when its `duration` is longer than that (5 minute blessings, endless auras / aspects never). Name = the aura's
