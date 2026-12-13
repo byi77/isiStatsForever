@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added: 23 more shipped flight times (78 routes now), one updated.
+- Changed: your own measured flight time now always comes first. Before, a time you flew with Frequent Flier lost against a shipped time when you asked without the perk.
+
 ## 0.15.30 - 2026-12-12
 
 - Added: hunters see on their quiver or ammo pouch in the bag bar how much ammo still fits in, e.g. "-1124": buy that many arrows or bullets to fill it. Partly filled stacks count, the number is hidden while the bag is full. On by default, switchable in the settings ("Ammo room on the quiver").

@@ -239,7 +239,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
 - Flights additions (user request 2026-12-08): Frequent Flier 1225490 (SpellEffect aura 388 MOD_TAXI_FLIGHT_SPEED
   +20 %, 1.60.1.71309; `Flights.HasPerk` = `IsPlayerSpell` / `C_SpellBook.IsSpellKnown` / its aura) -> measurements
   with it in `IsiStatsDB.flightsPerk`, `Flights.Get(from, to[, perk])` returns seconds + converted flag (other state
-  x / / 1.2, shown "~"); shipped times count as without the perk (assumption). Stops: `routeChain` / `routeStops`
+  x / / 1.2, shown "~"); shipped times count as without the perk (assumption). Order (user request 2026-12-13: own
+  measurements first): own time of the asked state, own time of the other state converted, then shipped. Stops: `routeChain` / `routeStops`
   (legs summed while known) -> waypoints on the bar (round node on the bottom edge: dark ring, light hollow dot ahead,
   filled blue once passed; a full-height line and short notches were rejected as no design) + tooltip lines. `/reload`: `PLAYER_LEAVING_WORLD` keeps the flight
   in `IsiStatsDB.activeFlight` (`Flights.Keep`), `PLAYER_ENTERING_WORLD` takes it up while `UnitOnTaxi` (one retry

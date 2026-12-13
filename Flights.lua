@@ -137,13 +137,10 @@ local function lookup(byFaction, side, fromID, toID)
   return list and list[fromID] and list[fromID][toID] or nil
 end
 
-local function plain(side, fromID, toID)
-  return lookup(db and db.flights, side, fromID, toID) or lookup(ns.FlightSeeds, side, fromID, toID)
-end
-
--- Seconds for a route and whether they are converted ("~"): measured here in
--- the character's Frequent Flier state, else shipped (without the perk),
--- else a time of the other state with the perk's 20 %. perk: the state to
+-- Seconds for a route and whether they are converted ("~"). Own measurements
+-- always come before shipped ones (user request 2026-12-13): own time in the
+-- character's Frequent Flier state, else own time of the other state with the
+-- perk's 20 %, else shipped (counted as without the perk). perk: the state to
 -- ask for (default: the character's now).
 function Flights.Get(fromID, toID, perk)
   local side = faction() or ""
@@ -151,18 +148,25 @@ function Flights.Get(fromID, toID, perk)
     perk = Flights.HasPerk()
   end
   local fast = lookup(db and db.flightsPerk, side, fromID, toID)
+  local slow = lookup(db and db.flights, side, fromID, toID)
   if perk then
     if fast then
       return fast, false
     end
-    local slow = plain(side, fromID, toID)
+    slow = slow or lookup(ns.FlightSeeds, side, fromID, toID)
     return slow and slow / PERK_SPEED, slow and true or nil
   end
-  local slow = plain(side, fromID, toID)
   if slow then
     return slow, false
   end
-  return fast and fast * PERK_SPEED, fast and true or nil
+  if fast then
+    return fast * PERK_SPEED, true
+  end
+  local shipped = lookup(ns.FlightSeeds, side, fromID, toID)
+  if shipped then
+    return shipped, false
+  end
+  return nil
 end
 
 local function clock(seconds)

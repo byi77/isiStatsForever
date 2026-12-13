@@ -2960,7 +2960,7 @@ do
   check(t == 90 and conv == false, "perk: own time with it first")
   perk = false
   t, conv = ns.Flights.Get(3242, 52)
-  check(t == 120 and conv == false, "perk: without it the time without it")
+  check(near(t, 108) and conv == true, "perk: own time with it before the shipped one, slower and marked")
   ns.FlightSeeds = {}
   t, conv = ns.Flights.Get(3242, 52)
   check(near(t, 108) and conv == true, "perk: only a time with it - slower and marked")
