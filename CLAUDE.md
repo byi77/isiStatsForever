@@ -182,6 +182,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   yellow, rare blue); "Auf einen Blick": `UnitReaction` (<= 3 hostile, 4 neutral, >= 5 friendly), defense = level x 5
   (world boss 315, ?? unknown), levels above you (+3 red, +1/+2 yellow); notes: `UnitPlayerControlled` (a player's
   companion), `C_QuestLog.UnitIsRelatedToActiveQuest`, `UnitIsTapDenied`. Health left out (may be secret).
+  Self (user request 2026-12-14, `targetSelf` / `selfEntry`): the same tooltip from own data, no request, no range,
+  still locked in combat: `C_ClassTalents.GetActiveConfigID` -> `readTrees(configID)`, `GetAverageItemLevel` 2nd
+  return, `GetTotalAchievementPoints`, `GetStatistic(id)` (both used by the Mainline achievement window Forever loads).
+  Not checked in game.
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
   `REAGENT_REPLACED_BY` (user request 2026-12-14): Rune of Teleportation 17031 no longer counts once Rune of Portals

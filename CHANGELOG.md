@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: the "i" target info now also works with yourself in the target: talents per tree, item level, achievement points, professions, gold and statistics from your own data, at once and without a request to the server.
+
 ## 0.15.32 - 2026-12-14
 
 - Changed: with the legacy talent Reagent Economy the reagent warning stays silent: it makes every reagent bought from vendors free. Only Blinding Powder (rogue, Blind) still counts, it is made, not bought.

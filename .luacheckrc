@@ -53,6 +53,8 @@ read_globals = {
   "UnitReaction",
   "GetComparisonAchievementPoints",
   "GetComparisonStatistic",
+  "GetStatistic",
+  "GetTotalAchievementPoints",
   "GetGuildInfo",
   "GetUnitName",
   "InspectFrame",

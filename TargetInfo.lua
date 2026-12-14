@@ -154,11 +154,12 @@ local function hookComparison()
   hooked = okSet and okClear
 end
 
--- Talent points per tree of the inspected player: { { name, spent } }.
-local function readTrees()
+-- Talent points per tree: { { name, spent } }. configID: the inspected
+-- player's config when nil, else the own active one.
+local function readTrees(configID)
   local traits = type(C_Traits) == "table" and C_Traits or {}
   local consts = type(Constants) == "table" and type(Constants.TraitConsts) == "table" and Constants.TraitConsts
-  local configID = consts and num(consts.INSPECT_TRAIT_CONFIG_ID) or INSPECT_CONFIG
+  configID = configID or consts and num(consts.INSPECT_TRAIT_CONFIG_ID) or INSPECT_CONFIG
   local config = call(traits.GetConfigInfo, configID)
   local treeID = type(config) == "table" and type(config.treeIDs) == "table" and num(config.treeIDs[1])
   local displays = treeID and call(traits.GetGroupDisplayInfoByTreeID, treeID)
@@ -196,8 +197,9 @@ local function readTrees()
 end
 
 -- A statistic as the game formats it (money with coin icons); nil for none.
-local function statistic(id)
-  local raw = call(GetComparisonStatistic, id)
+-- fn: GetComparisonStatistic (the compared player) or GetStatistic (own).
+local function statistic(fn, id)
+  local raw = call(fn, id)
   if type(raw) == "number" and not isSecret(raw) then
     raw = tostring(raw)
   end
@@ -208,11 +210,11 @@ local function statistic(id)
   return text
 end
 
-local function readStats()
+local function readStats(fn)
   local stats = {}
   for _, list in ipairs({ GOLD, PROFESSIONS, COUNTERS }) do
     for _, entry in ipairs(list) do
-      stats[entry.id] = statistic(entry.id)
+      stats[entry.id] = statistic(fn, entry.id)
     end
   end
   return stats
@@ -371,7 +373,7 @@ function TargetInfo.OnEvent(event, arg1)
   elseif event == "INSPECT_ACHIEVEMENT_READY" and pending.statsUntil then
     pending.statsUntil = nil
     local entry = entryOf(guid)
-    entry.stats = readStats()
+    entry.stats = readStats(GetComparisonStatistic)
     entry.points = str(call(GetComparisonAchievementPoints)) or num(call(GetComparisonAchievementPoints))
     entry.statsAt = now()
     releaseComparison()
@@ -546,6 +548,27 @@ local CLASSIFICATION = {
   rare = { "TI_NPC_RARE", "accent" },
 }
 
+-- You in the target (user request 2026-12-14): the same view from your own
+-- data, no server request and no range: own trait config (C_ClassTalents
+-- .GetActiveConfigID, as Vip.lua), GetAverageItemLevel's equipped value,
+-- GetTotalAchievementPoints and GetStatistic (both as Blizzard's Mainline
+-- achievement window, which Forever loads).
+local function targetSelf()
+  return flag(UnitExists, UNIT) and flag(UnitIsUnit, UNIT, "player") == true
+end
+
+local function selfEntry()
+  local talents = type(C_ClassTalents) == "table" and C_ClassTalents or {}
+  local configID = num(call(talents.GetActiveConfigID))
+  local _, equipped = call(GetAverageItemLevel)
+  return {
+    trees = configID and readTrees(configID) or nil,
+    itemLevel = num(equipped),
+    points = num(call(GetTotalAchievementPoints)),
+    stats = readStats(GetStatistic),
+  }
+end
+
 -- Another unit (not a player, not you) in the target.
 local function targetNPC()
   return flag(UnitExists, UNIT) and flag(UnitIsPlayer, UNIT) == false and flag(UnitIsUnit, UNIT, "player") == false
@@ -633,7 +656,15 @@ function TargetInfo.Show(button)
   end
   local guid = targetGUID()
   if not guid then
-    if targetNPC() then
+    if targetSelf() then
+      local entry = selfEntry()
+      header()
+      overview(entry)
+      professions(entry.stats)
+      counters(entry.stats)
+      GameTooltip:AddLine(" ")
+      line(L.TI_NOTE, "dim")
+    elseif targetNPC() then
       npcInfo()
     else
       GameTooltip:AddLine(L.TI_TITLE, rgb("heading"))

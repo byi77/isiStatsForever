@@ -5116,6 +5116,10 @@ do
     "ClearAchievementComparisonUnit",
     "GetComparisonStatistic",
     "GetComparisonAchievementPoints",
+    "GetStatistic",
+    "GetTotalAchievementPoints",
+    "GetAverageItemLevel",
+    "C_ClassTalents",
     "C_Traits",
     "C_PaperDollInfo",
     "GetUnitName",
@@ -5197,7 +5201,7 @@ do
   end
   C_Traits = {
     GetConfigInfo = function(id)
-      return id == -1 and { treeIDs = { 1116 } } or nil
+      return (id == -1 or id == 77) and { treeIDs = { 1116 } } or nil
     end,
     GetGroupDisplayInfoByTreeID = function()
       return { { groupID = 1, displayName = "Gebrechen" }, { groupID = 2, displayName = "Dämonologie" } }
@@ -5284,6 +5288,41 @@ do
   ns.TargetInfo.OnEnter(button)
   check(sent.inspect == 1, "target info: out of inspect range, nothing sent")
   CheckInteractDistance = nil
+  -- You in the target (user request 2026-12-14): own data, no request, no range.
+  UnitIsUnit = function()
+    return true
+  end
+  C_ClassTalents = {
+    GetActiveConfigID = function()
+      return 77
+    end,
+  }
+  GetAverageItemLevel = function()
+    return 55.1, 48.6
+  end
+  GetTotalAchievementPoints = function()
+    return 345
+  end
+  GetStatistic = function(id)
+    return ({ [1535] = "150", [107] = "999" })[id] or "--"
+  end
+  local sentBefore = sent.inspect + sent.compare
+  near = false
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_TALENTS .. "=Gebrechen  31 / 20"), "target info self: own talents")
+  check(has(ns.L.TI_ITEM_LEVEL .. "=49") and has(ns.L.TI_POINTS .. "=345"), "target info self: item level, points")
+  check(
+    has(ns.L.TI_PROF_ENCHANTING .. "=150") and has(ns.L.TI_KILLS .. "=999") and not has(ns.L.TI_WAIT),
+    "target info self: own statistics at once"
+  )
+  check(sent.inspect + sent.compare == sentBefore, "target info self: no server request")
+  fight = true
+  ns.TargetInfo.OnEnter(button)
+  check(has(ns.L.TI_COMBAT), "target info self: locked in combat")
+  fight, near = false, true
+  UnitIsUnit = function()
+    return false
+  end
   -- NPCs (user request 2026-12-10): read on the spot, only out of combat.
   CheckInteractDistance = nil
   local npcBackup = {}
