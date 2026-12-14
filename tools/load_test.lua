@@ -1871,7 +1871,7 @@ do
   end
   local row = ns.Data.Collect()[1].rows[1]
   check(
-    row.label == string.format(ns.L.XP_QUESTS_FMT, 2) and row.value == ns.Session.FormatMoney(17550),
+    row.label == string.format(ns.L.XP_QUESTS_GOLD_FMT, 2) and row.value == ns.Session.FormatMoney(17550),
     "max level: gold of two finished quests"
   )
   C_QuestLog, GetQuestLogRewardMoney = savedLog, savedMoney

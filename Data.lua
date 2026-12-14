@@ -141,7 +141,7 @@ local function questGoldRow()
   local count, _, money = Data.QuestRewards()
   return {
     key = "xp_quests_gold",
-    label = string.format(L.XP_QUESTS_FMT, count),
+    label = string.format(L.XP_QUESTS_GOLD_FMT, count),
     value = count > 0 and ns.Session.FormatMoney(money) or "-",
     color = count == 0 and "dim" or nil,
     tip = count == 0 and L.XP_QUESTS_NONE

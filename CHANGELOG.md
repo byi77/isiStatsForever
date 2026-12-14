@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the "Finished quests" row is now called "XP in store" ("Gold in store" at level 60), and its tooltip explains that these are quests you have finished but not turned in yet.
+
 ## 0.15.34 - 2026-12-14
 
 - Added: every bag and the backpack in the bag bar show their own free slots at the top (like the ammo room on the quiver), red when the bag is full. On by default, own switch in the settings ("Free slots on the bags").
