@@ -1050,6 +1050,21 @@ do
   items[8079], items[8008] = 2, 1 -- a higher rank's water and gem count too
   after3s()
   check(shown("conjured") == nil, "mage: 5 water of two ranks and a gem: fine")
+  -- Rune of Teleportation stops counting once a portal is known (2026-12-14).
+  knownSpells = { [3561] = true }
+  items = { [17031] = 2 }
+  after3s()
+  check(shown("reagents") == L.WARN_REAGENTS_FMT:format("Item17031"), "mage: teleport runes low before portals")
+  knownSpells[10059] = true
+  items = { [17031] = 2, [17032] = 20 }
+  after3s()
+  check(shown("reagents") == nil, "mage: with a portal the teleport runes no longer count")
+  items = { [17031] = 20, [17032] = 0 }
+  after3s()
+  check(
+    shown("reagents") == L.WARN_REAGENTS_FMT:format(L.WARN_REAGENT_EMPTY_FMT:format("Item17032")),
+    "mage: only the portal runes count"
+  )
   class = "WARLOCK"
   ns.ResetRows()
   knownSpells = { [6201] = true }

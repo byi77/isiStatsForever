@@ -261,6 +261,16 @@ local REAGENTS = {
   },
 }
 
+-- Reagents that stop counting once another one is needed (user request
+-- 2026-12-14): a mage with a portal (level 40, SpellLevels 1.60.1.71346)
+-- opens portals instead of teleporting alone, so the Rune of Teleportation
+-- no longer matters, only the Rune of Portals. The only such pair among the
+-- class reagent spells of 1.60.1.71346 (the other classes' single target
+-- buffs take no reagent at all, only their group versions).
+local REAGENT_REPLACED_BY = {
+  [17031] = 17032, -- Rune of Teleportation -> Rune of Portals
+}
+
 -- Conjured items (user request 2026-12-13): per family the spells that make
 -- them (every rank) and every item they make (each rank has its own name;
 -- healthstones also a variant per Improved Healthstone rank). low: fewer than
@@ -1579,7 +1589,8 @@ Warnings.LIST = {
       end
       local low = {}
       for _, item in ipairs(order) do
-        local count = itemCount(item)
+        -- a reagent replaced by a needed one (portals over teleports) is skipped
+        local count = needed[REAGENT_REPLACED_BY[item]] and REAGENT_LOW + 1 or itemCount(item)
         if not count then
           return nil
         elseif count == 0 then

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: mages who know a portal (level 40) no longer get the reagent warning for Runes of Teleportation, only for Runes of Portals: from then on you open portals instead of teleporting alone.
+
 ## 0.15.31 - 2026-12-13
 
 - Added: warlocks get a warning in combat when their demon is missing or dead, like the hunter pet warning. Not after Demonic Sacrifice: the game hides that buff in combat, so the state from before the fight counts.

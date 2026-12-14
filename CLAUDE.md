@@ -184,6 +184,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   companion), `C_QuestLog.UnitIsRelatedToActiveQuest`, `UnitIsTapDenied`. Health left out (may be secret).
 - Reagents (user request 2026-12-08: came too often): `notice` 5 s + `renotice`, text without counts (only
   "(keine mehr)" at 0), so a use changes nothing; again when one runs out / another gets low, or after a restock.
+  `REAGENT_REPLACED_BY` (user request 2026-12-14): Rune of Teleportation 17031 no longer counts once Rune of Portals
+  17032 is needed (a portal known, level 40); the only self / group pair with different reagents among the class
+  reagent spells of 1.60.1.71346. Teleport: Dalaran (level 50) has no portal and is dropped with the rest (user rule).
 - Audit warlock / hunter / paladin (user request 2026-12-13, 1.60.1.71346): Forever has one talent tree per class
   (hunter 1091, paladin 1100, warlock 1116, TraitSystemID 10) holding all three classic trees. Added: warlock
   SELF_BUFFS Demon Skin / Demon Armor (`warlock_buffs`, also in `buffs_expiring`); `pet_missing` silent with Lone
