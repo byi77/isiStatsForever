@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed: with the legacy talent Reagent Economy the reagent warning stays silent: it makes every reagent bought from vendors free. Only Blinding Powder (rogue, Blind) still counts, it is made, not bought.
 - Changed: mages who know a portal (level 40) no longer get the reagent warning for Runes of Teleportation, only for Runes of Portals: from then on you open portals instead of teleporting alone.
 
 ## 0.15.31 - 2026-12-13

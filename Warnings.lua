@@ -271,6 +271,26 @@ local REAGENT_REPLACED_BY = {
   [17031] = 17032, -- Rune of Teleportation -> Rune of Portals
 }
 
+-- Legacy talent Reagent Economy (user request 2026-12-14): "Your class
+-- abilities no longer require reagents purchaseable from vendors." Trait spell
+-- 1225503 (TraitDefinition 135517 / 141634); per class a passive with aura 256
+-- NO_REAGENT_USE whose spell class mask covers every spell in REAGENTS except
+-- Blind (Blinding Powder is made by the rogue, not sold). Soul shards are not
+-- covered either. Spell, SpellEffect, SpellClassOptions 1.60.1.71346.
+local REAGENT_ECONOMY = {
+  1225503, -- the legacy talent
+  1262636, -- druid
+  1262638, -- mage
+  1262643, -- shaman
+  1262647, -- paladin
+  1262650, -- priest
+  1262654, -- warlock
+  1262662, -- rogue
+}
+local REAGENT_NOT_FREE = {
+  [5530] = true, -- Blinding Powder
+}
+
 -- Conjured items (user request 2026-12-13): per family the spells that make
 -- them (every rank) and every item they make (each rank has its own name;
 -- healthstones also a variant per Improved Healthstone rank). low: fewer than
@@ -601,6 +621,22 @@ local function hasSpell(spellID)
     return true
   end
   return knowsAny({ spellID })
+end
+
+-- True with the legacy talent Reagent Economy (as Flights.HasPerk: the spell
+-- known, else one of its passives on); unknown counts as without.
+local function hasReagentEconomy()
+  local auras = type(C_UnitAuras) == "table" and C_UnitAuras or {}
+  for _, spellID in ipairs(REAGENT_ECONOMY) do
+    if hasSpell(spellID) then
+      return true
+    end
+    local aura = call(auras.GetPlayerAuraBySpellID, spellID)
+    if aura ~= nil and not isSecret(aura) then
+      return true
+    end
+  end
+  return false
 end
 
 -- The pet's state: "none", "dead", "alive", nil when unknown.
@@ -1588,9 +1624,12 @@ Warnings.LIST = {
         end
       end
       local low = {}
+      local economy = hasReagentEconomy()
       for _, item in ipairs(order) do
-        -- a reagent replaced by a needed one (portals over teleports) is skipped
-        local count = needed[REAGENT_REPLACED_BY[item]] and REAGENT_LOW + 1 or itemCount(item)
+        -- skipped: a reagent replaced by a needed one (portals over teleports)
+        -- and with Reagent Economy every reagent it makes free
+        local skip = needed[REAGENT_REPLACED_BY[item]] or (economy and not REAGENT_NOT_FREE[item])
+        local count = skip and REAGENT_LOW + 1 or itemCount(item)
         if not count then
           return nil
         elseif count == 0 then

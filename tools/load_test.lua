@@ -1065,6 +1065,19 @@ do
     shown("reagents") == L.WARN_REAGENTS_FMT:format(L.WARN_REAGENT_EMPTY_FMT:format("Item17032")),
     "mage: only the portal runes count"
   )
+  -- Legacy talent Reagent Economy (2026-12-14): no vendor reagent counts.
+  knownSpells[1225503] = true
+  after3s()
+  check(shown("reagents") == nil, "mage: Reagent Economy - no portal rune warning")
+  class = "ROGUE"
+  ns.ResetRows()
+  knownSpells = { [1856] = true, [2094] = true, [1225503] = true }
+  items = { [5140] = 0, [5530] = 2 }
+  after3s()
+  check(
+    shown("reagents") == L.WARN_REAGENTS_FMT:format("Item5530"),
+    "rogue: Reagent Economy - flash powder free, blinding powder still counts"
+  )
   class = "WARLOCK"
   ns.ResetRows()
   knownSpells = { [6201] = true }

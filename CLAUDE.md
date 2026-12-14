@@ -187,6 +187,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `REAGENT_REPLACED_BY` (user request 2026-12-14): Rune of Teleportation 17031 no longer counts once Rune of Portals
   17032 is needed (a portal known, level 40); the only self / group pair with different reagents among the class
   reagent spells of 1.60.1.71346. Teleport: Dalaran (level 50) has no portal and is dropped with the rest (user rule).
+  Legacy talent Reagent Economy (user request 2026-12-14, `REAGENT_ECONOMY`, `hasReagentEconomy`): trait spell 1225503
+  plus one passive per class (aura 256 NO_REAGENT_USE, 1262636-1262662); their class masks cover every REAGENTS spell
+  except Blind (`REAGENT_NOT_FREE`: Blinding Powder is made, not sold); soul shards not covered. Detected like
+  Frequent Flier (`IsPlayerSpell` / `IsSpellKnown` / aura). Not checked in game.
 - Audit warlock / hunter / paladin (user request 2026-12-13, 1.60.1.71346): Forever has one talent tree per class
   (hunter 1091, paladin 1100, warlock 1116, TraitSystemID 10) holding all three classic trees. Added: warlock
   SELF_BUFFS Demon Skin / Demon Armor (`warlock_buffs`, also in `buffs_expiring`); `pet_missing` silent with Lone
