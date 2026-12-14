@@ -113,6 +113,7 @@ read_globals = {
   "GetTime",
   "GetNumGroupMembers",
   "GetXPExhaustion",
+  "GetQuestLogRewardXP",
   "HasPetUI",
   "InCombatLockdown",
   "InterfaceOptionsFrame_OpenToCategory",

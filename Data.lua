@@ -113,6 +113,26 @@ local function warningSection()
   return { key = "warn", title = L.WARN_SECTION, rows = rows }
 end
 
+-- Quests in the log that can be turned in (user request 2026-12-14): how many
+-- and the XP they give together, as the quest log shows it
+-- (GetQuestLogRewardXP(questID), as Blizzard's QuestUtils; already scaled to
+-- your level). Complete = C_QuestLog.IsComplete; headers and hidden entries
+-- left out, unreadable rewards count as 0.
+function Data.QuestXP()
+  local log = type(C_QuestLog) == "table" and C_QuestLog or {}
+  local count, xp = 0, 0
+  for index = 1, num(call(log.GetNumQuestLogEntries)) or 0 do
+    local info = call(log.GetInfo, index)
+    local questID = type(info) == "table" and not info.isHeader and not info.isHidden and num(info.questID)
+    local complete = questID and call(log.IsComplete, questID)
+    if complete == true then
+      count = count + 1
+      xp = xp + (num(call(GetQuestLogRewardXP, questID)) or 0)
+    end
+  end
+  return count, xp
+end
+
 -- XP still needed for the next level, in thousands ("12.4k"), with a
 -- progress bar for the current level. Hidden at the maximum level. XP per hour
 -- and kills to the next level go to `sessionRows` (shown with the session).
@@ -156,6 +176,19 @@ local function xpSection(level, sessionRows)
       value = eta and ("~" .. LevelTime.Format(eta)) or "-",
       color = eta and nil or "dim",
       tip = source == "window" and L.XP_ETA_TIP_ACTIVE or eta and L.XP_ETA_TIP or L.XP_ETA_NONE,
+    }
+  end
+  if enabled("xp_quests") then
+    local count, xp = Data.QuestXP()
+    local enough = count > 0 and xp >= remaining
+    rows[#rows + 1] = {
+      key = "xp_quests",
+      label = string.format(L.XP_QUESTS_FMT, count),
+      value = count > 0 and string.format("+%.1fk", xp / 1000) or "-",
+      color = enough and "good" or count == 0 and "dim" or nil,
+      tip = count == 0 and L.XP_QUESTS_NONE
+        or string.format(L.XP_QUESTS_TIP_FMT, count, xp, xp / needed * 100)
+          .. (enough and level and ("\n" .. string.format(L.XP_QUESTS_LEVEL_FMT, level + 1)) or ""),
     }
   end
   if enabled("xp_rate") then

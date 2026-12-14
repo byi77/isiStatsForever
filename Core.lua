@@ -699,6 +699,7 @@ local REFRESH_EVENTS = {
   "PLAYER_REGEN_DISABLED",
   "PLAYER_REGEN_ENABLED",
   "PLAYER_AVG_ITEM_LEVEL_UPDATE", -- the item level row
+  "QUEST_LOG_UPDATE", -- the finished quests row
 }
 -- The game hides hit, expertise and glancing in combat: read them on these
 -- events, also while the window is hidden (e.g. "show only in combat").

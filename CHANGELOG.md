@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a new row right under "To level xx (estimated)": "Finished quests (3) +4.2k" = the XP all finished quests in your quest log give when you turn them in, as the quest log shows it. Green when it is enough for the next level; the tooltip names the share of the level. On by default, switchable in the settings.
+
 ## 0.15.33 - 2026-12-14
 
 - Added: the "i" target info now also works with yourself in the target: talents per tree, item level, achievement points, professions, gold and statistics from your own data, at once and without a request to the server.

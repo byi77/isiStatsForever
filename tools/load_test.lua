@@ -1759,6 +1759,58 @@ evFrame.scripts.OnEvent(evFrame, "PLAYER_LEVEL_UP", 42)
 check(xpRowByKey("xp_time").value == "0m", "level up restarts the level time")
 check(xpRowByKey("xp_eta").value == "-", "no estimate without data")
 
+-- Finished quests (user request 2026-12-14): XP of the complete ones, right
+-- under the estimate; green once it covers the 12400 still needed.
+do
+  local savedLog, savedReward = C_QuestLog, GetQuestLogRewardXP
+  local entries = {
+    { isHeader = true },
+    { questID = 11, isHeader = false },
+    { questID = 12, isHeader = false },
+    { questID = 13, isHeader = false, isHidden = true },
+    { questID = 14, isHeader = false },
+  }
+  local done = { [11] = true, [13] = true, [14] = false }
+  local reward = { [11] = 2500, [12] = 9000, [13] = 50000, [14] = 4000 }
+  C_QuestLog = {
+    GetNumQuestLogEntries = function()
+      return #entries
+    end,
+    GetInfo = function(i)
+      return entries[i]
+    end,
+    IsComplete = function(id)
+      return done[id] == true
+    end,
+  }
+  GetQuestLogRewardXP = function(id)
+    return reward[id], reward[id]
+  end
+  local function rowIndex(key)
+    for i, r in ipairs(ns.Data.Collect()[1].rows) do
+      if r.key == key then
+        return i, r
+      end
+    end
+  end
+  local etaAt = rowIndex("xp_eta")
+  local at, row = rowIndex("xp_quests")
+  check(at and etaAt and at == etaAt + 1, "finished quests right under the estimate")
+  check(row.label == string.format(ns.L.XP_QUESTS_FMT, 1) and row.value == "+2.5k", "one finished quest: 2.5k")
+  check(row.color == nil and not row.tip:find(string.format(ns.L.XP_QUESTS_LEVEL_FMT, 1), 1, true), "not enough yet")
+  done[12] = true
+  at, row = rowIndex("xp_quests")
+  check(row.value == "+11.5k" and row.color == nil, "two quests 11.5k, still short of 12.4k")
+  done[14] = true
+  at, row = rowIndex("xp_quests")
+  check(row.value == "+15.5k" and row.color == "good", "enough for the level: green")
+  check(row.label == string.format(ns.L.XP_QUESTS_FMT, 3), "hidden entry not counted")
+  done = {}
+  at, row = rowIndex("xp_quests")
+  check(row.value == "-" and row.tip == ns.L.XP_QUESTS_NONE, "none finished")
+  C_QuestLog, GetQuestLogRewardXP = savedLog, savedReward
+end
+
 -- Rate from active play: 3h idle, then 10 kills of 500 XP a minute apart.
 -- The idle gap counts as 5 min only: 5000 XP in 300 + 9 * 60 = 840 s,
 -- 11400 to go -> 1915 s ~ 31m (the level average would say hours).
