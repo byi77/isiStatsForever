@@ -310,6 +310,11 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   slot 0, else 200: every arrow / bullet stacks to 200 in ItemSparse 1.60.1.71309). Hidden at 0 or with `db.ammoRoom` off
   (default on); an unreadable slot keeps the last number. Updates through a post-hook on `PaperDollItemSlotButton_Update`
   (the bag buttons call it on `BAG_UPDATE_DELAYED`). Ammo in normal bags is not subtracted. Not checked in game.
+  Free slots (user request 2026-12-14, `updateFree`, `db.bagFree` default on, own checkbox): every other bag button and
+  `MainMenuBarBackpackButton` (bag 0, `isiBagID`; its `GetID` would read the ammo slot) show
+  `C_Container.GetContainerNumFreeSlots` at the same top spot (`value`, `bad` at 0). Blizzard's own backpack count
+  (cvar `displayFreeBagSlots`) is the total and sits lower. The backpack is no item slot: Core calls `Ammo.Update` on
+  `BAG_UPDATE_DELAYED`. Not checked in game.
 - Finished quests (user request 2026-12-14, row `xp_quests` right under `xp_eta`, `Data.QuestRewards`): sum of
   `GetQuestLogRewardXP(questID)` (as Blizzard's Mainline QuestUtils; not in the generated API docs) over the log entries
   with `C_QuestLog.IsComplete` (no headers, no hidden ones); green (`good`) when it covers the XP still needed, "-" dim

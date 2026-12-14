@@ -3623,6 +3623,7 @@ do
   local backup = { C_Item, C_Container, GetInventoryItemID, PaperDollItemSlotButton_Update, n = 4 }
   local bags = { [20] = 2101, [21] = 4500 } -- inventory slot -> bag item (quiver, normal bag)
   local CLASS = { [2101] = 11, [4500] = 1, [2512] = 6 }
+  local freeNormal = 3
   local contents = { -- bag 1 = the quiver: 6 slots, one full stack, one of 76, four empty
     [1] = { { itemID = 2512, stackCount = 200 }, { itemID = 2512, stackCount = 76 } },
     [2] = {},
@@ -3645,8 +3646,15 @@ do
     GetContainerItemInfo = function(bag, slot)
       return contents[bag] and contents[bag][slot]
     end,
+    GetContainerNumFreeSlots = function(bag)
+      return bag == 2 and freeNormal or 7, 0
+    end,
   }
   PaperDollItemSlotButton_Update = function() end
+  local backpack = CreateFrame("Button", "MainMenuBarBackpackButton")
+  backpack.GetID = function()
+    return 0
+  end
   local quiver = CreateFrame("Button", "CharacterBag0Slot")
   quiver.GetID = function()
     return 20
@@ -3665,6 +3673,19 @@ do
   local mark = quiver.isiAmmoRoom
   check(mark and mark.shown and mark.text == "-924", "ammo room: 124 + 4 empty stacks on the quiver")
   check(normal.isiAmmoRoom == nil, "ammo room: nothing on a normal bag")
+  -- Free slots (2026-12-14): normal bags and the backpack, red at 0.
+  check(normal.isiBagFree and normal.isiBagFree.shown and normal.isiBagFree.text == "3", "bag free: 3 on a normal bag")
+  check(quiver.isiBagFree == nil, "bag free: not on the quiver")
+  check(backpack.isiBagFree and backpack.isiBagFree.text == "7", "bag free: backpack shows its own free slots")
+  check(backpack.isiAmmoRoom == nil, "bag free: backpack is no quiver (ammo slot ID 0)")
+  freeNormal = 0
+  PaperDollItemSlotButton_Update(normal)
+  check(normal.isiBagFree.text == "0", "bag free: full bag shows 0")
+  ns.Ammo.Set(false, "bagFree")
+  check(not normal.isiBagFree.shown and not backpack.isiBagFree.shown, "bag free: hidden with the option off")
+  check(quiver.isiAmmoRoom.shown, "bag free: the ammo room has its own switch")
+  ns.Ammo.Set(true, "bagFree")
+  check(normal.isiBagFree.shown, "bag free: back with the option on")
   check(ns.Ammo.Room(1) == 924, "ammo room: Ammo.Room counts the bag")
   contents[1][2].stackCount = 100
   PaperDollItemSlotButton_Update(quiver)
@@ -3679,7 +3700,7 @@ do
   check(not mark.shown, "ammo room: hidden with the option off")
   ns.Ammo.Set(true)
   check(mark.shown and mark.text == "-1200", "ammo room: empty quiver = 6 stacks of 200")
-  _G.CharacterBag0Slot, _G.CharacterBag1Slot = nil, nil
+  _G.CharacterBag0Slot, _G.CharacterBag1Slot, _G.MainMenuBarBackpackButton = nil, nil, nil
   C_Item, C_Container, GetInventoryItemID, PaperDollItemSlotButton_Update = (table.unpack or unpack)(
     backup,
     1,

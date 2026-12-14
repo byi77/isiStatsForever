@@ -221,6 +221,7 @@ function Options.Sync()
   if panel.questLevel then
     panel.questLevel:SetChecked(ns.ItemLevel.Get("questLevel"))
     panel.ammoRoom:SetChecked(ns.Ammo.Get())
+    panel.bagFree:SetChecked(ns.Ammo.Get("bagFree"))
     panel.lootTooltip:SetChecked(ns.LootLog.Get())
     panel.destroyChat:SetChecked(ns.LootLog.GetDestroyChat())
   end
@@ -386,6 +387,10 @@ local function build()
   panel.ammoRoom = checkbox(content, 16 + COL_W, y, L.OPT_AMMO_ROOM, function(checked)
     ns.Ammo.Set(checked)
   end, L.TIP_AMMO_ROOM)
+  y = y - nextLine() - 4
+  panel.bagFree = checkbox(content, 16, y, L.OPT_BAG_FREE, function(checked)
+    ns.Ammo.Set(checked, "bagFree")
+  end, L.TIP_BAG_FREE)
   y = y - nextLine() - 4
 
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)

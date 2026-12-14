@@ -31,6 +31,7 @@ local DEFAULTS = {
   ilvlBags = true, -- item level on the bag slots
   questLevel = true, -- "[25] Title" in the quest window (ItemLevel.lua)
   ammoRoom = true, -- ammo that still fits, on the quiver / pouch in the bag bar (Ammo.lua)
+  bagFree = true, -- free slots on the other bags and the backpack in the bag bar (Ammo.lua)
   flightTimes = true, -- measure and keep flight times (Flights.lua)
   flightBar = true, -- bar during a flight with a known or estimated time
   flightBarUnknown = true, -- also for an unknown time (counting up)
@@ -910,6 +911,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if event == ns.Buffs.ITEM_EVENT then
       ns.Buffs.Update() -- the sleeping bag came or went
+      ns.Ammo.Update() -- free slots on the backpack (no item slot button)
     end
     if ns.LootLog.EVENTS[event] then
       ns.LootLog.OnEvent(event, arg1, arg2, ...)

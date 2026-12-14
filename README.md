@@ -21,6 +21,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - **Gold per hour, hearthstone cooldown**, repair costs at a vendor (automatic repair optional) and the time per level (`/isistats levels`).
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Ammo room**: the quiver or ammo pouch in the bag bar shows how much ammo still fits in (e.g. `-1124` = buy that many to fill it), hidden while full. Switchable.
+- **Free bag slots**: every other bag and the backpack in the bag bar show their own free slots at the top, red when full. Own switch.
 - **Quest level** in the quest window's title ("[25] Title") before you accept a quest; on by default, switchable.
 - **Loot time**: quest items and gear you loot show in their tooltip when and where you looted them (one grey line; not for consumables or trade goods); switchable.
 - **Destroyed items**: a chat line (only for you) with the item you just destroyed and how many, and a "Last destroyed" line in that item's tooltip; both switchable.

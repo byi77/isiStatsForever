@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: every bag and the backpack in the bag bar show their own free slots at the top (like the ammo room on the quiver), red when the bag is full. On by default, own switch in the settings ("Free slots on the bags").
 - Added: at level 60 the same spot shows the gold all finished quests in your quest log give when you turn them in ("Finished quests (2) +1g 75s 50c"). On by default, own switch in the settings.
 - Added: a new row right under "To level xx (estimated)": "Finished quests (3) +4.2k" = the XP all finished quests in your quest log give when you turn them in, as the quest log shows it. Green when it is enough for the next level; the tooltip names the share of the level. On by default, switchable in the settings.
 
