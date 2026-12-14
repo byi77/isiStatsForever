@@ -114,13 +114,14 @@ local function warningSection()
 end
 
 -- Quests in the log that can be turned in (user request 2026-12-14): how many
--- and the XP they give together, as the quest log shows it
--- (GetQuestLogRewardXP(questID), as Blizzard's QuestUtils; already scaled to
--- your level). Complete = C_QuestLog.IsComplete; headers and hidden entries
--- left out, unreadable rewards count as 0.
-function Data.QuestXP()
+-- and the XP and money they give together, as the quest log shows it
+-- (GetQuestLogRewardXP / GetQuestLogRewardMoney(questID), as Blizzard's
+-- QuestUtils; XP already scaled to your level). Complete =
+-- C_QuestLog.IsComplete; headers and hidden entries left out, unreadable
+-- rewards count as 0.
+function Data.QuestRewards()
   local log = type(C_QuestLog) == "table" and C_QuestLog or {}
-  local count, xp = 0, 0
+  local count, xp, money = 0, 0, 0
   for index = 1, num(call(log.GetNumQuestLogEntries)) or 0 do
     local info = call(log.GetInfo, index)
     local questID = type(info) == "table" and not info.isHeader and not info.isHidden and num(info.questID)
@@ -128,9 +129,24 @@ function Data.QuestXP()
     if complete == true then
       count = count + 1
       xp = xp + (num(call(GetQuestLogRewardXP, questID)) or 0)
+      money = money + (num(call(GetQuestLogRewardMoney, questID)) or 0)
     end
   end
-  return count, xp
+  return count, xp, money
+end
+
+-- Level 60 (user request 2026-12-14): no XP any more, so the money the
+-- finished quests give instead.
+local function questGoldRow()
+  local count, _, money = Data.QuestRewards()
+  return {
+    key = "xp_quests_gold",
+    label = string.format(L.XP_QUESTS_FMT, count),
+    value = count > 0 and ns.Session.FormatMoney(money) or "-",
+    color = count == 0 and "dim" or nil,
+    tip = count == 0 and L.XP_QUESTS_NONE
+      or string.format(L.XP_QUESTS_GOLD_TIP_FMT, count, ns.Session.FormatMoney(money, true)),
+  }
 end
 
 -- XP still needed for the next level, in thousands ("12.4k"), with a
@@ -138,6 +154,9 @@ end
 -- and kills to the next level go to `sessionRows` (shown with the session).
 local function xpSection(level, sessionRows)
   if Data.AtMaxLevel(level) then
+    if enabled("xp_quests_gold") then
+      return { key = "xp", title = L.XP_SECTION, rows = { questGoldRow() } }
+    end
     return nil
   end
   local current, needed = num(call(UnitXP, "player")), num(call(UnitXPMax, "player"))
@@ -179,7 +198,7 @@ local function xpSection(level, sessionRows)
     }
   end
   if enabled("xp_quests") then
-    local count, xp = Data.QuestXP()
+    local count, xp = Data.QuestRewards()
     local enough = count > 0 and xp >= remaining
     rows[#rows + 1] = {
       key = "xp_quests",

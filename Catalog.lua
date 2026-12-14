@@ -55,6 +55,7 @@ function Data.GetCatalog()
         { id = "xp_time", label = L.XP_TIME },
         { id = "xp_eta", label = L.XP_ETA_OPT },
         { id = "xp_quests", label = L.XP_QUESTS_OPT },
+        { id = "xp_quests_gold", label = L.XP_QUESTS_GOLD_OPT },
       },
     },
     {
@@ -210,6 +211,7 @@ local COMMON_DEFAULTS = {
   "xp_time",
   "xp_eta",
   "xp_quests",
+  "xp_quests_gold",
   "d_def",
   "w_equipped",
   "w_vs",

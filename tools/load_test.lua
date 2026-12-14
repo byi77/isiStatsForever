@@ -1849,7 +1849,36 @@ check(#IsiStatsCharDB.xpRate.gains <= 7, "old gains leave the window")
 UnitLevel = function()
   return 60
 end
-check(ns.Data.Collect()[1].key ~= "xp", "no XP row at max level")
+do
+  -- Level 60: no XP rows, only the gold of finished quests (2026-12-14).
+  local first = ns.Data.Collect()[1]
+  check(first.key == "xp" and #first.rows == 1 and first.rows[1].key == "xp_quests_gold", "max level: only quest gold")
+  check(first.rows[1].value == "-" and first.rows[1].color == "dim", "max level: no finished quest")
+  local savedLog, savedMoney = C_QuestLog, GetQuestLogRewardMoney
+  C_QuestLog = {
+    GetNumQuestLogEntries = function()
+      return 2
+    end,
+    GetInfo = function(i)
+      return { questID = 20 + i, isHeader = false }
+    end,
+    IsComplete = function()
+      return true
+    end,
+  }
+  GetQuestLogRewardMoney = function(id)
+    return id == 21 and 15000 or 2550
+  end
+  local row = ns.Data.Collect()[1].rows[1]
+  check(
+    row.label == string.format(ns.L.XP_QUESTS_FMT, 2) and row.value == ns.Session.FormatMoney(17550),
+    "max level: gold of two finished quests"
+  )
+  C_QuestLog, GetQuestLogRewardMoney = savedLog, savedMoney
+  IsiStatsCharDB.rows.xp_quests_gold = false
+  check(ns.Data.Collect()[1].key ~= "xp", "max level: quest gold switched off - no XP section")
+  IsiStatsCharDB.rows.xp_quests_gold = nil
+end
 UnitXP, UnitXPMax, GetMaxPlayerLevel = nil, nil, nil
 
 -- No guessing: a hostile level ?? target (not a world boss) gets no defense.
@@ -3863,7 +3892,10 @@ do
       end
     end
   end
-  check(byKey.xp == nil and not keys.xp_rate, "level 60: no XP rows")
+  check(
+    byKey.xp and #byKey.xp.rows == 1 and keys.xp_quests_gold and not keys.xp_next and not keys.xp_rate,
+    "level 60: no XP rows, only the quest gold"
+  )
   check(not keys.session_xp and not keys.session_kills, "level 60: no session XP or XP kills")
   check(
     keys.d_missed and keys.d_missed.tip and keys.d_missed.tip:find("315", 1, true),

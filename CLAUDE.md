@@ -310,10 +310,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   slot 0, else 200: every arrow / bullet stacks to 200 in ItemSparse 1.60.1.71309). Hidden at 0 or with `db.ammoRoom` off
   (default on); an unreadable slot keeps the last number. Updates through a post-hook on `PaperDollItemSlotButton_Update`
   (the bag buttons call it on `BAG_UPDATE_DELAYED`). Ammo in normal bags is not subtracted. Not checked in game.
-- Finished quests (user request 2026-12-14, row `xp_quests` right under `xp_eta`, `Data.QuestXP`): sum of
+- Finished quests (user request 2026-12-14, row `xp_quests` right under `xp_eta`, `Data.QuestRewards`): sum of
   `GetQuestLogRewardXP(questID)` (as Blizzard's Mainline QuestUtils; not in the generated API docs) over the log entries
   with `C_QuestLog.IsComplete` (no headers, no hidden ones); green (`good`) when it covers the XP still needed, "-" dim
-  with none. `QUEST_LOG_UPDATE` is a refresh event. Default on. Not checked in game.
+  with none. `QUEST_LOG_UPDATE` is a refresh event. Default on. Not checked in game. Level 60 (user request 2026-12-14):
+  the XP section holds only `xp_quests_gold` (`Data.QuestRewards` money = `GetQuestLogRewardMoney(questID)`, as QuestUtils;
+  whether it holds the max level XP-to-gold bonus is not known), `Session.FormatMoney`, default on.
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

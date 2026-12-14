@@ -30,7 +30,7 @@
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.
 - **Damage meter reset**: Blizzard's damage meter starts empty in every group you join, at the first fight or after 60 seconds, so short layer-hop groups keep your numbers.
 - **Chat history**: Up / Down in the chat input step through your sent lines, also after a restart.
-- **Leveling**: XP to the next level in thousands, time on this level, the estimated time to the next level and the XP waiting in finished quests in your quest log (green when turning them in gets you the next level).
+- **Leveling**: XP to the next level in thousands, time on this level, the estimated time to the next level and the XP waiting in finished quests in your quest log (green when turning them in gets you the next level); at level 60 the gold they give instead.
 - **Weapon skills** of every learned weapon type as *current / max*. Skills below the cap are yellow, equipped weapons have a dot.
 - **Vs. your target**: behind every weapon skill how many of your auto attacks don't hit fully (no damage or only glancing), calculated from the game's own values with your weapon skill, hit and expertise. Hover a skill for the split. Ranged weapons show the miss chance.
 - **Defense**: the defense skill as *current / max*, the chance to be missed and crit reduction vs. an attacker of your level, armor reduction vs. your level and level +3, and your resistances in one colored row.
