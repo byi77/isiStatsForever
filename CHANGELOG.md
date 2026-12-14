@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.35 - 2026-12-14
+
 - Changed: the "Finished quests" row is now called "XP in store" ("Gold in store" at level 60), and its tooltip explains that these are quests you have finished but not turned in yet.
 
 ## 0.15.34 - 2026-12-14
