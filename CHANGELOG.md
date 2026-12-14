@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.33 - 2026-12-14
+
 - Added: the "i" target info now also works with yourself in the target: talents per tree, item level, achievement points, professions, gold and statistics from your own data, at once and without a request to the server.
 
 ## 0.15.32 - 2026-12-14
