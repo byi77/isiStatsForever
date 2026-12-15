@@ -1313,8 +1313,12 @@ local animateAlerts -- below
 -- x, y }. The anchor's bottom edge is where the lowest card's slot starts.
 -- Kept in UI.alertAnchor, not a local: UI.lua is close to Lua 5.1's 200
 -- main-chunk locals.
+-- Places the anchor if it exists (it is made with the first alert).
 function UI.PlaceAlerts()
-  local anchor = UI.AlertAnchor()
+  local anchor = UI.alertAnchor
+  if not anchor then
+    return
+  end
   anchor:ClearAllPoints()
   local pos = IsiStatsDB and IsiStatsDB.alertPos
   if type(pos) == "table" and pos[1] then

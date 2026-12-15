@@ -136,20 +136,33 @@ check(soundCount == 1, "sound on: an alert plays it")
 soundCount, played = 0, nil
 -- The first alert creates the frame: record where it sits and whether the
 -- container is shown; the texts come from UI.AlertsShown (bottom first).
-local alertAnchor, alertFrame = nil, nil
+local alertAnchor, alertFrame, alertHolder = nil, nil, nil
 local createFrame = CreateFrame
 RaidWarningFrame = createFrame("Frame")
 CreateFrame = function(...)
   local frame = createFrame(...)
-  -- The alert container is the frame anchored to the raid warnings.
+  -- The alert container is the frame hung on the alert anchor's bottom.
   frame.SetPoint = function(self, point, relative, relativePoint)
-    if relative and relative == RaidWarningFrame then
-      alertAnchor = point .. ">" .. relativePoint
+    if
+      alertHolder
+      and relative == alertHolder
+      and point == "BOTTOM"
+      and relativePoint == "BOTTOM"
+      and not alertFrame
+    then
       alertFrame = self
     end
   end
   return frame
 end
+-- The cards hang on the alert anchor (UI.AlertAnchor), placed on the raid warnings.
+alertHolder = ns.UI.AlertAnchor()
+alertHolder.SetPoint = function(_, point, relative, relativePoint)
+  if relative and relative == RaidWarningFrame then
+    alertAnchor = point .. ">" .. relativePoint
+  end
+end
+ns.UI.PlaceAlerts()
 local function alertsUp()
   return #ns.UI.AlertsShown() > 0
 end
