@@ -327,6 +327,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   tooltip counts down, `C_Timer.After(5.05, ns.RequestRefresh)`. GetManaRegen is SecretWhenUnitStatsRestricted:
   `regenMemo` keeps the last plain rates (tooltip says so). A secret spell ID (SecretWhenUnitSpellCastRestricted) is
   no spend (hunter Auto Shot). Not checked in game: whether own cast IDs stay plain in combat, and the server's rule.
+  Tile (user decision 2026-12-15): 4th tile `s_mp5` for SHAMAN / DRUID / PRIEST / MAGE / WARLOCK only (paladin / hunter
+  labels "Angriffskraft" / "Beweglichkeit" would not fit 4 tiles, measured with Roboto + 8 %: room 47 px). Row field
+  `tileLabel` = short label the tile takes when the label does not fit even at 9 px (`MP5_TILE` "Mana/5s",
+  `SPELL_DAMAGE_TILE` "Schaden" / "Spell Dmg"; "Zauberschaden" is 67 px).
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

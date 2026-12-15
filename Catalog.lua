@@ -191,11 +191,13 @@ local CLASS_TILES = {
   PALADIN = { "stat1", "m_ap", "m_dps" },
   ROGUE = { "stat2", "m_ap", "m_dps" },
   HUNTER = { "stat2", "r_ap", "r_dps" },
-  SHAMAN = { "stat4", "s_dmg", "s_crit" },
-  DRUID = { "stat4", "s_dmg", "s_crit" },
-  PRIEST = { "stat4", "s_dmg", "s_crit" },
-  MAGE = { "stat4", "s_dmg", "s_crit" },
-  WARLOCK = { "stat4", "s_dmg", "s_crit" },
+  -- s_mp5: mana regen right now (user decision 2026-12-15, casters only: the
+  -- paladin's and hunter's labels would not fit four tiles).
+  SHAMAN = { "stat4", "s_dmg", "s_crit", "s_mp5" },
+  DRUID = { "stat4", "s_dmg", "s_crit", "s_mp5" },
+  PRIEST = { "stat4", "s_dmg", "s_crit", "s_mp5" },
+  MAGE = { "stat4", "s_dmg", "s_crit", "s_mp5" },
+  WARLOCK = { "stat4", "s_dmg", "s_crit", "s_mp5" },
 }
 
 function Data.GetTileIds()

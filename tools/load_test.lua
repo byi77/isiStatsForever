@@ -5562,6 +5562,22 @@ do
     row and row.value == "10" and row.tip:find(ns.L.MP5_STALE, 1, true),
     "mana regen: hidden rates use the last plain"
   )
+  check(row.tileLabel == ns.L.MP5_TILE, "mana regen: short tile label")
+  -- Tile for casters (user decision 2026-12-15), not for paladins / hunters.
+  local savedClass = UnitClass
+  local wantTile =
+    { MAGE = true, PRIEST = true, WARLOCK = true, DRUID = true, SHAMAN = true, PALADIN = false, HUNTER = false }
+  for class, want in pairs(wantTile) do
+    UnitClass = function()
+      return class, class
+    end
+    local has = false
+    for _, id in ipairs(ns.Data.GetTileIds()) do
+      has = has or id == "s_mp5"
+    end
+    check(has == want, "mana regen tile: " .. class)
+  end
+  UnitClass = savedClass
   ns.SetRowEnabled("s_mp5", false)
   for _, name in ipairs(names) do
     _G[name] = backup[name]

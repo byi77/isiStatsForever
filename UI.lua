@@ -955,6 +955,14 @@ local function layoutTiles(tileRows, y)
       tile.label:SetText(label)
       if (tile.label:GetStringWidth() or 0) > width - 12 then
         tile.label:SetFontObject(fonts.tileLabelSmall)
+        -- still too wide (four tiles): the row's short tile label
+        if data.tileLabel and (tile.label:GetStringWidth() or 0) > width - 12 then
+          tile.label:SetFontObject(fonts.tileLabel)
+          tile.label:SetText(data.tileLabel)
+          if (tile.label:GetStringWidth() or 0) > width - 12 then
+            tile.label:SetFontObject(fonts.tileLabelSmall)
+          end
+        end
       end
       tile.labelText, tile.labelWidth, tile.labelFonts = label, width, fonts
     end

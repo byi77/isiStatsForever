@@ -690,7 +690,10 @@ local function spellSection()
     end
   end
   local schoolTip = #tipLines > 0 and table.concat(tipLines, "\n") or nil
-  addRow(rows, "s_dmg", L.SPELL_DAMAGE, best and tostring(best), nil, schoolTip)
+  local dmgRow = addRow(rows, "s_dmg", L.SPELL_DAMAGE, best and tostring(best), nil, schoolTip)
+  if dmgRow then
+    dmgRow.tileLabel = L.SPELL_DAMAGE_TILE -- four tiles: "Zauberschaden" does not fit
+  end
 
   addRow(rows, "s_heal", L.HEALING, show(call(GetSpellBonusHealing), "%d"))
 
@@ -717,7 +720,7 @@ local function spellSection()
       .. "\n\n"
       .. (regen.rule and string.format(L.MP5_RULE_FMT, regen.rule) or L.MP5_FULL)
       .. (regen.stale and ("\n" .. L.MP5_STALE) or "")
-    addRow(
+    local mp5Row = addRow(
       rows,
       "s_mp5",
       L.MP5,
@@ -725,6 +728,9 @@ local function spellSection()
       regen.rule and regen.casting < regen.base and "warn" or nil,
       tip
     )
+    if mp5Row then
+      mp5Row.tileLabel = L.MP5_TILE
+    end
   end
 
   return { key = "spell", title = L.SPELL, rows = rows }
