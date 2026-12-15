@@ -330,7 +330,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   Tile (user decision 2026-12-15): 4th tile `s_mp5` for SHAMAN / DRUID / PRIEST / MAGE / WARLOCK only (paladin / hunter
   labels "Angriffskraft" / "Beweglichkeit" would not fit 4 tiles, measured with Roboto + 8 %: room 47 px). Row field
   `tileLabel` = short label the tile takes when the label does not fit even at 9 px (`MP5_TILE` "Mana/5s",
-  `SPELL_DAMAGE_TILE` "Schaden" / "Spell Dmg"; "Zauberschaden" is 67 px).
+  `SPELL_DAMAGE_TILE` "Schaden" / "Spell Dmg"; "Zauberschaden" is 67 px). Values with 4+ tiles: font role `tileValueSmall`
+  (Roboto Medium 13; bug 2026-12-15 "13.21%" cut at 16), chosen by tile count since a value may be secret.
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

@@ -265,6 +265,7 @@ local GAME_FONTS = {
   tileLabel = "GameFontHighlightSmall",
   tileLabelSmall = "GameFontHighlightSmall",
   tileValue = "GameFontHighlightLarge",
+  tileValueSmall = "GameFontHighlight",
   alert = "GameFontHighlightLarge",
   alertBig = "GameFontHighlightLarge",
   banner = "GameFontNormalHuge",
@@ -276,6 +277,9 @@ local MODERN_SPECS = {
   tileLabel = { FONT_REGULAR, 10 },
   tileLabelSmall = { FONT_REGULAR, 9 }, -- a label that does not fit its tile
   tileValue = { FONT_MEDIUM, 16 },
+  -- four tiles (user report 2026-12-15: "13.21%" was cut): 47 px room, the
+  -- widest value "13.21%" is 46 px at 13 (Roboto Medium + 8 %)
+  tileValueSmall = { FONT_MEDIUM, 13 },
   alert = { FONT_MEDIUM, 15 }, -- screen alert cards
   alertBig = { FONT_MEDIUM, 18 }, -- low health and mana card
   banner = { FONT_MEDIUM, 28 }, -- combat start / end
@@ -935,11 +939,13 @@ local function layoutTiles(tileRows, y)
     return y
   end
   local width = (WIDTH - 2 * PAD - (n - 1) * TILE_GAP) / n
+  -- Values may be secret (not measurable): the font goes by the tile count.
+  local valueFont = n >= 4 and fonts.tileValueSmall or fonts.tileValue
   for i, data in ipairs(tileRows) do
     local tile = acquireTile(i)
-    if tile.font ~= fonts.tileValue then
-      tile.value:SetFontObject(fonts.tileValue)
-      tile.font = fonts.tileValue
+    if tile.font ~= valueFont then
+      tile.value:SetFontObject(valueFont)
+      tile.font = valueFont
     end
     tile.box:SetColor(C.tile, math.max(TILE_MIN_ALPHA, C.tile[4] * bgAlpha))
     -- A label wider than its tile (label inset 7 left, 5 right) gets the
