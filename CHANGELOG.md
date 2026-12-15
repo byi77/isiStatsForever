@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.36 - 2026-12-15
+
 - Added: casters (shaman, druid, priest, mage, warlock) get a fourth tile at the top with the mana regeneration right now ("Mana/5s", yellow for 5 seconds after a spell that cost mana). With four tiles the values use a smaller font so nothing is cut off (e.g. "13.21%"), and "Spell Damage" is shortened to "Spell Dmg" on its tile. Applies to everyone who never changed the tiles.
 
 - Changed: "Mana per 5s" now shows the regeneration as it runs right now: for 5 seconds after one of your spells that cost mana the lower rate while casting (yellow, the tooltip counts the seconds down), then the full rate again. It also stays in combat now, with the rates from before the fight (the game hides them in combat).
