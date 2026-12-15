@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.39 - 2026-12-15
+
 - Fixed: a missing self buff ("Missing: Ice Armor") and the "running out" notice came back with a fresh card (and the sound, if on) after every fight. A fight now only pauses them: afterwards they keep their old timing and come back every 3 minutes as before.
 - Fixed: a reagent whose name the game had not loaded yet (e.g. Rune of Portals at 0) showed as "#17032" and its name in turn, and the changing text brought the reagent notice back every 5 seconds. Names once read are kept, and the notice waits for the name.
 - Fixed: casting a self buff on yourself by name (the game names you "Name Realm") was not seen as a self cast, so a buff that blocks it could not be learned.
