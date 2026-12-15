@@ -393,6 +393,18 @@ local function build()
   end, L.TIP_BAG_FREE)
   y = y - nextLine() - 4
 
+  local moveAlerts = button(content, L.OPT_MOVE_ALERTS, 200, L.TIP_MOVE_ALERTS)
+  moveAlerts:SetPoint("TOPLEFT", 16, y)
+  moveAlerts:SetScript("OnClick", function()
+    ns.UI.MoveAlerts()
+  end)
+  local resetAlerts = button(content, L.OPT_RESET_ALERTS, 200, L.TIP_RESET_ALERTS)
+  resetAlerts:SetPoint("LEFT", moveAlerts, "RIGHT", 8, 0)
+  resetAlerts:SetScript("OnClick", function()
+    ns.ResetAlertPosition()
+  end)
+  y = y - 32
+
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)
     ns.SetAlpha(v)
   end, L.TIP_ALPHA)

@@ -5585,6 +5585,33 @@ do
   C_Timer.After = after
 end
 
+-- Movable screen alerts (CurseForge request 2026-12-15): move mode, a drag
+-- saves the place, reset clears it; the alert cards hang on the anchor.
+do
+  local anchor = ns.UI.AlertAnchor()
+  SlashCmdList.ISISTATS("alerts")
+  check(ns.UI.MovingAlerts(), "alerts: move mode on")
+  local mover = anchor.mover
+  check(mover and mover.scripts.OnDragStart and mover.scripts.OnDragStop, "alerts: mover drags")
+  mover.scripts.OnDragStart(mover)
+  mover.scripts.OnDragStop(mover)
+  local pos = IsiStatsDB.alertPos
+  check(type(pos) == "table" and pos[1] == "TOPLEFT" and pos[4] == 800, "alerts: drag saves the place")
+  mover.scripts.OnMouseUp(mover, "RightButton")
+  check(not ns.UI.MovingAlerts(), "alerts: right click ends move mode")
+  SlashCmdList.ISISTATS("alerts")
+  SlashCmdList.ISISTATS("alerts")
+  check(not ns.UI.MovingAlerts(), "alerts: command toggles move mode off")
+  SlashCmdList.ISISTATS("alerts reset")
+  check(IsiStatsDB.alertPos == false, "alerts: reset clears the place")
+  IsiStatsDB.alertPos = { "CENTER", "CENTER", 10, 20 }
+  SlashCmdList.ISISTATS("reset")
+  check(IsiStatsDB.alertPos == false, "alerts: settings reset clears the place")
+  ns.UI.SetAlert("movetest", "x")
+  check(alertsUp(), "alerts: still drawn on the anchor")
+  ns.UI.SetAlert("movetest", nil)
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

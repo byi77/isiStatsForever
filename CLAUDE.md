@@ -49,6 +49,10 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
   unless cvar `loadDeprecationFallbacks` is set. Before using a classic global, check that
   Blizzard's source defines it outside `Blizzard_Deprecated*`.
+- Alert place (CurseForge request 2026-12-15): the alert cards and the low lanes hang on `UI.AlertAnchor()` (kept in
+  `UI.alertAnchor`, no new main-chunk local); default on top of `RaidWarningFrame`, else `db.alertPos` (default false).
+  `UI.MoveAlerts([on])` shows a sample card (accent) that drags the anchor and saves at once, right click ends;
+  `/isistats alerts [reset]`, two buttons in the settings. Not checked in game.
 - Alert look (user request 2026-12-07: nicer, never aggressive): `newCard` / `paintCard` in `UI.lua` = graphite
   card, 10 % tint + hairline ring in the alert color, soft shadow, colored dot with halo, text in `C.value`
   (font roles `alert` / `alertBig`), bottom hairline running down over `ALERT_SHOW`. Each alert key keeps its card:

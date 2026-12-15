@@ -22,6 +22,7 @@ local DEFAULTS = {
   combatBanner = true, -- big fading text in the middle on combat start and end
   lowWarning = true, -- blinking text in the middle: health under 20 % and mana under 10 %
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
+  alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
@@ -295,6 +296,12 @@ end
 
 function ns.SetAlertSound(value)
   db.alertSound = value and true or false
+end
+
+-- Screen alerts back to their default place (on top of the raid warnings).
+function ns.ResetAlertPosition()
+  db.alertPos = false
+  ns.UI.PlaceAlerts()
 end
 
 function ns.GetCombatBanner()
@@ -1068,12 +1075,20 @@ SlashCmdList.ISISTATS = function(msg)
     ns.Flights.Init(db)
     ns.ChatHistory.Setup(db)
     ns.ApplyPosition()
+    ns.UI.PlaceAlerts()
     ns.ResetRows()
     ns.Options.Sync()
     out(L.CMD_RESET)
   elseif cmd == "lock" or cmd == "unlock" then
     ns.SetLocked(cmd == "lock")
     out(cmd == "lock" and L.CMD_LOCKED or L.CMD_UNLOCKED)
+  elseif cmd == "alerts" then
+    if arg == "reset" then
+      ns.ResetAlertPosition()
+      out(L.CMD_ALERTS_RESET)
+    else
+      out(ns.UI.MoveAlerts() and L.CMD_ALERTS_MOVE or L.CMD_ALERTS_DONE)
+    end
   elseif cmd == "chat" and arg == "clear" then
     ns.ChatHistory.Clear()
     out(L.CHAT_CLEARED)

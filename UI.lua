@@ -1306,16 +1306,106 @@ local alertsOnScreen = {} -- key -> true while drawn
 
 local animateAlerts -- below
 
+-- Where the alert cards sit, and with them the low health / mana lanes under
+-- them (CurseForge request 2026-12-15: let the player move them). Default: on
+-- top of the raid warnings (follows them in edit mode); after a drag in move
+-- mode (UI.MoveAlerts) the saved IsiStatsDB.alertPos { point, relativePoint,
+-- x, y }. The anchor's bottom edge is where the lowest card's slot starts.
+-- Kept in UI.alertAnchor, not a local: UI.lua is close to Lua 5.1's 200
+-- main-chunk locals.
+function UI.PlaceAlerts()
+  local anchor = UI.AlertAnchor()
+  anchor:ClearAllPoints()
+  local pos = IsiStatsDB and IsiStatsDB.alertPos
+  if type(pos) == "table" and pos[1] then
+    anchor:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+  elseif RaidWarningFrame then
+    anchor:SetPoint("BOTTOM", RaidWarningFrame, "TOP", 0, ALERT_GAP)
+  else
+    anchor:SetPoint("TOP", UIParent, "TOP", 0, ALERT_FALLBACK_Y)
+  end
+end
+
+function UI.AlertAnchor()
+  if not UI.alertAnchor then
+    local anchor = CreateFrame("Frame", nil, UIParent)
+    anchor:SetSize(300, ALERT_LINE_H) -- narrow, so the clamp still lets it reach the screen sides
+    anchor:SetMovable(true)
+    anchor:SetClampedToScreen(true)
+    anchor:EnableMouse(false)
+    anchor:Show()
+    UI.alertAnchor = anchor
+    UI.PlaceAlerts()
+  end
+  return UI.alertAnchor
+end
+
+-- Move mode: a sample card on the anchor that the left button drags (saved
+-- at once); a right click, the command or the settings button again end it.
+-- on nil toggles. Out of move mode nothing of it takes the mouse. Returns
+-- whether move mode is on.
+function UI.MoveAlerts(on)
+  local anchor = UI.AlertAnchor()
+  local mover = anchor.mover
+  if on == nil then
+    on = not (mover and mover:IsShown())
+  end
+  if not on then
+    if mover then
+      mover:Hide()
+    end
+    return false
+  end
+  if not mover then
+    mover = newCard(anchor, ALERT_BOX_H, "alert")
+    mover:SetPoint("BOTTOM", anchor, "BOTTOM", 0, 0)
+    mover:SetFrameStrata("DIALOG")
+    mover:EnableMouse(true)
+    mover:RegisterForDrag("LeftButton")
+    mover:SetScript("OnDragStart", function()
+      anchor:StartMoving()
+    end)
+    mover:SetScript("OnDragStop", function()
+      anchor:StopMovingOrSizing()
+      local point, _, relativePoint, x, y = anchor:GetPoint()
+      if point and IsiStatsDB then
+        IsiStatsDB.alertPos = { point, relativePoint, x, y }
+      end
+    end)
+    mover:SetScript("OnMouseUp", function(_, button)
+      if button == "RightButton" then
+        UI.MoveAlerts(false)
+      end
+    end)
+    mover:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine("isiStatsForever", C.heading[1], C.heading[2], C.heading[3])
+      addHints(GameTooltip, L.ALERT_MOVE_TIP)
+      GameTooltip:Show()
+    end)
+    mover:SetScript("OnLeave", function()
+      GameTooltip:Hide()
+    end)
+    anchor.mover = mover
+  end
+  paintCard(mover, "accent")
+  labelCard(mover, L.ALERT_MOVE)
+  cardBar(mover, nil)
+  mover:Show()
+  return true
+end
+
+function UI.MovingAlerts()
+  local mover = UI.alertAnchor and UI.alertAnchor.mover
+  return mover ~= nil and mover:IsShown() == true
+end
+
 local function createAlerts()
   alerts = CreateFrame("Frame", nil, UIParent)
   alerts:SetSize(800, ALERT_LINE_H)
   alerts:SetFrameStrata("HIGH")
   alerts:EnableMouse(false)
-  if RaidWarningFrame then
-    alerts:SetPoint("BOTTOM", RaidWarningFrame, "TOP", 0, ALERT_GAP) -- follows it in edit mode
-  else
-    alerts:SetPoint("TOP", UIParent, "TOP", 0, ALERT_FALLBACK_Y)
-  end
+  alerts:SetPoint("BOTTOM", UI.AlertAnchor(), "BOTTOM", 0, 0)
   alerts.cards, alerts.pool, alerts.order = {}, {}, {}
   alerts:SetScript("OnUpdate", function(self, elapsed)
     animateAlerts(self, elapsed)
@@ -1705,11 +1795,7 @@ local function lowLane(kind)
   end
   local root = CreateFrame("Frame", nil, UIParent)
   root:SetSize(800, BANNER_SIZE + 10)
-  if RaidWarningFrame then -- where the alert cards sit (createAlerts), follows it in edit mode
-    root:SetPoint("CENTER", RaidWarningFrame, "TOP", 0, ALERT_GAP - LOW.below)
-  else
-    root:SetPoint("CENTER", UIParent, "TOP", 0, ALERT_FALLBACK_Y - ALERT_LINE_H - LOW.below)
-  end
+  root:SetPoint("CENTER", UI.AlertAnchor(), "BOTTOM", 0, -LOW.below) -- under the alert cards, moves with them
   root:SetFrameStrata("HIGH")
   root:EnableMouse(false)
   local lane = { root = root, risers = {}, riserGates = {} }

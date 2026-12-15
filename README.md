@@ -56,6 +56,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 | `/isistats scale <0.5-2>` | Window size |
 | `/isistats alpha <0-100>` | Background opacity in percent |
 | `/isistats lock` / `unlock` | Lock / unlock position and size |
+| `/isistats alerts` / `alerts reset` | Move the screen warnings (drag the sample card, right click when done) / put them back on top of the raid warnings |
 | `/isistats reset` | Reset position and settings |
 | `/isistats chat clear` | Clear the saved chat history |
 | `/isistats errors` / `errors clear` | Show / clear the error log |
