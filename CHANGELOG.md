@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: in combat the greyed-out DPS row (melee and ranged) now says in its tooltip that it is the value from before the fight while damage and speed above it are live and already hold the buffs of the fight. Its description stays in the tooltip.
+
 - Added: a test log for bug reports. `/isistats log on`, then just play: the addon writes what its features read and decide (warnings, procs, mana regeneration, target info, destroyed items, flights, bag numbers, events, own errors) into its SavedVariables file at the next /reload or logout. That save also switches it off, so a forgotten log never keeps running; the next login says so once. `/isistats log mark <text>` sets a note at the current spot, `/isistats log off` ends it earlier, `/isistats log clear` empties it. Off by default. Keeps the newest 20,000 lines.
 
 ## 0.15.37 - 2026-12-15

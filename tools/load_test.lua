@@ -4181,6 +4181,7 @@ do
   aura = { points = { 140 } }
   out = apply({ { key = "melee", rows = {} } })
   check(rowOf(out, "m_dmg").value == "120 - 170 / 57 - 77", "shout: off hand gets half")
+  check(rowOf(out, "m_dps").tip:find(ns.L.STALE_TIP, 1, true) == 1, "damage not live: DPS keeps the general note")
   check(
     rowOf(out, "m_dps").value == "117.5",
     "shout: DPS of both hands (" .. tostring(rowOf(out, "m_dps").value) .. ")"
@@ -4316,6 +4317,9 @@ do
     r.m_dps.stale and r.m_dps.value == "92.7",
     "combat: DPS stays the value from before (" .. tostring(r.m_dps.value) .. ")"
   )
+  check(r.m_dps.tip:find(ns.L.STALE_DPS_TIP, 1, true) == 1, "combat: DPS tooltip says damage and speed are live")
+  check(not r.m_dps.tip:find(ns.L.STALE_TIP, 1, true), "combat: DPS tooltip without the general note")
+  check(r.m_dps.tip:find(ns.L.DESC_M_DPS, 1, true), "combat: DPS tooltip keeps its description")
   combat, effMain = false, 1500
   rows()
   combat = true

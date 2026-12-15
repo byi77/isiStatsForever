@@ -21,6 +21,8 @@ darin.
       gleich `base + pos + neg` sind, ist unbekannt. Vorschlag: außerhalb des Kampfes vergleichen und nur
       bei Gleichheit im Kampf live anzeigen; sonst wie bisher (Schlachtruf-Aufschlag). Würde `m_ap` und
       `r_ap` für alle Klassen lösen.
+- [x] **DPS-Tooltip** im Kampf (2026-12-15): sagt, dass DPS von vor dem Kampf ist und Schaden/Tempo live sind
+      (`dpsNote` in `CombatCache.lua`), nur wenn beide im Abschnitt live sind. Im Spiel nicht angesehen.
 - [ ] **DPS** bleibt eine Rechnung und damit grau. Tempo- und Schadens-%-Buffs im Kampf fehlen weiter
       (siehe oben). Bei live Schaden/Tempo kann der Tooltip sagen „DPS vor dem Kampf, Schaden/Tempo sind
       live“.

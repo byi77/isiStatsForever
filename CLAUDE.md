@@ -382,7 +382,8 @@ Forever has the Midnight-style addon restrictions: in combat some API returns ar
   formatted secret (`format` in `Data.lua`, both hands in one `string.format`); dual wield / ranged
   damage in combat from `positive()` memory. Attack power: `PlayerEffectiveAttackPower()` (main, off,
   ranged) shown live only when it matched `base + pos + neg` out of combat (`apMatch`, per melee /
-  ranged); else stale + Battle Shout. DPS stays stale.
+  ranged); else stale + Battle Shout. DPS stays stale; its tooltip says so (`dpsNote` in CombatCache.lua: `STALE_DPS_TIP` + the row's description instead of
+  `STALE_TIP`, only while damage and speed of the same section are live; user request 2026-12-15, not checked in game).
 - Rows that only show when a value is > 0 (mana, parry, block value) decide in combat from the last
   plain value (`positive()`), never by comparing a secret.
 - `/isistats debug` lists the API functions that returned secrets.

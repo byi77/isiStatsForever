@@ -33,6 +33,7 @@ local function staleCopy(row)
     labelColor = "dim",
     color = "dim",
     tip = L.STALE_TIP .. (row.tip and ("\n\n" .. row.tip) or ""),
+    baseTip = row.tip,
     stale = true,
   }
 end
@@ -160,6 +161,33 @@ local function addShout(sections)
   end
 end
 
+-- DPS is a sum of damage and speed, so in combat it is the value from before
+-- the fight; damage and speed above it are single API values and live (TODO,
+-- user request 2026-12-15). Its tooltip says so, only while both of them are
+-- live in the same section.
+local DPS_PARTS = {
+  m_dps = { "m_dmg", "m_speed" },
+  r_dps = { "r_dmg", "r_speed" },
+}
+
+local function dpsNote(sections)
+  for _, s in ipairs(sections) do
+    local live = {}
+    for _, r in ipairs(s.rows) do
+      if r.key and not r.stale then
+        live[r.key] = true
+      end
+    end
+    for _, r in ipairs(s.rows) do
+      local parts = r.stale and DPS_PARTS[r.key]
+      if parts and live[parts[1]] and live[parts[2]] then
+        local desc = r.baseTip or Data.RowTip(r.key) -- the row's own text, else its description
+        r.tip = L.STALE_DPS_TIP .. (desc and ("\n\n" .. desc) or "")
+      end
+    end
+  end
+end
+
 function Data.ApplyCombatCache(sections)
   local inCombat = type(InCombatLockdown) == "function" and InCombatLockdown()
   if not inCombat then
@@ -189,7 +217,8 @@ function Data.ApplyCombatCache(sections)
       out[#out + 1] = s
     end
   end
-  addShout(out)
+  dpsNote(out)
+  addShout(out) -- after the note: the shout line goes under it
   return out
 end
 
