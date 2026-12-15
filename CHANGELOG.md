@@ -2,13 +2,15 @@
 
 ## Unreleased
 
+## 0.15.38 - 2026-12-15
+
+- Changed: more measured flight times shipped with the addon (new routes and a few corrected seconds).
+
 - Fixed: while the test log was on (`/isistats log on`), every fight start, fight end and zone change caused a short stutter (about 30 ms): the log looked up the names of all game functions that had returned hidden values. It now writes only their number there; the names stay in the full dump at start, stop and logout.
 
 - Changed: in combat the greyed-out DPS row (melee and ranged) now says in its tooltip that it is the value from before the fight while damage and speed above it are live and already hold the buffs of the fight. Its description stays in the tooltip.
 
 - Added: a test log for bug reports. `/isistats log on`, then just play: the addon writes what its features read and decide (warnings, procs, mana regeneration, target info, destroyed items, flights, bag numbers, events, own errors) into its SavedVariables file at the next /reload or logout. That save also switches it off, so a forgotten log never keeps running; the next login says so once. `/isistats log mark <text>` sets a note at the current spot, `/isistats log off` ends it earlier, `/isistats log clear` empties it. Off by default. Keeps the newest 20,000 lines.
-
-## 0.15.37 - 2026-12-15
 
 - Added: the screen warnings (bag space, talent points, buffs, low health / mana ...) can be moved: "Move screen warnings" in the settings or `/isistats alerts` shows a blue sample card, drag it to a new place, right click when done. "Reset warning position" or `/isistats alerts reset` puts them back on top of the raid warnings. (Request from the CurseForge comments.)
 
