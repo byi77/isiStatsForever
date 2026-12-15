@@ -141,6 +141,7 @@ local function addShout(sections)
     return
   end
   local delta = now - snapshotShout
+  ns.Log.State("shout", "delta", "before", snapshotShout, "now", now, "delta", delta)
   local note = "\n\n" .. string.format(L.STALE_SHOUT_FMT, string.format("%+d", delta))
   for _, s in ipairs(sections) do
     for _, r in ipairs(s.key == "melee" and s.rows or {}) do

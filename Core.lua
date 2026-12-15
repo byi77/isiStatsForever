@@ -42,6 +42,7 @@ local DEFAULTS = {
   flightNames = {}, -- flight point names by node ID
   flightStats = {}, -- { count, seconds } of all measured flights
   errors = {}, -- own Lua errors (ErrorLog.lua)
+  testLog = {}, -- { on, lines, started } test and debug log (Log.lua, /isistats log)
   pos = nil, -- { point, relativePoint, x, y }
   collapsed = {},
 }
@@ -381,6 +382,7 @@ local function resetMeterNow(group)
     return
   end
   meterGroup, meterResetAt = group, now
+  ns.Log.Add("meter", "reset", "group", group ~= nil)
   if pcall(reset) then
     print(ns.Util.chatPrefix() .. ": " .. L.METER_RESET_DONE)
   end
@@ -775,6 +777,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     applyLayoutDefaults()
     applySoundOff()
     ns.ErrorLog.Install(db)
+    ns.Log.Init(db)
     ns.Flights.Init(db)
     ns.ItemLevel.Init(db)
     ns.Ammo.Init(db)
@@ -848,6 +851,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     pcall(self.RegisterEvent, self, "GROUP_ROSTER_UPDATE")
     pcall(self.RegisterEvent, self, "ITEM_DATA_LOAD_RESULT")
     pcall(self.RegisterEvent, self, "MERCHANT_SHOW")
+    ns.Log.Login(out)
     ns.Buffs.SetLoading(false)
     ns.Buffs.CheckMap()
     ns.Tracking.Schedule()
@@ -1058,6 +1062,7 @@ SlashCmdList.ISISTATS = function(msg)
     out(string.format(L.CMD_SCALE, db.scale))
   elseif cmd == "reset" then
     local errors = db.errors -- the error log survives a settings reset
+    local testLog = db.testLog -- so does the test log
     local chatHistory = db.chatHistory -- so do the sent chat lines
     -- and the flight times
     local flights, flightNames, master, stats = db.flights, db.flightNames, db.lastFlightMaster, db.flightStats
@@ -1067,11 +1072,13 @@ SlashCmdList.ISISTATS = function(msg)
       db[k] = type(v) == "table" and {} or v
     end
     db.errors = errors
+    db.testLog = testLog
     db.chatHistory = chatHistory
     db.flights, db.flightNames, db.lastFlightMaster, db.flightStats = flights, flightNames, master, stats
     applyLayoutDefaults()
     applySoundOff()
     ns.ErrorLog.Install(db)
+    ns.Log.Init(db)
     ns.Flights.Init(db)
     ns.ChatHistory.Setup(db)
     ns.ApplyPosition()
@@ -1114,6 +1121,10 @@ SlashCmdList.ISISTATS = function(msg)
     else
       ns.ErrorLog.Print(out)
     end
+  elseif cmd == "log" then
+    -- the mark text keeps its case; the subcommand is matched in lower case
+    local rest = strtrim(msg or ""):match("^%S*%s*(.-)$")
+    ns.Log.Command(arg, out, rest)
   elseif cmd == "lowtest" then
     -- Diagnosis (not in the help): the low warning through its real secret
     -- gates, opened by a curve that is 1 at any value (Warnings.LowTest).

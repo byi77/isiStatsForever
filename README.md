@@ -45,6 +45,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - Optional: hide the window in combat, or show it only in combat; lock position and size.
 - In combat, values the game hides from addons stay visible: live where possible (attack power, damage and speed included, so buffs and forms of the fight count), otherwise the last value greyed out.
 - Built-in error log: own Lua errors are kept even with script errors switched off (`/isistats errors`).
+- Test log for bug reports: `/isistats log on`, then just play; the addon writes what its features read and decide (warnings, procs, mana regeneration, target info, flights, bags, events, errors) into its SavedVariables file at the next /reload or logout, and that save switches it off again, so a forgotten log never keeps running (switch it on again for the next round; new lines are added to the old ones). `/isistats log mark <text>` sets a note, `log off` ends it earlier, `log clear` empties it. Off by default.
 
 ## Commands
 
@@ -61,6 +62,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 | `/isistats chat clear` | Clear the saved chat history |
 | `/isistats errors` / `errors clear` | Show / clear the error log |
 | `/isistats perf` | CPU share and memory of the addon |
+| `/isistats log on` / `off` / `clear` / `mark <text>` | Test log for bug reports (saved to the SavedVariables file at /reload or logout, which also switches it off) |
 | `/isistats debug` | Print raw API info (for bug reports) |
 
 ## Development

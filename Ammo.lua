@@ -121,6 +121,7 @@ local function updateFree(button)
     return
   end
   local free = num(call(api.GetContainerNumFreeSlots, bag))
+  ns.Log.State("bags", "free " .. tostring(bag), "slots", slots, "free", free)
   if free == nil then
     return -- unreadable for now: the last number stays
   end
@@ -143,6 +144,7 @@ local function update(button)
   end
   local bag = bagOf(button)
   local room = bag and Ammo.Room(bag)
+  ns.Log.State("bags", "ammo " .. tostring(bag), "room", room)
   if room == nil then
     return -- unreadable for now: the last number stays
   end

@@ -1321,6 +1321,7 @@ function UI.PlaceAlerts()
   end
   anchor:ClearAllPoints()
   local pos = IsiStatsDB and IsiStatsDB.alertPos
+  ns.Log.Add("alert", "place", "pos", pos, "raidWarningFrame", RaidWarningFrame ~= nil)
   if type(pos) == "table" and pos[1] then
     anchor:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
   elseif RaidWarningFrame then
@@ -1375,6 +1376,7 @@ function UI.MoveAlerts(on)
       if point and IsiStatsDB then
         IsiStatsDB.alertPos = { point, relativePoint, x, y }
       end
+      ns.Log.Add("alert", "moved", "pos", IsiStatsDB and IsiStatsDB.alertPos)
     end)
     mover:SetScript("OnMouseUp", function(_, button)
       if button == "RightButton" then
@@ -1581,6 +1583,7 @@ function UI.SetAlert(key, text, silent, color, sticky)
     return
   end
   local appears = text ~= nil and alertTexts[key] == nil
+  ns.Log.Add("alert", key, "text", text, "color", color, "silent", silent, "sticky", sticky)
   alertTexts[key], alertColors[key] = text, color
   alertSticky[key] = text ~= nil and sticky or nil
   silent = silent or alertSticky[key]
@@ -1859,6 +1862,7 @@ function UI.ShowLow(kind, text)
   if UI.LowUp(kind) then
     return
   end
+  ns.Log.Add("low", "show", "kind", kind)
   local lane = lowLane(kind)
   for _, face in ipairs(lane.faces) do
     startBannerFace(face, text, "bad")
@@ -1871,6 +1875,7 @@ end
 function UI.ReleaseLow(kind)
   local lane = low and low[kind]
   if lane and UI.LowUp(kind) then
+    ns.Log.Add("low", "release", "kind", kind)
     for _, face in ipairs(lane.faces) do
       face.leaving = true
     end

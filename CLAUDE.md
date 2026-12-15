@@ -14,7 +14,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 
 ## Files
 
-`Locale.lua` texts - `ErrorLog.lua` own error log - `Util.lua` guarded calls, secret values,
+`Locale.lua` texts - `ErrorLog.lua` own error log - `Log.lua` test and debug log - `Util.lua` guarded calls, secret values,
 formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Ammo.lua` ammo room on the quiver / pouch in the bag bar - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
@@ -393,6 +393,28 @@ Forever has the Midnight-style addon restrictions: in combat some API returns ar
   at the next frame (`auraUpdate` in Core, the load test flushes via `ns.FlushAuras`); `Data.Collect`
   primes the glancing cache from the skills it already read (`primeSkills`). `/isistats perf` = `C_AddOnProfiler` with
   Blizzard's AddonList formula addon / (application - overall + addon).
+
+## Test log
+
+`Log.lua` (user request 2026-12-15): the player switches it on (`/isistats log on`) and just plays; what the
+features read and decide lands in `IsiStatsDB.testLog.lines` (one string per line: `HH:MM:SS GetTime C|- [cat] text`,
+C = in a fight, newest 20000, flood limit 200 lines per category in 10 s, the dump exempt), written to disk at
+`/reload` or logout. Off by default; every save switches it off (user request 2026-12-15: `PLAYER_LOGOUT` -> `Log.Stop("logout")`, also
+`Log.Init` turns a log left on by a crash off), the next login says so once (`savedOff`); a new run appends.
+`/isistats log [on|off|clear|mark <text>]`; survives `/isistats reset`. Read it with `lua tools/analyze_log.lua <SavedVariables/isiStatsForever.lua> [out.txt]` (summary of the
+open in-game checks, lines per category, errors); never commit a log or its output (character and zone names).
+- `ns.Log.Add(cat, msg, key, value, ...)` writes a line; `ns.Log.State(cat, key, ...)` only when the text changed
+  (checks that run on every aura change). Both return at once while the log is off. Values go through
+  `Log.Text`: a secret writes `<secret>`, color codes are stripped, tables one level deep.
+- Own frame for its events (`Log.EVENTS`, args written), so Core's handler sees nothing new; context lines
+  (`[ctx]`: level, zone, map, group, form, target kind, secret APIs) on login, zone, fight start / end, level up;
+  the `/isistats debug` output as `[dump]` on start, stop and logout; own errors (`ErrorLog`) as `[error]`.
+- Measuring points: every `Warnings.LIST` result (`warn`), `UI.SetAlert` / alert place / move (`alert`), procs
+  (aura or hidden + cast time / cost reading), dispel types, bounced casts, low steps and lanes, reagent economy,
+  mana casts and regen (raw secret or not), attack power match, Battle Shout delta, target info requests and
+  answers (no names or GUIDs of others), destroy confirm / hook / gone, flights (take off, landed, keep, resume,
+  abort), bag free / ammo room, quest level, damage meter reset. A new feature that is not checked in game gets
+  its measuring point (a `Log.State` / `Log.Add` line) and a `report` line in `tools/analyze_log.lua`.
 
 ## Error log
 

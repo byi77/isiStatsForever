@@ -58,6 +58,7 @@ Modern, compact window that floats freely (open from the start) or docks to the 
 - `/isistats session reset` - start the session values again
 - `/isistats levels` - time per level
 - `/isistats errors` - error log for bug reports
+- `/isistats log on` / `off` - test log for bug reports: just play, the next /reload or logout saves it to the SavedVariables file and switches it off
 - `/isistats perf` - CPU share and memory of the addon
 
 Bug reports and ideas: https://github.com/byi77/isiStatsForever/issues

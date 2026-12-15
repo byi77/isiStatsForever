@@ -159,6 +159,20 @@ function LootLog.OnDeleteConfirm(name, guid)
     guid = not isSecret(guid) and type(guid) == "string" and guid or nil,
     location = location,
   }
+  ns.Log.Add(
+    "destroy",
+    "confirm",
+    "cursor",
+    kind,
+    "item",
+    pending.id,
+    "count",
+    pending.count,
+    "guid",
+    pending.guid ~= nil,
+    "location",
+    location ~= nil
+  )
 end
 
 -- true: the item is gone, false: still there, nil: the game does not say.
@@ -203,6 +217,7 @@ local function checkDestroyed(last)
     return
   end
   local isGone = gone(p)
+  ns.Log.Add("destroy", "check", "item", p.id, "gone", isGone, "last", last)
   if isGone then
     pending = nil
     reportDestroyed(p)
@@ -219,6 +234,7 @@ local function onDelete()
     return
   end
   p.accepted = true
+  ns.Log.Add("destroy", "delete hook", "item", p.id)
   checkDestroyed(false)
   if type(C_Timer) == "table" and C_Timer.After then
     for i, delay in ipairs(DESTROY_CHECKS) do

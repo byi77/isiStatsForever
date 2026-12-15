@@ -268,6 +268,7 @@ function ItemLevel.RetryQuestLevel(loadedID)
     return
   end
   if setQuestTitle(header, wait.id, wait.title) then
+    ns.Log.Add("quest", "level shown late", "quest", wait.id, "loaded", loadedID)
     questWait = nil
   end
 end
@@ -284,8 +285,10 @@ function ItemLevel.OnQuestDisplay(template)
     return
   end
   if setQuestTitle(header, questID, title) then
+    ns.Log.Add("quest", "level shown", "quest", questID)
     return
   end
+  ns.Log.Add("quest", "level waits", "quest", questID)
   questWait = { id = questID, title = title }
   call(questApi().RequestLoadQuestByID, questID)
   if type(C_Timer) == "table" and C_Timer.After then

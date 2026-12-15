@@ -469,9 +469,11 @@ local function attackPower(kind, sumFn, effIndex)
     local plainEff = num(eff)
     if plainEff then
       apMatch[kind] = math.abs(plainEff - (base + pos + neg)) < 0.5
+      ns.Log.State("ap", kind, "match", apMatch[kind], "effective", plainEff, "sum", base + pos + neg)
     end
     return tostring(base + pos + neg), buffColor(pos, neg)
   end
+  ns.Log.State("ap", kind .. " combat", "match", apMatch[kind], "effective", eff, "base", base)
   if apMatch[kind] and isSecret(eff) then
     return show(eff, "%d")
   end
@@ -770,7 +772,9 @@ end
 -- UNIT_SPELLCAST_SUCCEEDED (unit, castGUID, spellID) for the player.
 function Data.OnManaCast(_, _, _, spellID)
   local id = num(spellID)
-  if not id or not costsMana(id) then
+  local spends = id and costsMana(id) or false
+  ns.Log.Add("mana", "cast", "spell", spellID, "costsMana", spends)
+  if not spends then
     return
   end
   lastSpend = num(call(GetTime))
@@ -794,6 +798,22 @@ function Data.ManaRegenNow()
   local t = num(call(GetTime))
   local left = lastSpend and t and MANA_RULE - (t - lastSpend)
   local rule = left and left > 0 and math.ceil(left) or nil
+  ns.Log.State(
+    "mana",
+    "regen",
+    "raw",
+    rawBase,
+    "rawCasting",
+    rawCasting,
+    "base",
+    base,
+    "casting",
+    casting,
+    "stale",
+    stale,
+    "rule",
+    rule ~= nil
+  )
   return { base = base, casting = casting, now = rule and casting or base, rule = rule, stale = stale }
 end
 

@@ -1937,6 +1937,94 @@ ns.SetAlertSound(true) -- the sound tests below count it
 SlashCmdList.ISISTATS("errors clear")
 check(#IsiStatsDB.errors == 0, "error log cleared")
 
+-- Test log (Log.lua): off writes nothing; on writes the dump, alerts, events
+-- of its own frame, own errors; a secret never as text; state lines only on
+-- change; flood limit; survives a settings reset; mark, off, clear.
+do
+  local function logLines()
+    return IsiStatsDB.testLog.lines
+  end
+  local function count(pattern)
+    local n = 0
+    for _, l in ipairs(logLines()) do
+      if l:find(pattern) then
+        n = n + 1
+      end
+    end
+    return n
+  end
+  ns.UI.SetAlert("logtest", "x")
+  ns.UI.SetAlert("logtest", nil)
+  check(#logLines() == 0, "log: off writes nothing")
+  SlashCmdList.ISISTATS("log on")
+  check(IsiStatsDB.testLog.on == true, "log: on")
+  check(count("%[log%] start") == 1 and count("%[dump%] begin start") == 1, "log: start line and dump")
+  check(count("%[dump%] gathering tracking") == 1, "log: dump holds the debug output")
+  ns.UI.SetAlert("logtest", "Hallo |cffff0000rot|r")
+  ns.UI.SetAlert("logtest", nil)
+  check(count("%[alert%] logtest text=Hallo rot ") == 1, "log: alert without color codes")
+  check(count("%[alert%] logtest text=nil") == 1, "log: alert cleared")
+  ns.Log.State("t", "k", "v", 1)
+  ns.Log.State("t", "k", "v", 1)
+  ns.Log.State("t", "k", "v", 2)
+  check(count("%[t%] k v=1") == 1 and count("%[t%] k v=2") == 1, "log: state lines only on change")
+  local hidden = {}
+  local oldSecret = issecretvalue
+  issecretvalue = function(v)
+    return v == hidden
+  end
+  ns.Log.Add("t", "secret", "value", hidden, "list", { a = hidden })
+  issecretvalue = oldSecret
+  check(count("%[t%] secret value=<secret> list={a=<secret>}") == 1, "log: secrets written as <secret>")
+  ns.Log.frame.scripts.OnEvent(ns.Log.frame, "PLAYER_REGEN_DISABLED")
+  check(count("%[event%] PLAYER_REGEN_DISABLED") == 1 and count("%[ctx%] fight start") == 1, "log: event and context")
+  ns.Log.frame.scripts.OnEvent(ns.Log.frame, "PLAYER_REGEN_ENABLED")
+  geterrorhandler()("Interface/AddOns/isiStatsForever/Data.lua:7: log test")
+  check(count("%[error%] .*log test") == 1, "log: own error in the log")
+  SlashCmdList.ISISTATS("errors clear")
+  ns.Warnings.Update()
+  check(count("%[warn%] ") > 0, "log: warning results")
+  for i = 1, 300 do
+    ns.Log.Add("flood", "x", "i", i)
+  end
+  check(count("%[flood%] x") == 200, "log: flood limit per category")
+  SlashCmdList.ISISTATS("reset")
+  check(IsiStatsDB.testLog.on == true and count("%[log%] start") == 1, "log: survives a settings reset")
+  ns.SetAlertSound(true) -- the reset switched it off; the sound tests below count it
+  SlashCmdList.ISISTATS("log mark Mana-Test Jetzt")
+  check(count("%[mark%] Mana%-Test Jetzt") == 1, "log: mark keeps its case")
+  SlashCmdList.ISISTATS("log")
+  SlashCmdList.ISISTATS("log off")
+  check(IsiStatsDB.testLog.on == false and count("%[log%] stop") == 1, "log: off")
+  local n = #logLines()
+  ns.UI.SetAlert("logtest", "y")
+  ns.UI.SetAlert("logtest", nil)
+  check(#logLines() == n, "log: nothing written after off")
+  SlashCmdList.ISISTATS("log clear")
+  check(#logLines() == 0, "log: cleared")
+  -- Every save (/reload, logout) switches it off; the next login says so once.
+  check(IsiStatsDB.testLog.on == false, "log: off by default after clear")
+  SlashCmdList.ISISTATS("log on")
+  ns.Log.frame.scripts.OnEvent(ns.Log.frame, "PLAYER_LOGOUT")
+  check(IsiStatsDB.testLog.on == false, "log: switched off at the save")
+  check(count("%[log%] stop logout") == 1 and count("%[dump%] begin logout") == 1, "log: stop and dump at the save")
+  local said = {}
+  local function collect(msg)
+    said[#said + 1] = msg
+  end
+  ns.Log.Login(collect)
+  ns.Log.Login(collect)
+  check(#said == 1 and said[1]:find(tostring(#logLines()), 1, true), "log: login says once that it was switched off")
+  IsiStatsDB.testLog.on = true -- a session that ended without a save (crash)
+  ns.Log.loaded = nil -- as at a new load of the file
+  ns.Log.Init(IsiStatsDB)
+  check(IsiStatsDB.testLog.on == false and IsiStatsDB.testLog.savedOff == true, "log: never on after a load")
+  said = {}
+  ns.Log.Login(collect)
+  check(#said == 1, "log: crash notice")
+  SlashCmdList.ISISTATS("log clear")
+end
+
 -- Fade-in: a changed value plays the animation, an unchanged one does not.
 UnitLevel = function()
   return 60

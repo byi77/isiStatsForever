@@ -407,6 +407,20 @@ local function takeOff()
     perk = Flights.HasPerk(),
   }
   pending = nil
+  ns.Log.Add(
+    "flight",
+    "take off",
+    "from",
+    flight.from,
+    "to",
+    flight.to,
+    "perk",
+    flight.perk,
+    "estimate",
+    flight.estimate,
+    "known",
+    (Flights.Get(flight.from, flight.to, flight.perk))
+  )
   showBar()
   scheduleLanding((Flights.Get(flight.from, flight.to, flight.perk)) or flight.estimate)
 end
@@ -419,6 +433,20 @@ local function land()
   ns.UI.HideFlightBar()
   local seconds = math.floor(GetTime() - done.start + 0.5)
   local side = faction()
+  ns.Log.Add(
+    "flight",
+    "landed",
+    "from",
+    done.from,
+    "to",
+    done.to,
+    "seconds",
+    seconds,
+    "perk",
+    done.perk,
+    "estimate",
+    done.estimate
+  )
   if not (db and db.flightTimes and side) or seconds < MIN_SECONDS then
     return
   end
@@ -504,6 +532,7 @@ end
 -- PLAYER_LEAVING_WORLD on a flight (a /reload, also a loading screen): keep it.
 function Flights.Keep()
   if db and flight then
+    ns.Log.Add("flight", "keep", "from", flight.from, "to", flight.to, "flown", GetTime() - flight.start)
     db.activeFlight = {
       faction = faction(),
       from = flight.from,
@@ -524,6 +553,7 @@ function Flights.Resume(again)
     return
   end
   local passed = type(kept.start) == "number" and GetTime() - kept.start or -1
+  ns.Log.Add("flight", "resume", "passed", passed, "onTaxi", onTaxi(), "again", again == true)
   if not (db.flightTimes and kept.faction == faction() and passed >= 0 and passed < RESUME_MAX) then
     db.activeFlight = nil
     return
@@ -555,6 +585,9 @@ end
 
 -- An early landing, a summon or a port: not the whole route.
 function Flights.Abort()
+  if flight or pending then
+    ns.Log.Add("flight", "abort", "flying", flight ~= nil)
+  end
   pending, flight = nil, nil
   landingRun = landingRun + 1
   ns.UI.HideFlightBar()

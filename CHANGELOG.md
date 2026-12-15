@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a test log for bug reports. `/isistats log on`, then just play: the addon writes what its features read and decide (warnings, procs, mana regeneration, target info, destroyed items, flights, bag numbers, events, own errors) into its SavedVariables file at the next /reload or logout. That save also switches it off, so a forgotten log never keeps running; the next login says so once. `/isistats log mark <text>` sets a note at the current spot, `/isistats log off` ends it earlier, `/isistats log clear` empties it. Off by default. Keeps the newest 20,000 lines.
+
 ## 0.15.37 - 2026-12-15
 
 - Added: the screen warnings (bag space, talent points, buffs, low health / mana ...) can be moved: "Move screen warnings" in the settings or `/isistats alerts` shows a blue sample card, drag it to a new place, right click when done. "Reset warning position" or `/isistats alerts reset` puts them back on top of the raid warnings. (Request from the CurseForge comments.)

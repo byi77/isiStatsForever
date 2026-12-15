@@ -629,13 +629,16 @@ local function hasReagentEconomy()
   local auras = type(C_UnitAuras) == "table" and C_UnitAuras or {}
   for _, spellID in ipairs(REAGENT_ECONOMY) do
     if hasSpell(spellID) then
+      ns.Log.State("reagents", "economy", "spell", spellID, "via", "known")
       return true
     end
     local aura = call(auras.GetPlayerAuraBySpellID, spellID)
     if aura ~= nil and not isSecret(aura) then
+      ns.Log.State("reagents", "economy", "spell", spellID, "via", "aura")
       return true
     end
   end
+  ns.Log.State("reagents", "economy", "none")
   return false
 end
 
@@ -1010,6 +1013,7 @@ local function learn(group)
     return
   end
   covered[group] = ids
+  ns.Log.Add("bounce", "learned", "candidates", spells)
   if #spells == 1 then
     remember(group, spells[1])
   end
@@ -1026,6 +1030,7 @@ local function tryLearn()
   local cast = lastCast
   lastCast, bouncedAt = nil, nil
   handled = { group = cast.group, at = now }
+  ns.Log.Add("bounce", "weighed", "self", cast.self)
   if cast.self == true then
     learn(cast.group)
     Warnings.Update()
@@ -1050,11 +1055,26 @@ function Warnings.OnCastEvent(event, _, arg2, arg3, arg4)
   if event == "UNIT_SPELLCAST_SENT" then -- unit, target name, castGUID, spellID
     local group = groupOfSpell(arg4)
     lastCast = group and { group = group, self = castOnSelf(arg2), at = clock() } or nil
+    if group and ns.Log.On() then
+      ns.Log.Add(
+        "bounce",
+        "sent",
+        "spell",
+        arg4,
+        "target",
+        arg2,
+        "self",
+        lastCast.self,
+        "missing",
+        groupOn(group, false)
+      )
+    end
   elseif event == "UNIT_SPELLCAST_FAILED" then -- unit, castGUID, spellID
     local group = groupOfSpell(arg3)
     if not group then
       return
     end
+    ns.Log.Add("bounce", "failed", "spell", arg3, "sentBefore", lastCast ~= nil)
     if handled and handled.group == group and clock() - handled.at <= CAST_WINDOW and not lastCast then
       return -- the failure of the cast just weighed (error text came first)
     end
@@ -1065,6 +1085,7 @@ function Warnings.OnCastEvent(event, _, arg2, arg3, arg4)
   elseif event == Warnings.ERROR_EVENT then -- errorType, message
     local bounced = type(SPELL_FAILED_AURA_BOUNCED) == "string" and SPELL_FAILED_AURA_BOUNCED or nil
     if bounced and not isSecret(arg2) and arg2 == bounced then
+      ns.Log.Add("bounce", "error text", "castBefore", lastCast ~= nil)
       bouncedAt = clock()
       tryLearn()
     end
@@ -1225,6 +1246,7 @@ local function dispelText()
       names[#names + 1] = L["DISPEL_" .. kind:upper()]
     end
   end
+  ns.Log.State("dispel", "read", "debuffs", #ids, "found", found, "hidden", hidden)
   if #names > 0 then
     return string.format(L.WARN_DISPEL_FMT, table.concat(names, ", "))
   end
@@ -1232,6 +1254,7 @@ local function dispelText()
     return false
   end
   local raid = call(auras.GetUnitAuraInstanceIDs, "player", "HARMFUL|RAID")
+  ns.Log.State("dispel", "raidList", "list", type(raid) == "table" and not isSecret(raid) and #raid or raid)
   if isSecret(raid) or type(raid) ~= "table" then
     return nil
   end
@@ -1278,11 +1301,16 @@ end
 local function procOn(proc)
   local on = hasAura(proc.auras)
   if on ~= nil then
+    ns.Log.State("proc", proc.auras[1], "aura", on)
     return on
   end
   on = nextCastFree(proc.spells, proc.read)
+  local other
   if on and proc.unless then
-    local other = nextCastFree(proc.unless, "cost")
+    other = nextCastFree(proc.unless, "cost")
+  end
+  ns.Log.State("proc", proc.auras[1], "aura", "hidden", "read", proc.read, "free", on, "unlessFree", other)
+  if on and proc.unless then
     if other == nil then
       return nil
     end
@@ -2087,6 +2115,7 @@ function Warnings.Update(now)
     if ns.IsRowEnabled(Warnings.OptionId(warning)) then
       result = Warnings.Check(warning, classToken)
     end
+    ns.Log.State("warn", key, "result", result)
     if result == nil then -- unknown: leave it as it is (a brief one still goes)
       pending[key] = nil
       if warning.notice and noticeEnd[key] and clock() >= noticeEnd[key] then
@@ -2276,6 +2305,7 @@ function Warnings.CheckLow()
     m = { low = false, crit = false, lowA = 0, highA = 1, critA = 0, calmA = 1, known = true }
   end
   if not h.known or not m.known then
+    ns.Log.State("low", "step", "secret, no curve")
     lowStep = "secret, no curve"
     ns.UI.HideLow()
     return
@@ -2285,6 +2315,7 @@ function Warnings.CheckLow()
     steps[#steps + 1] = checkKind(kind, h, m)
   end
   lowStep = table.concat(steps, ", ")
+  ns.Log.State("low", "step", lowStep, "hasMana", hasMana)
 end
 
 -- /isistats debug: what the last check saw and decided, and the frames.

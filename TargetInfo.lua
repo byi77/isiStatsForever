@@ -237,6 +237,7 @@ local function finishInspect(guid)
   local paper = type(C_PaperDollInfo) == "table" and C_PaperDollInfo or {}
   entry.itemLevel = num(call(paper.GetInspectItemLevel, UNIT))
   entry.inspectAt = now()
+  ns.Log.Add("target", "inspect read", "trees", entry.trees, "itemLevel", entry.itemLevel)
   if not inspectFrameShown() then
     call(ClearInspectPlayer)
   end
@@ -250,6 +251,7 @@ local function request(guid)
   -- CanInspect: inspectable at all; CheckInteractDistance(unit, 1): inspect
   -- range (only out of combat, which is the case here).
   local inRange = call(CheckInteractDistance, UNIT, 1) -- bool, never nil; nil = no such function
+  ns.Log.Add("target", "request", "canInspect", call(CanInspect, UNIT, false), "inRange", inRange)
   if not flag(CanInspect, UNIT, false) or (not isSecret(inRange) and inRange == false) then
     failed[guid] = "far"
     return false
@@ -297,6 +299,16 @@ local function request(guid)
     end
   end
   nextRequest = t + REQUEST_GAP
+  ns.Log.Add(
+    "target",
+    "sent",
+    "inspect",
+    pending.inspectUntil ~= nil,
+    "stats",
+    pending.statsUntil ~= nil,
+    "failed",
+    failed[guid]
+  )
   if not pending.inspectUntil and not pending.statsUntil then
     pending = nil
   elseif type(C_Timer) == "table" and C_Timer.After then
@@ -315,10 +327,12 @@ function TargetInfo.Expire()
   end
   local t = now()
   if pending.inspectUntil and t > pending.inspectUntil then
+    ns.Log.Add("target", "timeout", "part", "inspect")
     pending.inspectUntil = nil
     failed[pending.guid] = failed[pending.guid] or "timeout"
   end
   if pending.statsUntil and t > pending.statsUntil then
+    ns.Log.Add("target", "timeout", "part", "stats")
     pending.statsUntil = nil
     failed[pending.guid] = failed[pending.guid] or "timeout"
     releaseComparison()
@@ -365,6 +379,7 @@ function TargetInfo.OnEvent(event, arg1)
   end
   local guid = str(arg1)
   if not pending or not guid or guid ~= pending.guid or targetGUID() ~= guid then
+    ns.Log.Add("target", "answer ignored", "event", event, "pending", pending ~= nil, "secretGuid", isSecret(arg1))
     return
   end
   if event == "INSPECT_READY" and pending.inspectUntil then
@@ -376,6 +391,11 @@ function TargetInfo.OnEvent(event, arg1)
     entry.stats = readStats(GetComparisonStatistic)
     entry.points = str(call(GetComparisonAchievementPoints)) or num(call(GetComparisonAchievementPoints))
     entry.statsAt = now()
+    local n = 0
+    for _ in pairs(entry.stats) do
+      n = n + 1
+    end
+    ns.Log.Add("target", "stats read", "values", n, "points", entry.points)
     releaseComparison()
   end
   if not pending.inspectUntil and not pending.statsUntil then

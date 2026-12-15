@@ -47,6 +47,9 @@ local function record(message)
   if not message:find(FILTER_TOKEN, 1, true) and not stack:find(FILTER_TOKEN, 1, true) then
     return
   end
+  if ns.Log then
+    ns.Log.Add("error", message) -- every occurrence, at its place among the other lines
+  end
   local stamp = now()
   for _, entry in ipairs(db.errors) do
     if entry.message == message then

@@ -16,6 +16,9 @@ globals = {
 
 read_globals = {
   "GetRealZoneText",
+  "GetInstanceInfo",
+  "UnitFullName",
+  "GetBuildInfo",
   "GetLootSlotInfo",
   "GetLootSlotLink",
   "GetNumLootItems",

@@ -14,6 +14,7 @@
 
 Locale.lua
 ErrorLog.lua
+Log.lua
 Util.lua
 LevelTime.lua
 Session.lua
