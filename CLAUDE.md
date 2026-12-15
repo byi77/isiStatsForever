@@ -122,6 +122,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   catalog, locale or option edits. Take every spell ID of the name from the game data.
 - Buff warnings (user decision 2026-11-22): `warnMissing` = text kept like the tracking warning (brief, repeats);
   `warnMinutes` = one message before the end (10 s, once per buff run, also across a reload).
+- Calm warnings in a fight (test log 2026-12-15: "Fehlt: Eisrüstung" came anew after every pull): `Warnings.Update`
+  pauses them instead of clearing (`UI.PauseAlert` keeps text + clock in `UI.alertPaused`; the same text after the fight
+  takes the old `alertSince`, no new card or sound; notice state stays). `buffs_expiring` is `calm` (auras hidden in combat).
 - Might of Stormwind (user request 2026-12-05): `seenMap = 1453` (Stormwind City, only uiMapID of the city in
   UiMap 1.60.1.71309): row and warnings only once the character was there (`C_Map.GetBestMapForUnit` on login,
   `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`; kept in `IsiStatsCharDB.buffMapsSeen`) or
@@ -198,7 +201,9 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   Legacy talent Reagent Economy (user request 2026-12-14, `REAGENT_ECONOMY`, `hasReagentEconomy`): trait spell 1225503
   plus one passive per class (aura 256 NO_REAGENT_USE, 1262636-1262662); their class masks cover every REAGENTS spell
   except Blind (`REAGENT_NOT_FREE`: Blinding Powder is made, not sold); soul shards not covered. Detected like
-  Frequent Flier (`IsPlayerSpell` / `IsSpellKnown` / aura). Not checked in game.
+  Frequent Flier (`IsPlayerSpell` / `IsSpellKnown` / aura). Not checked in game. Names (test log 2026-12-15: Rune of
+  Portals at 0 read "#17032" and the name in turn, the notice came every 5 s): `itemNames` keeps a name once read, the
+  check returns nil (unknown) while one is loading, never "#id".
 - Audit warlock / hunter / paladin (user request 2026-12-13, 1.60.1.71346): Forever has one talent tree per class
   (hunter 1091, paladin 1100, warlock 1116, TraitSystemID 10) holding all three classic trees. Added: warlock
   SELF_BUFFS Demon Skin / Demon Armor (`warlock_buffs`, also in `buffs_expiring`); `pet_missing` silent with Lone
@@ -236,7 +241,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   EffectAura is no rule (Scroll of Protection shares one with armors and auras and stacks). Fixed `blockers`
   per group = only the scrolls of the same stat (Intellect -> Arcane Intellect, Stamina -> Fortitude;
   consumable subclass 4, magic; elixirs are potion class and stack; 1.60.1.71309). Everything else is learned
-  in `Warnings.lua` "bounced casts": `UNIT_SPELLCAST_SENT` (target name = self) / `UNIT_SPELLCAST_FAILED` +
+  in `Warnings.lua` "bounced casts": `UNIT_SPELLCAST_SENT` (target name = self: "Name",
+  "Name-Realm" or, seen in the test log 2026-12-15, "Name Realm") / `UNIT_SPELLCAST_FAILED` +
   `UI_ERROR_MESSAGE` with that text within 1 s, only while the group is missing; candidates = the player's
   helpful auras that are no SELF_BUFFS aura. Covered while all of them last (instance IDs, session); exactly
   one candidate is kept by spell ID in `IsiStatsDB.buffBlockers[first know spell]` (`/isistats debug`
