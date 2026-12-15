@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.15.37 - 2026-12-15
+
+- Added: the screen warnings (bag space, talent points, buffs, low health / mana ...) can be moved: "Move screen warnings" in the settings or `/isistats alerts` shows a blue sample card, drag it to a new place, right click when done. "Reset warning position" or `/isistats alerts reset` puts them back on top of the raid warnings. (Request from the CurseForge comments.)
+
 ## 0.15.36 - 2026-12-15
 
 - Added: casters (shaman, druid, priest, mage, warlock) get a fourth tile at the top with the mana regeneration right now ("Mana/5s", yellow for 5 seconds after a spell that cost mana). With four tiles the values use a smaller font so nothing is cut off (e.g. "13.21%"), and "Spell Damage" is shortened to "Spell Dmg" on its tile. Applies to everyone who never changed the tiles.
