@@ -824,6 +824,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     for e, unit in pairs(ns.Warnings.CAST_EVENTS) do
       pcall(self.RegisterUnitEvent, self, e, unit)
     end
+    for e, unit in pairs(ns.Data.MANA_EVENTS) do
+      pcall(self.RegisterUnitEvent, self, e, unit)
+    end
     pcall(self.RegisterEvent, self, ns.Warnings.ERROR_EVENT)
     pcall(self.RegisterEvent, self, ns.Warnings.TRADE_EVENT)
     for e in pairs(ns.Buffs.MAP_EVENTS) do
@@ -881,6 +884,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       ns.Session.OnEvent(event) -- the costs before an automatic repair
       onMerchantShow()
       return
+    elseif ns.Data.MANA_EVENTS[event] then
+      ns.Data.OnManaCast(event, arg1, arg2, ...)
     elseif ns.Warnings.CAST_EVENTS[event] or event == ns.Warnings.ERROR_EVENT then
       ns.Warnings.OnCastEvent(event, arg1, arg2, ...)
       return

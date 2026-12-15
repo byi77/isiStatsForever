@@ -5496,6 +5496,79 @@ do
   C_Timer.After = after
 end
 
+-- Mana regeneration right now (user request 2026-12-15): casting rate for 5 s
+-- after an own cast that cost mana, else the base rate; in combat the last
+-- plain rates.
+do
+  local names = { "GetManaRegen", "UnitPowerMax", "GetTime", "C_Spell", "issecretvalue", "InCombatLockdown" }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local after = C_Timer.After
+  local refreshes = 0
+  C_Timer.After = function(_, fn)
+    refreshes = refreshes + (fn == ns.RequestRefresh and 1 or 0)
+  end
+  local hidden = {}
+  local clock, base, casting = 500, 2, 0.4
+  GetTime = function()
+    return clock
+  end
+  GetManaRegen = function()
+    return base, casting
+  end
+  UnitPowerMax = function()
+    return 1000
+  end
+  C_Spell = {
+    GetSpellPowerCost = function(id)
+      return id == 133 and { { type = 0, cost = 30 } } or {}
+    end,
+  }
+  issecretvalue = function(v)
+    return v == hidden
+  end
+  ns.SetRowEnabled("s_mp5", true)
+  local function mp5()
+    for _, sec in ipairs(ns.Data.Collect()) do
+      for _, r in ipairs(sec.rows) do
+        if r.key == "s_mp5" then
+          return r
+        end
+      end
+    end
+  end
+  local ev = StubFrames[1]
+  check(mp5().value == "10" and mp5().color == nil, "mana regen: full rate 2/s = 10 per 5 s")
+  ev.scripts.OnEvent(ev, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 6603) -- costs no mana
+  check(mp5().value == "10", "mana regen: a cast without mana cost changes nothing")
+  ev.scripts.OnEvent(ev, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", hidden)
+  check(mp5().value == "10", "mana regen: a hidden spell ID is no spend")
+  ev.scripts.OnEvent(ev, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 133)
+  local row = mp5()
+  check(row.value == "2" and row.color == "warn", "mana regen: casting rate after a mana spell")
+  check(row.tip:find(string.format(ns.L.MP5_RULE_FMT, 5), 1, true), "mana regen: tooltip names the 5 s rule")
+  check(refreshes == 1, "mana regen: a refresh when the rule ends")
+  clock = clock + 3.2
+  check(mp5().tip:find(string.format(ns.L.MP5_RULE_FMT, 2), 1, true), "mana regen: seconds left count down")
+  clock = clock + 2
+  check(mp5().value == "10" and mp5().tip:find(ns.L.MP5_FULL, 1, true), "mana regen: full rate after 5 s")
+  GetManaRegen = function()
+    return hidden, hidden
+  end
+  row = mp5()
+  check(
+    row and row.value == "10" and row.tip:find(ns.L.MP5_STALE, 1, true),
+    "mana regen: hidden rates use the last plain"
+  )
+  ns.SetRowEnabled("s_mp5", false)
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  C_Timer.After = after
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

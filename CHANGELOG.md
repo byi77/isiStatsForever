@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: "Mana per 5s" now shows the regeneration as it runs right now: for 5 seconds after one of your spells that cost mana the lower rate while casting (yellow, the tooltip counts the seconds down), then the full rate again. It also stays in combat now, with the rates from before the fight (the game hides them in combat).
+
 ## 0.15.35 - 2026-12-14
 
 - Changed: the "Finished quests" row is now called "XP in store" ("Gold in store" at level 60), and its tooltip explains that these are quests you have finished but not turned in yet.

@@ -321,6 +321,12 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   with none. `QUEST_LOG_UPDATE` is a refresh event. Default on. Not checked in game. Level 60 (user request 2026-12-14):
   the XP section holds only `xp_quests_gold` (`Data.QuestRewards` money = `GetQuestLogRewardMoney(questID)`, as QuestUtils;
   whether it holds the max level XP-to-gold bonus is not known), `Session.FormatMoney`, default on.
+- Mana regen right now (user request 2026-12-15, `Data.ManaRegenNow`, row `s_mp5`): `GetManaRegen` base / casting
+  (Camelot `PaperDollFrame_SetManaRegen` calls the 2nd "combat"); casting rate for `MANA_RULE` 5 s after an own
+  `UNIT_SPELLCAST_SUCCEEDED` whose spell costs mana (`C_Spell.GetSpellPowerCost`, type 0, cost > 0), yellow when lower,
+  tooltip counts down, `C_Timer.After(5.05, ns.RequestRefresh)`. GetManaRegen is SecretWhenUnitStatsRestricted:
+  `regenMemo` keeps the last plain rates (tooltip says so). A secret spell ID (SecretWhenUnitSpellCastRestricted) is
+  no spend (hunter Auto Shot). Not checked in game: whether own cast IDs stay plain in combat, and the server's rule.
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and

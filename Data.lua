@@ -711,14 +711,84 @@ local function spellSection()
   local hitTip = schoolHitLines(num(rawHit))
   addRow(rows, "s_hit", L.SPELL_HIT, show(rawHit, "%.2f%%"), nil, hitTip and (L.DESC_S_HIT .. "\n\n" .. hitTip))
 
-  local regenBase, regenCasting = call(GetManaRegen)
-  regenBase, regenCasting = num(regenBase), num(regenCasting)
-  if regenBase then
-    local tip = string.format(L.MP5_TIP, regenBase * 5, (regenCasting or 0) * 5)
-    addRow(rows, "s_mp5", L.MP5, string.format("%d", regenBase * 5), nil, tip)
+  local regen = Data.ManaRegenNow()
+  if regen then
+    local tip = string.format(L.MP5_TIP, regen.base * 5, regen.casting * 5)
+      .. "\n\n"
+      .. (regen.rule and string.format(L.MP5_RULE_FMT, regen.rule) or L.MP5_FULL)
+      .. (regen.stale and ("\n" .. L.MP5_STALE) or "")
+    addRow(
+      rows,
+      "s_mp5",
+      L.MP5,
+      string.format("%d", regen.now * 5),
+      regen.rule and regen.casting < regen.base and "warn" or nil,
+      tip
+    )
   end
 
   return { key = "spell", title = L.SPELL, rows = rows }
+end
+
+-- ---------------------------------------------------------------- mana regen
+
+-- Mana regeneration as it is right now (user request 2026-12-15).
+-- GetManaRegen gives two rates per second: base (no mana spent for 5 s) and
+-- the one while casting (Blizzard's Camelot PaperDollFrame_SetManaRegen shows
+-- the second as "combat" regen). Which one runs is the 5 second rule: from a
+-- successful own cast that cost mana (C_Spell.GetSpellPowerCost, mana type 0)
+-- the casting rate counts for 5 s. GetManaRegen is SecretWhenUnitStatsRestricted
+-- (secret in combat): then the last plain rates count (memo). A spell ID that
+-- is secret (SecretWhenUnitSpellCastRestricted) is not counted: unknown is
+-- never a spend, so a hunter's Auto Shot cannot hold the rule.
+local MANA_RULE = 5
+local regenMemo -- { base, casting } last read plainly
+local lastSpend -- GetTime() of the last own cast that cost mana
+
+Data.MANA_EVENTS = { UNIT_SPELLCAST_SUCCEEDED = "player" }
+
+local function costsMana(spellID)
+  local api = type(C_Spell) == "table" and C_Spell or {}
+  local costs = call(api.GetSpellPowerCost, spellID)
+  if type(costs) ~= "table" or isSecret(costs) then
+    return false
+  end
+  for _, cost in ipairs(costs) do
+    if type(cost) == "table" and num(cost.type) == 0 and (num(cost.cost) or 0) > 0 then
+      return true
+    end
+  end
+  return false
+end
+
+-- UNIT_SPELLCAST_SUCCEEDED (unit, castGUID, spellID) for the player.
+function Data.OnManaCast(_, _, _, spellID)
+  local id = num(spellID)
+  if not id or not costsMana(id) then
+    return
+  end
+  lastSpend = num(call(GetTime))
+  if lastSpend and type(C_Timer) == "table" and C_Timer.After and ns.RequestRefresh then
+    C_Timer.After(MANA_RULE + 0.05, ns.RequestRefresh) -- back to the base rate
+  end
+end
+
+-- { base, casting, now (per second), rule = seconds left or nil, stale } or nil.
+function Data.ManaRegenNow()
+  local rawBase, rawCasting = call(GetManaRegen)
+  local base, casting = num(rawBase), num(rawCasting)
+  local stale = false
+  if base and casting then
+    regenMemo = { base = base, casting = casting }
+  elseif regenMemo then
+    base, casting, stale = regenMemo.base, regenMemo.casting, true
+  else
+    return nil
+  end
+  local t = num(call(GetTime))
+  local left = lastSpend and t and MANA_RULE - (t - lastSpend)
+  local rule = left and left > 0 and math.ceil(left) or nil
+  return { base = base, casting = casting, now = rule and casting or base, rule = rule, stale = stale }
 end
 
 -- ---------------------------------------------------------------- vs. target
