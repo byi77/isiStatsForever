@@ -22,7 +22,10 @@ local function noteSecrets(fn, ...)
   if type(issecretvalue) == "function" then
     for i = 1, select("#", ...) do
       if issecretvalue((select(i, ...))) then
-        secretFns[fn] = true
+        if not secretFns[fn] then
+          secretFns[fn] = true
+          secretFns.n = (secretFns.n or 0) + 1
+        end
         break
       end
     end

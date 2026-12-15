@@ -1976,8 +1976,16 @@ do
   ns.Log.Add("t", "secret", "value", hidden, "list", { a = hidden })
   issecretvalue = oldSecret
   check(count("%[t%] secret value=<secret> list={a=<secret>}") == 1, "log: secrets written as <secret>")
+  -- Naming the secret APIs walks all of _G (~30 ms in game): never at a fight start / end.
+  local namesCalls, oldNames = 0, ns.Data.SecretApiNames
+  ns.Data.SecretApiNames = function()
+    namesCalls = namesCalls + 1
+    return oldNames()
+  end
   ns.Log.frame.scripts.OnEvent(ns.Log.frame, "PLAYER_REGEN_DISABLED")
   check(count("%[event%] PLAYER_REGEN_DISABLED") == 1 and count("%[ctx%] fight start") == 1, "log: event and context")
+  check(namesCalls == 0 and count("%[ctx%] fight start .*secretApis=%d") == 1, "log: context counts secret APIs only")
+  ns.Data.SecretApiNames = oldNames
   ns.Log.frame.scripts.OnEvent(ns.Log.frame, "PLAYER_REGEN_ENABLED")
   geterrorhandler()("Interface/AddOns/isiStatsForever/Data.lua:7: log test")
   check(count("%[error%] .*log test") == 1, "log: own error in the log")

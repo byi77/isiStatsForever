@@ -408,7 +408,9 @@ open in-game checks, lines per category, errors); never commit a log or its outp
   (checks that run on every aura change). Both return at once while the log is off. Values go through
   `Log.Text`: a secret writes `<secret>`, color codes are stripped, tables one level deep.
 - Own frame for its events (`Log.EVENTS`, args written), so Core's handler sees nothing new; context lines
-  (`[ctx]`: level, zone, map, group, form, target kind, secret APIs) on login, zone, fight start / end, level up;
+  (`[ctx]`: level, zone, map, group, form, target kind, number of secret APIs) on login, zone, fight start / end, level up
+  (bug 2026-12-15: naming them walks all of `_G` and every `C_*` table, ~30 ms stutters at every fight start / end;
+  the names come only in the `[dump]`);
   the `/isistats debug` output as `[dump]` on start, stop and logout; own errors (`ErrorLog`) as `[error]`.
 - Measuring points: every `Warnings.LIST` result (`warn`), `UI.SetAlert` / alert place / move (`alert`), procs
   (aura or hidden + cast time / cost reading), dispel types, bounced casts, low steps and lanes, reagent economy,

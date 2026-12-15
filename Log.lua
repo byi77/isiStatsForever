@@ -189,7 +189,9 @@ function Log.Context(why)
   local tLevel = call(UnitLevel, "target")
   local tPlayer = call(UnitIsPlayer, "target")
   local tClass = call(UnitClassification, "target")
-  local secret = ns.Data and ns.Data.SecretApiNames and ns.Data.SecretApiNames() or {}
+  -- Only the count: naming them walks all of _G and every C_* table (~30 ms, a stutter at each
+  -- fight start / end); the names come with the [dump] at start, stop and logout.
+  local secrets = ns.Util and ns.Util.secretFns and ns.Util.secretFns.n or 0
   Log.Add(
     "ctx",
     why,
@@ -214,7 +216,7 @@ function Log.Context(why)
     "tClass",
     tClass,
     "secretApis",
-    #secret > 0 and table.concat(secret, ",") or "-"
+    secrets
   )
 end
 
