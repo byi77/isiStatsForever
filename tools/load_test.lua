@@ -999,13 +999,21 @@ do
     requests = requests + 1
   end
   items[5140] = 2
+  items[5530] = 2
   after3s()
-  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("#5140") and requests >= 1, "name loading: id first")
+  -- 5140's name was read before and stays (the client drops items it no longer
+  -- holds); 5530 is still loading: the warning waits, never "#5530"
+  check(
+    shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140") and requests >= 1,
+    "name loading: waits, known name kept"
+  )
   loading = false
   StubFrames[1].scripts.OnEvent(StubFrames[1], "ITEM_DATA_LOAD_RESULT", 99999, true)
-  check(shown("reagents"):find("#5140", 1, true), "other item loaded: no update")
-  StubFrames[1].scripts.OnEvent(StubFrames[1], "ITEM_DATA_LOAD_RESULT", 5140, true)
-  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140"), "own item loaded: name")
+  check(not shown("reagents"):find("5530", 1, true), "other item loaded: no update")
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "ITEM_DATA_LOAD_RESULT", 5530, true)
+  check(shown("reagents") == ns.L.WARN_REAGENTS_FMT:format("Item5140, Item5530"), "own item loaded: name")
+  items[5530] = 9
+  after3s()
   -- Defensive (user request 2026-12-08): 5 s once, again only when one runs
   -- out or after restocking once it is low again.
   do
@@ -1221,6 +1229,34 @@ do
   auras = {}
   after3s("UNIT_AURA")
   check(shown("mage_buffs") == aiMissing, "scroll gone: missing again")
+  -- A fight pauses it (log 2026-12-15: it came new with the sound after every pull).
+  do
+    local pauseTime, pauseClock = GetTime, 7000
+    GetTime = function()
+      return pauseClock
+    end
+    ns.UI.SetAlert("mage_buffs", nil)
+    after3s()
+    local function onScreen()
+      for _, text in ipairs(ns.UI.AlertsShown()) do
+        if text == aiMissing then
+          return true
+        end
+      end
+      return false
+    end
+    check(onScreen(), "missing buff on screen")
+    fight(true)
+    check(shown("mage_buffs") == nil, "calm warning hidden in a fight")
+    pauseClock = pauseClock + 20
+    fight(false)
+    after3s()
+    check(shown("mage_buffs") == aiMissing and not onScreen(), "after the fight: kept, not shown anew")
+    pauseClock = pauseClock + 200
+    ns.UI.AlertTick()
+    check(onScreen(), "after the fight: back at its repeat")
+    GetTime = pauseTime
+  end
 
   -- Running out soon (user request 2026-12-13): under 5 min left, only buffs
   -- that last longer than that.
@@ -1235,6 +1271,15 @@ do
   auras[10157].expirationTime = now + 200
   after3s("UNIT_AURA")
   check(shown("buffs_expiring") == expiring, "arcane intellect under 5 min: notice")
+  local runningOut = auras[10157]
+  auras[10157] = nil -- hidden in combat
+  fight(true)
+  after3s("UNIT_AURA")
+  now = now + 30
+  auras[10157] = runningOut
+  fight(false)
+  after3s("UNIT_AURA")
+  check(shown("buffs_expiring") == nil, "running out: not again after a fight")
   auras[10157].duration = 300
   after3s("UNIT_AURA")
   check(shown("buffs_expiring") == nil, "a 5 minute buff never warns")
@@ -1403,7 +1448,7 @@ do
   check(shown("mage_buffs") == aiMissing, "other error text: learns nothing")
   cast("Isi", 133)
   check(shown("mage_buffs") == aiMissing, "bounce of another spell: learns nothing")
-  cast("Isi", 10157)
+  cast("Isi Realm", 10157) -- the game names the own target "Name Realm" (log 2026-12-15)
   check(shown("mage_buffs") == nil, "bounce on self: not missing at once")
   local learnedIds = IsiStatsDB.buffBlockers and IsiStatsDB.buffBlockers["1459"] or {}
   check(learnedIds[1296202] and not learnedIds[9885], "single candidate kept, class buffs never")

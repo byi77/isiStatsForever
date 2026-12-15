@@ -1577,11 +1577,25 @@ end
 -- For the offline test: run the clock once.
 UI.AlertTick = alertTick
 
+-- A fight pauses a calm alert (log 2026-12-15: "Fehlt: Eisrüstung" came new with
+-- the sound after every pull): hidden now, the same text after the fight keeps its
+-- old clock instead of appearing anew. key -> { text, since }; no main-chunk local.
+UI.alertPaused = {}
+function UI.PauseAlert(key)
+  if alertTexts[key] ~= nil then
+    local kept = { text = alertTexts[key], since = alertSince[key] }
+    UI.SetAlert(key, nil)
+    UI.alertPaused[key] = kept
+  end
+end
+
 -- sticky: stays on screen while kept, no sound (also not with silent false).
 function UI.SetAlert(key, text, silent, color, sticky)
   if alertTexts[key] == text then
     return
   end
+  local paused = UI.alertPaused[key]
+  UI.alertPaused[key] = nil
   local appears = text ~= nil and alertTexts[key] == nil
   ns.Log.Add("alert", key, "text", text, "color", color, "silent", silent, "sticky", sticky)
   alertTexts[key], alertColors[key] = text, color
@@ -1590,6 +1604,9 @@ function UI.SetAlert(key, text, silent, color, sticky)
   alertSilent[key] = silent or nil
   if text == nil then
     alertSince[key] = nil
+  elseif appears and paused and paused.text == text and paused.since and alertNow() - paused.since < ALERT_REPEAT then
+    alertSince[key] = paused.since -- back after a fight: no new show, no sound
+    startAlertClock()
   elseif appears then
     alertSince[key] = alertNow()
     if not silent then

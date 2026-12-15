@@ -752,15 +752,20 @@ end
 -- Item names the game is still loading: ITEM_DATA_LOAD_RESULT for one of
 -- them updates the text (the event fires for every item the client loads).
 local requested = {}
+-- Names once read: the client drops an item it no longer holds (log 2026-12-15:
+-- Rune of Portals at 0 read "#17032" and the name in turn, the changing text
+-- brought the reagent notice back every 5 s).
+local itemNames = {}
 
 local function itemName(itemID)
   local item = type(C_Item) == "table" and C_Item or {}
-  local name = U.str(call(item.GetItemNameByID, itemID))
+  local name = itemNames[itemID] or U.str(call(item.GetItemNameByID, itemID))
+  itemNames[itemID] = name
   if not name then
     requested[itemID] = true
     call(item.RequestLoadItemDataByID, itemID)
   end
-  return name or ("#" .. itemID)
+  return name -- nil while loading: the warning waits (unknown) instead of "#17032"
 end
 
 -- A weapon (not a shield, off-hand item or fishing pole) in the slot, and
@@ -972,7 +977,8 @@ local function castOnSelf(target)
     if not me then
       return nil
     end
-    return target == me or target:match("^([^%-]+)%-") == me
+    -- "Name", "Name-Realm", or "Name Realm" (log 2026-12-15, Arcane Intellect on self)
+    return target == me or target:match("^([^%- ]+)[%- ]") == me
   end
   local exists = call(UnitExists, "target")
   if isSecret(exists) then
@@ -1599,6 +1605,9 @@ Warnings.LIST = {
     },
     notice = 10,
     renotice = true,
+    -- the auras are hidden in combat (read as "none running out"): a fight
+    -- pauses it, else the notice came again after every pull (log 2026-12-15)
+    calm = true,
     alive = true,
     silent = true,
     color = "warn",
@@ -1658,12 +1667,13 @@ Warnings.LIST = {
         -- and with Reagent Economy every reagent it makes free
         local skip = needed[REAGENT_REPLACED_BY[item]] or (economy and not REAGENT_NOT_FREE[item])
         local count = skip and REAGENT_LOW + 1 or itemCount(item)
-        if not count then
+        local name = count and count <= REAGENT_LOW and itemName(item)
+        if not count or (count <= REAGENT_LOW and not name) then
           return nil
         elseif count == 0 then
-          low[#low + 1] = string.format(L.WARN_REAGENT_EMPTY_FMT, itemName(item))
+          low[#low + 1] = string.format(L.WARN_REAGENT_EMPTY_FMT, name)
         elseif count <= REAGENT_LOW then
-          low[#low + 1] = itemName(item)
+          low[#low + 1] = name
         end
       end
       return #low > 0 and string.format(L.WARN_REAGENTS_FMT, table.concat(low, ", "))
@@ -2116,7 +2126,13 @@ function Warnings.Update(now)
       result = Warnings.Check(warning, classToken)
     end
     ns.Log.State("warn", key, "result", result)
-    if result == nil then -- unknown: leave it as it is (a brief one still goes)
+    if warning.calm and result == false and ns.IsInFight() then
+      -- paused, not gone: the notice and the alert's clock go on after the fight
+      pending[key] = nil
+      if ns.UI.PauseAlert then
+        ns.UI.PauseAlert(key)
+      end
+    elseif result == nil then -- unknown: leave it as it is (a brief one still goes)
       pending[key] = nil
       if warning.notice and noticeEnd[key] and clock() >= noticeEnd[key] then
         ns.UI.SetAlert(key, nil)
