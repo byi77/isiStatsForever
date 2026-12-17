@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.40 - 2026-12-17
+
 - Fixed: `/isistats debug` and the test log (at start, stop and logout) used up the one-time hints unseen: the "train this weapon from your bags" hint never came for those weapons, and the weapon skill text not in that login's fights.
 - Fixed: after `/isistats reset` the item level, ammo and loot / destroyed-item settings still used the old settings until a `/reload` (changes there were lost at logout), and flight times measured with Frequent Flier were deleted.
 - Fixed: with a section collapsed, its summary could raise an error in combat when a value in it was hidden by the game.
