@@ -1327,7 +1327,7 @@ function Data.DebugDump(print)
   local _, classToken = call(UnitClass, "player")
   for _, warning in ipairs(ns.Warnings.LIST) do
     if ns.Warnings.AppliesTo(warning, str(classToken)) then
-      print("warning " .. warning.key .. ":", warning.check())
+      print("warning " .. warning.key .. ":", ns.Warnings.Peek(warning)) -- Peek: no once-only hint used up
     end
   end
   local buffs = ns.Buffs.Section()

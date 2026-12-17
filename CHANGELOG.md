@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed: `/isistats debug` and the test log (at start, stop and logout) used up the one-time hints unseen: the "train this weapon from your bags" hint never came for those weapons, and the weapon skill text not in that login's fights.
+- Fixed: after `/isistats reset` the item level, ammo and loot / destroyed-item settings still used the old settings until a `/reload` (changes there were lost at logout), and flight times measured with Frequent Flier were deleted.
+- Fixed: with a section collapsed, its summary could raise an error in combat when a value in it was hidden by the game.
+- Fixed: a missing self buff that came back soon after it had been paused by a fight (and cast meanwhile) did not show a new card.
+- Fixed: a proc card (e.g. Clearcasting) could show while the game had not loaded the spell's costs yet.
+
 ## 0.15.39 - 2026-12-15
 
 - Fixed: a missing self buff ("Missing: Ice Armor") and the "running out" notice came back with a fresh card (and the sound, if on) after every fight. A fight now only pauses them: afterwards they keep their old timing and come back every 3 minutes as before.
@@ -11,7 +17,6 @@
 ## 0.15.38 - 2026-12-15
 
 - Changed: more measured flight times shipped with the addon (new routes and a few corrected seconds).
-
 - Fixed: while the test log was on (`/isistats log on`), every fight start, fight end and zone change caused a short stutter (about 30 ms): the log looked up the names of all game functions that had returned hidden values. It now writes only their number there; the names stay in the full dump at start, stop and logout.
 
 - Changed: in combat the greyed-out DPS row (melee and ranged) now says in its tooltip that it is the value from before the fight while damage and speed above it are live and already hold the buffs of the fight. Its description stays in the tooltip.

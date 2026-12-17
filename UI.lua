@@ -735,7 +735,8 @@ local function summary(sectionRows)
   local text
   for i = 1, math.min(SUMMARY_MAX, #sectionRows) do
     local v = sectionRows[i].value
-    if v ~= nil and v ~= "" then
+    -- a secret is never compared (audit 2026-12-17: "" test on a live value in combat)
+    if v ~= nil and (isSecret(v) or v ~= "") then
       text = text and string.format("%s  |cff%s·|r  %s", text, hex(C.dim), v) or v
     end
   end
@@ -1592,6 +1593,11 @@ end
 -- sticky: stays on screen while kept, no sound (also not with silent false).
 function UI.SetAlert(key, text, silent, color, sticky)
   if alertTexts[key] == text then
+    if text == nil then
+      -- gone while paused (in the fight): a later alert starts anew (audit
+      -- 2026-12-17: it took the old clock and did not show)
+      UI.alertPaused[key] = nil
+    end
     return
   end
   local paused = UI.alertPaused[key]

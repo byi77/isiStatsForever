@@ -619,6 +619,16 @@ local pending = false
 local REFRESH_CALM = 0.15 -- s: changes within this time make one refresh
 local REFRESH_FIGHT = 0.5 -- the same in a fight
 
+-- C_Timer.After through call(); false when the game has no timer.
+local function after(seconds, fn)
+  local timer = type(C_Timer) == "table" and C_Timer.After or nil
+  if type(timer) ~= "function" then
+    return false
+  end
+  ns.Util.call(timer, seconds, fn)
+  return true
+end
+
 function ns.Refresh()
   pending = false
   local frame = ns.UI.GetFrame()
@@ -640,7 +650,9 @@ function ns.RequestRefresh()
   end
   pending = true
   -- In a fight auras and stats change all the time: refresh less often.
-  C_Timer.After(ns.IsInFight() and REFRESH_FIGHT or REFRESH_CALM, ns.Refresh)
+  if not after(ns.IsInFight() and REFRESH_FIGHT or REFRESH_CALM, ns.Refresh) then
+    ns.Refresh() -- no timer: at once
+  end
 end
 
 function ns.ToggleSection(key)
@@ -903,7 +915,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     elseif event == "UNIT_AURA" then
       if not auraPending then
         auraPending = true
-        C_Timer.After(0, auraUpdate)
+        if not after(0, auraUpdate) then
+          auraUpdate()
+        end
       end
       ns.RequestRefresh()
       return
@@ -915,7 +929,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       -- Defaults depend on the level (60): build them again once the game
       -- reports the new level (UnitLevel lags behind this event).
       rowDefaults = nil
-      C_Timer.After(1, function()
+      after(1, function()
         rowDefaults = nil
         ns.RequestRefresh()
       end)
@@ -1064,8 +1078,9 @@ SlashCmdList.ISISTATS = function(msg)
     local errors = db.errors -- the error log survives a settings reset
     local testLog = db.testLog -- so does the test log
     local chatHistory = db.chatHistory -- so do the sent chat lines
-    -- and the flight times
+    -- and the flight times (with Frequent Flier too) and a running flight
     local flights, flightNames, master, stats = db.flights, db.flightNames, db.lastFlightMaster, db.flightStats
+    local flightsPerk, activeFlight = db.flightsPerk, db.activeFlight
     IsiStatsDB = {}
     db = IsiStatsDB
     for k, v in pairs(DEFAULTS) do
@@ -1075,12 +1090,21 @@ SlashCmdList.ISISTATS = function(msg)
     db.testLog = testLog
     db.chatHistory = chatHistory
     db.flights, db.flightNames, db.lastFlightMaster, db.flightStats = flights, flightNames, master, stats
+    db.flightsPerk, db.activeFlight = flightsPerk, activeFlight
     applyLayoutDefaults()
     applySoundOff()
+    -- every module that keeps IsiStatsDB gets the new table (audit 2026-12-17:
+    -- item level, ammo and loot switches went to the old one until a /reload)
     ns.ErrorLog.Install(db)
     ns.Log.Init(db)
     ns.Flights.Init(db)
+    ns.ItemLevel.Init(db)
+    ns.Ammo.Init(db)
+    ns.LootLog.Init(db)
     ns.ChatHistory.Setup(db)
+    ns.ItemLevel.UpdateCharacter()
+    ns.ItemLevel.UpdateBags()
+    ns.Ammo.Update()
     ns.ApplyPosition()
     ns.UI.PlaceAlerts()
     ns.ResetRows()

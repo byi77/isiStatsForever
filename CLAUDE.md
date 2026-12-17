@@ -418,6 +418,8 @@ open in-game checks, lines per category, errors); never commit a log or its outp
   (bug 2026-12-15: naming them walks all of `_G` and every `C_*` table, ~30 ms stutters at every fight start / end;
   the names come only in the `[dump]`);
   the `/isistats debug` output as `[dump]` on start, stop and logout; own errors (`ErrorLog`) as `[error]`.
+  The dump reads the warnings through `Warnings.Peek` (audit 2026-12-17: calling `check()` directly used up the
+  once-only hints `skill_bag` / `skillup` unseen); a check with a "shown" side effect must skip it while peeking.
 - Measuring points: every `Warnings.LIST` result (`warn`), `UI.SetAlert` / alert place / move (`alert`), procs
   (aura or hidden + cast time / cost reading), dispel types, bounced casts, low steps and lanes, reagent economy,
   mana casts and regen (raw secret or not), attack power match, Battle Shout delta, target info requests and
@@ -495,6 +497,9 @@ do the slash commands `/isistats` and `/istats` - do not rename them.
   everyone who never touched that row - intended, mention it in the changelog.
 - A new value row needs: catalog entry in `Data.GetCatalog()` (`Catalog.lua`), an `addRow(rows, id, ...)` call in `Data.lua`,
   locale keys in enUS **and** deDE.
+- `/isistats reset` builds a new `IsiStatsDB` table: every module that keeps it (`Init(db)`) must be handed the new
+  one there too, and data that survives the reset (errors, test log, chat lines, all flight tables incl.
+  `flightsPerk`) is carried over (audit 2026-12-17: ItemLevel / Ammo / LootLog kept the old table).
 
 ## Settings help and tooltips
 

@@ -170,6 +170,10 @@ local BAG_HINT_SECONDS = 5 -- the weapon to train in the bags, once per weapon a
 local bagHint -- { text, ends } of that hint while it is shown
 local SKILLUP_SECONDS = 5 -- equipped weapon skill can rise: once per weapon and login
 local skillupHint -- { text, ends } of that text while it is shown
+-- true while /isistats debug or the test log's dump reads the checks
+-- (Warnings.Peek): the once-only hints then say their text without counting
+-- it as shown (audit 2026-12-17: the dump used them up unseen).
+local peeking = false
 
 -- Skill lines already named by the skillup text in this login session (kept
 -- across /reload; a new login starts a new session in Session.lua).
@@ -1285,7 +1289,8 @@ local function nextCastFree(spells, read)
         return cast == 0
       end
       local costs = call(spell.GetSpellPowerCost, spellID)
-      if type(costs) ~= "table" or isSecret(costs) then
+      -- no cost list, or an empty one (not loaded): unknown, never "free"
+      if type(costs) ~= "table" or isSecret(costs) or #costs == 0 then
         return nil
       end
       for _, cost in ipairs(costs) do
@@ -1802,10 +1807,13 @@ Warnings.LIST = {
       if #parts == 0 then
         return false
       end
+      local text = string.format(L.WARN_SKILLUP_FMT, table.concat(parts, ", "))
+      if peeking then
+        return text
+      end
       for _, id in ipairs(ids) do
         told[id] = true
       end
-      local text = string.format(L.WARN_SKILLUP_FMT, table.concat(parts, ", "))
       skillupHint = { text = text, ends = t + SKILLUP_SECONDS }
       return text
     end,
@@ -1886,10 +1894,13 @@ Warnings.LIST = {
       if #parts == 0 then
         return false
       end
+      local text = string.format(L.WARN_SKILL_BAG_FMT, table.concat(parts, ", "))
+      if peeking then
+        return text
+      end
       for _, id in ipairs(ids) do
         told.bagHinted[id] = true
       end
-      local text = string.format(L.WARN_SKILL_BAG_FMT, table.concat(parts, ", "))
       bagHint = { text = text, ends = t + BAG_HINT_SECONDS }
       return text
     end,
@@ -2014,6 +2025,18 @@ function Warnings.Check(warning, classToken)
     end
   end
   return warning.check()
+end
+
+-- The check's answer for /isistats debug and the test log's dump: no gates,
+-- and nothing counts as shown (once-only hints stay for the player).
+function Warnings.Peek(warning)
+  peeking = true
+  local ok, result = pcall(warning.check)
+  peeking = false
+  if not ok then
+    return "error"
+  end
+  return result
 end
 
 local pending = {} -- key -> run of the timer that may show it
@@ -2414,6 +2437,10 @@ function Warnings.LowTest(variant)
     ns.UI.SetLowGates("both", { { h, m } }, nil)
   end
   ns.UI.ShowLow("both", L.LOW_HEALTH_MANA)
+  -- then the real check sets the gates back (health and mana may not change)
+  if type(C_Timer) == "table" and C_Timer.After then
+    C_Timer.After(LOW_TEST_SECONDS + 0.05, Warnings.CheckLow)
+  end
 end
 
 -- PLAYER_LOGIN (Core): curves and the player's health / power events.

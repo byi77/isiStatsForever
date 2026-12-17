@@ -70,6 +70,23 @@ for _, id in ipairs({ "stat4", "s_dmg", "r_ap", "w_other", "m_dps" }) do
 end
 check(IsiStatsDB.showHeaders == false, "headers switch saved")
 check(IsiStatsDB.layout == 1 and IsiStatsDB.collapsed.gear, "reset: layout defaults again")
+-- Audit 2026-12-17: after a reset the item level, ammo and loot switches went
+-- to the old table (lost at logout, the settings showed the old state).
+ns.ItemLevel.Set("ilvlBags", false)
+ns.Ammo.Set(false)
+ns.LootLog.Set(false)
+ns.LootLog.SetDestroyChat(false)
+check(
+  IsiStatsDB.ilvlBags == false
+    and IsiStatsDB.ammoRoom == false
+    and IsiStatsDB.lootTooltip == false
+    and IsiStatsDB.destroyChat == false,
+  "reset: item level, ammo and loot switches write to the new saved table"
+)
+ns.ItemLevel.Set("ilvlBags", true)
+ns.Ammo.Set(true)
+ns.LootLog.Set(true)
+ns.LootLog.SetDestroyChat(true)
 for _, id in ipairs({ "m_crit", "m_hit" }) do
   check(ns.IsRowEnabled(id), "default on: " .. id)
 end
@@ -571,6 +588,16 @@ do
   free = {}
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("clearcast_mage") == nil and shown("missile_barrage") == nil, "hidden: costs back, both gone")
+  C_Spell = {
+    GetSpellPowerCost = function()
+      return {}
+    end,
+  }
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+  check(
+    shown("clearcast_mage") == nil and shown("missile_barrage") == nil,
+    "hidden, empty cost list: unknown, nothing shown"
+  )
   C_Spell = {}
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("clearcast_mage") == nil, "hidden, no cost API: nothing shown")
@@ -739,6 +766,13 @@ do
   GetTime = function()
     return clock
   end
+  -- Audit 2026-12-17: /isistats debug (and the test log's dump) read every
+  -- check and used the once-per-login text up unseen.
+  SlashCmdList.ISISTATS("debug")
+  check(
+    not (IsiStatsCharDB.skillupTold and IsiStatsCharDB.skillupTold.skills[ns.Skills.SUBCLASS_SKILL[2]]),
+    "debug: the skill text is not counted as shown"
+  )
   fight(true)
   check(shown("skillup") == string.format(ns.L.WARN_SKILLUP_FMT, "Bogen 100/150"), "skill below max in combat")
   clock = 106
@@ -808,6 +842,13 @@ do
   GetTime = function()
     return bagHintClock
   end
+  -- Audit 2026-12-17: the debug dump must not use the once-ever hint up.
+  local hintedBefore = IsiStatsCharDB.bagHinted and IsiStatsCharDB.bagHinted[ns.Skills.SKILL.DAGGERS]
+  ns.Data.DebugDump(function() end)
+  check(
+    not hintedBefore and not (IsiStatsCharDB.bagHinted and IsiStatsCharDB.bagHinted[ns.Skills.SKILL.DAGGERS]),
+    "debug: the bag hint is not counted as shown"
+  )
   StubFrames[1].scripts.OnEvent(StubFrames[1], "BAG_UPDATE_DELAYED")
   check(shown("skill_bag") == string.format(ns.L.WARN_SKILL_BAG_FMT, "Dolche 120/200"), "weapon to train in the bags")
   check(IsiStatsCharDB.bagHinted[ns.Skills.SKILL.DAGGERS], "bag hint: the weapon remembered per character")
@@ -1255,6 +1296,19 @@ do
     pauseClock = pauseClock + 200
     ns.UI.AlertTick()
     check(onScreen(), "after the fight: back at its repeat")
+    -- Audit 2026-12-17: cast in the fight, so gone after it; missing again soon
+    -- after must come as a new card, not with the old clock.
+    pauseClock = pauseClock + 10
+    fight(true)
+    auras[10157] = {}
+    pauseClock = pauseClock + 10
+    fight(false)
+    after3s("UNIT_AURA")
+    check(shown("mage_buffs") == nil, "cast in the fight: not missing after it")
+    auras = {}
+    pauseClock = pauseClock + 20
+    after3s("UNIT_AURA")
+    check(onScreen(), "missing again soon after: a new card, not the old clock")
     GetTime = pauseTime
   end
 
@@ -3338,6 +3392,8 @@ do
     "perk: flown with it, kept apart"
   )
   check(printed[#printed]:find(ns.L.FLIGHT_PERK_TAG, 1, true), "perk: the saved message says so")
+  SlashCmdList.ISISTATS("reset") -- audit 2026-12-17: the perk times were lost
+  check(IsiStatsDB.flightsPerk.Alliance[3242][52] == 90, "perk: times flown with it survive a settings reset")
   t, conv = ns.Flights.Get(3242, 52)
   check(t == 90 and conv == false, "perk: own time with it first")
   perk = false
@@ -5176,6 +5232,20 @@ do
   )
   W.CheckLow()
   check(rising("both"), "lowtest: real checks wait")
+  -- Audit 2026-12-17: afterwards the real check runs by itself (health and
+  -- mana need not change): mana 25 %, health 75 % = the mana line, not "both".
+  local lowtestTimer
+  for _, t in ipairs(timers) do
+    if t.fn == W.CheckLow and t.delay > 6 then
+      lowtestTimer = t
+    end
+  end
+  check(lowtestTimer ~= nil, "lowtest: the real check is planned")
+  if lowtestTimer then
+    clock = clock + lowtestTimer.delay
+    lowtestTimer.fn()
+    check(not ns.UI.LowUp("both") and ns.UI.LowUp("mana"), "lowtest: afterwards the real state")
+  end
   ns.UI.HideLow()
   clock = 240
   SlashCmdList.ISISTATS("lowtest hold")
