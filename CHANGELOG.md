@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.41 - 2026-12-19
+
 - Fixed: druids got no reminder while Thorns was missing (only Mark of the Wild), and no "runs out in under 5 min" notice for it.
 
 ## 0.15.40 - 2026-12-17
