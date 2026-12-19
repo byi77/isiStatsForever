@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: druids got no reminder while Thorns was missing (only Mark of the Wild), and no "runs out in under 5 min" notice for it.
+
 ## 0.15.40 - 2026-12-17
 
 - Fixed: `/isistats debug` and the test log (at start, stop and logout) used up the one-time hints unseen: the "train this weapon from your bags" hint never came for those weapons, and the weapon skill text not in that login's fights.

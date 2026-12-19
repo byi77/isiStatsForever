@@ -1166,6 +1166,13 @@ do
   auras[21850] = {}
   after3s("UNIT_AURA")
   check(shown("druid_buffs") == nil, "gift of the wild counts")
+  knownSpells[467] = true
+  after3s("UNIT_AURA")
+  check(shown("druid_buffs") == ns.L.WARN_BUFFS_MISSING_FMT:format("#467"), "thorns missing")
+  auras[9910] = {}
+  after3s("UNIT_AURA")
+  check(shown("druid_buffs") == nil, "thorns counts")
+  knownSpells[467] = nil
   auras = {}
   fight(true)
   check(shown("druid_buffs") == nil, "self buffs: not in combat")

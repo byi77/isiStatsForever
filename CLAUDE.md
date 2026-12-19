@@ -146,7 +146,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   231891 teaches it and that item has no ItemSparse entry in Forever 1.60.1.71309 (no name / text), so not obtainable
   as far as the data tells. Judge Forever only by its own data and the game, never by Season of Discovery, Classic
   Era or retail knowledge (user 2026-12-09). Self buffs and reagents are tables generated from
-  SpellReagents, SpellLevels and SkillLineAbility (class mask). Every warning is on by default for
+  SpellReagents, SpellLevels and SkillLineAbility (class mask). Druid Thorns (feedback 2026-12-19) is its own
+  group in `druid_buffs` (ranks 467-9910, auras = every Thorns EffectAura 15). Every warning is on by default for
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
 - Procs (user requests 2026-12-10, `PROCS` + `procWarning` in `Warnings.lua`): proc auras that make the next spell
   free (aura 108 misc 14, -100 %) or instant (misc 10), only what the Forever data (1.60.1.71309) lets a character get:
