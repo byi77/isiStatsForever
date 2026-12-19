@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the druid Thorns reminder has its own switch in the settings (Warnings: "Druid: Thorns missing"), so a druid who keeps Thorns on the tank can turn off only that one. Mark of the Wild stays on its own switch as before.
+
 ## 0.15.41 - 2026-12-19
 
 - Fixed: druids got no reminder while Thorns was missing (only Mark of the Wild), and no "runs out in under 5 min" notice for it.

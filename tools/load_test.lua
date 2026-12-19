@@ -1168,10 +1168,15 @@ do
   check(shown("druid_buffs") == nil, "gift of the wild counts")
   knownSpells[467] = true
   after3s("UNIT_AURA")
-  check(shown("druid_buffs") == ns.L.WARN_BUFFS_MISSING_FMT:format("#467"), "thorns missing")
+  check(shown("druid_thorns") == ns.L.WARN_BUFFS_MISSING_FMT:format("#467"), "thorns missing")
+  check(shown("druid_buffs") == nil, "thorns: own switch, not in the mark text")
+  ns.SetRowEnabled("warn_druid_thorns", false)
+  after3s("UNIT_AURA")
+  check(shown("druid_thorns") == nil, "thorns: switched off")
+  ns.SetRowEnabled("warn_druid_thorns", true)
   auras[9910] = {}
   after3s("UNIT_AURA")
-  check(shown("druid_buffs") == nil, "thorns counts")
+  check(shown("druid_thorns") == nil, "thorns counts")
   knownSpells[467] = nil
   auras = {}
   fight(true)

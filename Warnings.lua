@@ -415,7 +415,9 @@ local SELF_BUFFS = {
       },
     },
     { -- Thorns (feedback 2026-12-19; ranks 467-9910, skill 574, game data 1.60.1.71542;
-      -- auras: every Thorns damage shield, EffectAura 15)
+      -- auras: every Thorns damage shield, EffectAura 15). Own switch (user
+      -- 2026-12-19): a druid who keeps Thorns on the tank turns only this off.
+      warn = "druid_thorns",
       know = { 467, 782, 1075, 8914, 9756, 9910 },
       auras = {
         467,
@@ -1147,11 +1149,12 @@ function Warnings.BlockerDebug()
   return #parts > 0 and table.concat(parts, " ") or "-"
 end
 
-local function selfBuffsCheck(classToken)
+-- warnKey: only the groups with this "warn" field; nil = the groups without one.
+local function selfBuffsCheck(classToken, warnKey)
   return function()
     local missing = {}
     for _, group in ipairs(SELF_BUFFS[classToken]) do
-      local best = bestKnown(group.know)
+      local best = group.warn == warnKey and bestKnown(group.know)
       if best then
         local on = groupOn(group, true)
         if on == nil then
@@ -1570,6 +1573,13 @@ Warnings.LIST = {
   { key = "mage_buffs", class = "MAGE", calm = true, alive = true, check = selfBuffsCheck("MAGE") },
   { key = "priest_buffs", class = "PRIEST", calm = true, alive = true, check = selfBuffsCheck("PRIEST") },
   { key = "druid_buffs", class = "DRUID", calm = true, alive = true, check = selfBuffsCheck("DRUID") },
+  {
+    key = "druid_thorns",
+    class = "DRUID",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("DRUID", "druid_thorns"),
+  },
   { key = "paladin_buffs", class = "PALADIN", calm = true, alive = true, check = selfBuffsCheck("PALADIN") },
   { key = "shaman_buffs", class = "SHAMAN", calm = true, alive = true, check = selfBuffsCheck("SHAMAN") },
   { key = "hunter_buffs", class = "HUNTER", calm = true, alive = true, check = selfBuffsCheck("HUNTER") },
