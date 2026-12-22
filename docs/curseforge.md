@@ -36,12 +36,13 @@
 - **Vs. your target**: behind every weapon skill how many of your auto attacks don't hit fully (no damage or only glancing), calculated from the game's own values with your weapon skill, hit and expertise. Hover a skill for the split. Ranged weapons show the miss chance.
 - **Defense**: the defense skill as *current / max*, the chance to be missed and crit reduction vs. an attacker of your level, armor reduction vs. your level and level +3, and your resistances in one colored row.
 - **Melee**: attack power, damage, speed, DPS, crit, hit, miss chance vs. a boss (level +3).
+- **More character sheet values** (off by default): haste, expertise, armor piercing, spell piercing, run speed.
 - **Ranged** (with a ranged weapon) and **spell** values (for mana users): spell damage per school, healing, spell crit, spell hit (with school talents such as Shadow Focus in the tooltip), mana per 5 as it runs right now (the lower rate for 5 seconds after a spell that cost mana, yellow).
 - **In combat** the values stay visible: live where the game allows it (attack power, damage and speed too), otherwise the last value greyed out.
 
 ### Your stats, your choice
 
-Options → AddOns → isiStatsForever: switch every single value on or off, saved per character. Out of the box each class sees its main stat, its attack value and damage (melee AP + weapon damage, ranged AP + ranged damage, or spell damage), crit and hit, defense and the skills of the equipped weapons with their value against your target. At level 60 the XP rows step aside and gear, resistances and the miss chance vs. a raid boss come in.
+Options → AddOns → isiStatsForever: switch every single value on or off, saved per character. Out of the box each class sees its main stat, its attack value and damage (melee AP + weapon damage, ranged AP + ranged damage, or spell damage), crit and hit, defense and the skills of the equipped weapons with their value against your target. At level 60 the XP rows step aside and gear, resistances and the miss chance vs. a raid boss and expertise (melee) come in.
 
 ### Window
 

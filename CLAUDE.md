@@ -344,6 +344,13 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   `tileLabel` = short label the tile takes when the label does not fit even at 9 px (`MP5_TILE` "Mana/5s",
   `SPELL_DAMAGE_TILE` "Schaden" / "Spell Dmg"; "Zauberschaden" is 67 px). Values with 4+ tiles: font role `tileValueSmall`
   (Roboto Medium 13; bug 2026-12-15 "13.21%" cut at 16), chosen by tile count since a value may be secret.
+- Character sheet values (user request 2026-12-22, `meleeExtras` / `rangedHasteRow` / `moveRow` in `Data.lua`): rows
+  `m_haste` `GetMeleeHaste`, `r_haste` `GetRangedHaste` (base + quiver), `s_haste` `UnitSpellHaste`, `m_exp` `GetExpertise`
+  (percent, both hands), `m_arp` `GetArmorPenetration`, `s_pen` `GetSpellPenetration` (points), `move` `GetUnitSpeed` 2nd
+  return / 7 (Camelot PaperDollFrame). Default off, `m_exp` on at level 60
+  with `m_miss` (warrior, paladin, rogue; user decision 2026-12-22). Zero is shown (Blizzard hides it): a haste buff of the fight must show and
+  a secret can't be told from 0. All are SecretWhenUnitStatsRestricted: single values live, `move` (a calculation) and
+  `r_haste` with quiver haste stay stale. Log category `stats`. Not checked in game.
 - Level-up gains: straight from the `PLAYER_LEVEL_UP` payload (level, health, power, talents, PvP
   talents, strength .. spirit), no stat diff. Durability: `GetInventoryItemDurability(slot)` 1-19 (used
   by EquipmentManager). Repairs in the session: `GetRepairAllCost` drop between `MERCHANT_SHOW` and
@@ -554,7 +561,7 @@ Layout 1 (user decision 2026-11-28, mockup in the chat):
   full name as `tipTitle` in the tooltip; `pairLabel` for the second half of a combined row), tile
   labels fall back to the 9 px font (`tileLabelSmall`). Check new texts against these widths.
 - Level 60 (user request 2026-11-28, `Data.AtMaxLevel`): no XP rows, no session XP / XP kills;
-  defaults add `MAX_LEVEL_DEFAULTS` (durability, item level, resistances) and `m_miss` for classes
+  defaults add `MAX_LEVEL_DEFAULTS` (durability, item level, resistances) and `m_miss` / `m_exp` for classes
   with melee AP; the defense tooltip adds the raid boss (attack skill 315). `rowDefaults` is built
   again on `PLAYER_LEVEL_UP` and 1 s later (UnitLevel lags behind the event).
 

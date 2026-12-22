@@ -4115,11 +4115,12 @@ do
   end
   ns.ResetRows()
   check(not ns.IsRowEnabled("gear_ilvl") and not ns.IsRowEnabled("res2"), "below 60: gear and resistances off")
+  check(not ns.IsRowEnabled("m_exp"), "below 60: expertise off")
   IsPlayerAtEffectiveMaxLevel = function()
     return true
   end
   ns.ResetRows()
-  for _, id in ipairs({ "gear_durability", "gear_ilvl", "res2", "res6", "m_miss" }) do
+  for _, id in ipairs({ "gear_durability", "gear_ilvl", "res2", "res6", "m_miss", "m_exp" }) do
     check(ns.IsRowEnabled(id), "level 60 default on: " .. id)
   end
   ns.SetRowEnabled("session_xp", true)
@@ -4447,6 +4448,130 @@ do
   r = rows()
   check(r.m_ap.stale and r.m_ap.value == "1100", "effective attack power didn't match: value from before the fight")
   combat = false
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  ns.ResetRows()
+  ns.Data.Collect()
+end
+
+-- Haste, expertise, penetration and run speed (character sheet values).
+do
+  local names = {
+    "InCombatLockdown",
+    "issecretvalue",
+    "GetMeleeHaste",
+    "GetRangedHaste",
+    "UnitSpellHaste",
+    "GetExpertise",
+    "GetArmorPenetration",
+    "GetSpellPenetration",
+    "GetUnitSpeed",
+    "UnitAttackSpeed",
+    "UnitDamage",
+    "UnitPowerMax",
+    "GetInventoryItemID",
+    "C_Item",
+  }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local combat, quiver, run = false, 0, 7
+  -- Every value of these functions is secret in combat (SecretWhenUnitStatsRestricted).
+  local secret = {}
+  local function value(calm, fight)
+    if combat then
+      secret[fight] = true
+      return fight
+    end
+    return calm
+  end
+  InCombatLockdown = function()
+    return combat
+  end
+  issecretvalue = function(v)
+    return combat and type(v) == "number" and secret[v] == true
+  end
+  GetMeleeHaste = function()
+    return value(0, 30.125)
+  end
+  GetRangedHaste = function()
+    return value(5, 45.125), value(quiver, 15.125)
+  end
+  UnitSpellHaste = function()
+    return value(2, 12.125)
+  end
+  GetExpertise = function()
+    return value(1.5, 3.125), value(2.5, 4.125), value(0, 0.125)
+  end
+  GetArmorPenetration = function()
+    return value(100, 201)
+  end
+  GetSpellPenetration = function()
+    return value(20, 31)
+  end
+  GetUnitSpeed = function()
+    return value(0, 0.0625), value(run, 9.125), value(7, 7.125), value(4.7222, 5.125)
+  end
+  UnitAttackSpeed = function()
+    return value(2.6, 2.125), value(1.8, 1.125)
+  end
+  UnitDamage = function()
+    return value(100, 111), value(180, 222), value(50, 55), value(90, 66)
+  end
+  UnitPowerMax = function()
+    return 1000
+  end
+  GetInventoryItemID = function(_, slot)
+    return (slot == 16 or slot == 17 or slot == 18) and slot or nil
+  end
+  C_Item = {
+    GetItemInfoInstant = function(slot)
+      return slot, nil, nil, nil, nil, 2, slot == 18 and 2 or 7
+    end,
+  }
+  local ids = { "m_haste", "m_exp", "m_arp", "r_haste", "s_haste", "s_pen", "move" }
+  local function rows()
+    local t = {}
+    for _, sec in ipairs(ns.Data.Collect()) do
+      for _, r in ipairs(sec.rows) do
+        t[r.key or ""] = r
+      end
+    end
+    return t
+  end
+  local r = rows()
+  for _, id in ipairs(ids) do
+    check(r[id] == nil, "new character value off by default: " .. id)
+    ns.SetRowEnabled(id, true)
+  end
+  r = rows()
+  check(r.m_haste.value == "0.0%", "melee haste: zero is shown")
+  check(r.m_exp.value == "1.5% |cff70829e/|r 2.5%", "expertise of both hands (" .. tostring(r.m_exp.value) .. ")")
+  check(r.m_arp.value == "100" and r.s_pen.value == "20", "armor and spell penetration as plain points")
+  check(r.r_haste.value == "5.0%" and r.s_haste.value == "2.0%", "ranged and spell haste")
+  check(r.move.value == "100%" and r.move.color == nil, "run speed 7 = 100%")
+  check(r.move.tip:find(ns.L.MOVE_SWIM_FMT:format(67), 1, true), "run speed: swim speed in the tooltip")
+  combat = true
+  r = rows()
+  check(r.m_haste.value == "30.1%" and not r.m_haste.stale, "combat: melee haste live though it was 0 before")
+  check(r.m_exp.value == "3.1% |cff70829e/|r 4.1%" and not r.m_exp.stale, "combat: expertise live")
+  check(r.m_arp.value == "201" and r.s_pen.value == "31" and r.s_haste.value == "12.1%", "combat: the others live")
+  check(r.r_haste.value == "45.1%" and not r.r_haste.stale, "combat, no quiver haste: ranged haste live")
+  check(r.move.stale and r.move.value == "100%", "combat: run speed keeps the last value")
+  combat, quiver, run = false, 15, 3.5
+  r = rows()
+  check(r.r_haste.value == "20.0%", "ranged haste: with the quiver, as the character sheet")
+  check(r.r_haste.tip:find(ns.L.QUIVER_HASTE_FMT:format(15), 1, true), "ranged haste: quiver share in the tooltip")
+  check(r.move.value == "50%" and r.move.color == "warn", "slowed: run speed yellow")
+  combat = true
+  r = rows()
+  check(r.r_haste.stale and r.r_haste.value == "20.0%", "combat with a quiver: two secrets are never added")
+  combat = false
+  GetMeleeHaste, GetUnitSpeed, GetExpertise = nil, nil, nil
+  r = rows()
+  check(not r.m_haste and not r.move and not r.m_exp, "removed API members: no row, no error")
   for _, name in ipairs(names) do
     _G[name] = backup[name]
   end

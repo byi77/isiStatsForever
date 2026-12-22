@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: more values of the character sheet as rows: haste (melee, ranged with the quiver, spell), expertise (both hands), armor piercing, spell piercing and run speed (swim speed in the tooltip). Off by default; switch them on in the settings (Attributes, Melee, Ranged, Spell). Only expertise is on by default at level 60 for warriors, paladins and rogues, also for existing characters that never changed that row. In combat they are live; run speed, and ranged haste with a quiver, keep the last value from before the fight.
+
 ## 0.15.42 - 2026-12-19
 
 - Changed: the druid Thorns reminder has its own switch in the settings (Warnings: "Druid: Thorns missing"), so a druid who keeps Thorns on the tank can turn off only that one. Mark of the Wild stays on its own switch as before.

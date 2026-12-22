@@ -393,6 +393,26 @@ local function hearthRow()
   }
 end
 
+-- Run speed in percent of the normal pace (Camelot PaperDollFrame.lua:
+-- GetUnitSpeed / BASE_MOVEMENT_SPEED). Always the run speed: nothing tells the
+-- addon when you start to swim, so the swim speed is in the tooltip only.
+local BASE_MOVEMENT_SPEED = 7
+
+local function moveRow(rows)
+  if not enabled("move") then
+    return
+  end
+  local _, rawRun, _, rawSwim = call(GetUnitSpeed, "player")
+  ns.Log.State("stats", "move", "run", rawRun, "swim", rawSwim)
+  local run, swim = num(rawRun), num(rawSwim)
+  if not run then
+    return -- hidden in combat: the last value stays, greyed out
+  end
+  local percent = run / BASE_MOVEMENT_SPEED * 100
+  local tip = swim and (L.DESC_MOVE .. "\n\n" .. string.format(L.MOVE_SWIM_FMT, swim / BASE_MOVEMENT_SPEED * 100 + 0.5))
+  addRow(rows, "move", L.MOVE_SPEED, string.format("%d%%", percent + 0.5), percent < 99.5 and "warn" or nil, tip)
+end
+
 local function baseSection()
   local rows = {}
   for i = 1, 5 do
@@ -412,6 +432,7 @@ local function baseSection()
   if positive("mana", rawMana) then
     addRow(rows, "mana", L.MANA, show(rawMana, "%d"))
   end
+  moveRow(rows)
   return { key = "base", title = L.BASE, rows = rows }
 end
 
@@ -478,6 +499,53 @@ local function attackPower(kind, sumFn, effIndex)
     return show(eff, "%d")
   end
   return nil
+end
+
+-- Haste, expertise and armor / spell penetration as the character sheet reads
+-- them (Camelot PaperDollFrameStats.lua). Zero is shown too: a haste buff of the
+-- fight must be seen, and in combat a hidden value can't be told from zero.
+local function meleeExtras(rows, dualWield)
+  if enabled("m_haste") then
+    local raw = call(GetMeleeHaste)
+    ns.Log.State("stats", "melee haste", "value", raw)
+    addRow(rows, "m_haste", L.HASTE, show(raw, "%.1f%%"))
+  end
+  if enabled("m_exp") then
+    local main, off = call(GetExpertise)
+    ns.Log.State("stats", "expertise", "main", main, "off", off)
+    local text
+    if dualWield and main ~= nil and off ~= nil then
+      text = format("%.1f%% " .. handSep() .. " %.1f%%", main, off)
+    else
+      text = show(main, "%.1f%%")
+    end
+    addRow(rows, "m_exp", L.EXPERTISE, text)
+  end
+  if enabled("m_arp") then
+    local raw = call(GetArmorPenetration)
+    ns.Log.State("stats", "armor penetration", "value", raw)
+    addRow(rows, "m_arp", L.ARMOR_PEN, show(raw, "%d"))
+  end
+end
+
+-- Ranged haste is the character's plus the quiver's. Two hidden values can't be
+-- added: live in combat only without quiver haste, else the last value stays.
+local quiverHaste
+
+local function rangedHasteRow(rows)
+  if not enabled("r_haste") then
+    return
+  end
+  local rawBase, rawQuiver = call(GetRangedHaste)
+  ns.Log.State("stats", "ranged haste", "base", rawBase, "quiver", rawQuiver)
+  local base, quiver = num(rawBase), num(rawQuiver)
+  quiverHaste = quiver or quiverHaste
+  if base and quiver then
+    local tip = quiver > 0 and (L.DESC_R_HASTE .. "\n\n" .. string.format(L.QUIVER_HASTE_FMT, quiver)) or nil
+    addRow(rows, "r_haste", L.HASTE, string.format("%.1f%%", base + quiver), nil, tip)
+  elseif quiverHaste == 0 and isSecret(rawBase) then
+    addRow(rows, "r_haste", L.HASTE, show(rawBase, "%.1f%%"))
+  end
 end
 
 local function meleeSection(level, skills, hit)
@@ -588,6 +656,8 @@ local function meleeSection(level, skills, hit)
     end
     addRow(rows, "m_miss", L.MISS_VS_BOSS, string.format("%.1f%%", miss), miss > 9 and "warn" or nil, tip)
   end
+  -- (in combat the remembered off hand decides, as for damage and speed)
+  meleeExtras(rows, dualWield or (offSpeed and offDamage and isSecret(rawSpeedOff)))
 
   return { key = "melee", title = L.MELEE, rows = rows }
 end
@@ -629,6 +699,7 @@ local function rangedSection(hit)
     if hit.ranged then
       addRow(rows, "r_hit", L.HIT, pct(hit.ranged))
     end
+    rangedHasteRow(rows)
   end
 
   return { key = "ranged", title = L.RANGED, rows = rows }
@@ -715,6 +786,17 @@ local function spellSection()
   local rawHit = call(GetSpellHitModifier)
   local hitTip = schoolHitLines(num(rawHit))
   addRow(rows, "s_hit", L.SPELL_HIT, show(rawHit, "%.2f%%"), nil, hitTip and (L.DESC_S_HIT .. "\n\n" .. hitTip))
+
+  if enabled("s_haste") then
+    local raw = call(UnitSpellHaste, "player")
+    ns.Log.State("stats", "spell haste", "value", raw)
+    addRow(rows, "s_haste", L.SPELL_HASTE, show(raw, "%.1f%%"))
+  end
+  if enabled("s_pen") then
+    local raw = call(GetSpellPenetration)
+    ns.Log.State("stats", "spell penetration", "value", raw)
+    addRow(rows, "s_pen", L.SPELL_PEN, show(raw, "%d"))
+  end
 
   local regen = Data.ManaRegenNow()
   if regen then

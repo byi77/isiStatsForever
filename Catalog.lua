@@ -69,6 +69,7 @@ function Data.GetCatalog()
         { id = "stat5", label = stat(5) },
         { id = "health", label = L.HEALTH },
         { id = "mana", label = L.MANA },
+        { id = "move", label = L.MOVE_SPEED },
       },
     },
     {
@@ -82,6 +83,9 @@ function Data.GetCatalog()
         { id = "m_crit", label = L.CRIT },
         { id = "m_hit", label = L.HIT },
         { id = "m_miss", label = L.MISS_VS_BOSS },
+        { id = "m_haste", label = L.HASTE },
+        { id = "m_exp", label = L.EXPERTISE },
+        { id = "m_arp", label = L.ARMOR_PEN },
       },
     },
     {
@@ -94,6 +98,7 @@ function Data.GetCatalog()
         { id = "r_dps", label = L.DPS },
         { id = "r_crit", label = L.CRIT },
         { id = "r_hit", label = L.HIT },
+        { id = "r_haste", label = L.HASTE },
       },
     },
     {
@@ -104,6 +109,8 @@ function Data.GetCatalog()
         { id = "s_heal", label = L.HEALING },
         { id = "s_crit", label = L.SPELL_CRIT },
         { id = "s_hit", label = L.SPELL_HIT },
+        { id = "s_haste", label = L.SPELL_HASTE },
+        { id = "s_pen", label = L.SPELL_PEN },
         { id = "s_mp5", label = L.MP5 },
       },
     },
@@ -234,13 +241,14 @@ function Data.GetDefaults()
     defaults[id] = true
   end
   -- Level 60: gear and resistances matter (raids), melee classes see the
-  -- miss chance vs. a raid boss. Rows nobody touched follow the level.
+  -- miss chance vs. a raid boss and expertise. Rows nobody touched follow the level.
   if Data.AtMaxLevel() then
     for _, id in ipairs(MAX_LEVEL_DEFAULTS) do
       defaults[id] = true
     end
     if defaults.m_ap then
       defaults.m_miss = true
+      defaults.m_exp = true -- a raid boss parries 16.5% (user decision 2026-12-22)
     end
   end
   for _, warning in ipairs(ns.Warnings.LIST) do

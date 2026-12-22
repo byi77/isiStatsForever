@@ -200,6 +200,18 @@ GetRangedHitModifier = GetHitModifier
 GetExpertise = function()
   return 0, 0, 0
 end
+GetMeleeHaste = function()
+  return 0
+end
+GetRangedHaste = function()
+  return 0, 0
+end
+UnitSpellHaste = GetMeleeHaste
+GetArmorPenetration = GetMeleeHaste
+GetSpellPenetration = GetMeleeHaste
+GetUnitSpeed = function()
+  return 0, 7, 7, 4.7222
+end
 GetGlancingBlowChance = function()
   return 0.4
 end
