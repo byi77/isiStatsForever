@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.43 - 2026-12-22
 
 - Changed: screen warnings are red only for danger right now (fishing pole or Cheetah / Pack aspect in combat, no pet or demon in combat, Defensive Stance without a shield, broken gear, unhappy pet, no ammo or soul shards left). What should be fixed is yellow, notes (talent points, profession cap) are blue. Danger comes first.
 - Changed: at most four screen warnings at once. The others wait and get their full time when a place is free.
