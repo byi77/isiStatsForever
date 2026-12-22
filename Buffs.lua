@@ -262,7 +262,7 @@ local function warnMissing(buff, now)
   end
   noticed[buff.key] = nil
   if buff.warnMissing then
-    showAlert(buff, "missing", string.format(L.BUFF_MISSING_ALERT_FMT, Buffs.Name(buff)), "bad")
+    showAlert(buff, "missing", string.format(L.BUFF_MISSING_ALERT_FMT, Buffs.Name(buff)), "warn")
   end
 end
 
@@ -289,6 +289,9 @@ local function warnSoon(buff, state, now)
     noticeUntil[key] = now + NOTICE_SECONDS
   end
   if showing[key] == "soon" then
+    if now >= noticeUntil[key] and ns.UI.AlertWaiting(Buffs.RowId(buff)) then
+      noticeUntil[key] = now + NOTICE_SECONDS -- not seen yet: no free place
+    end
     if now >= noticeUntil[key] then
       hideAlert(buff)
     else

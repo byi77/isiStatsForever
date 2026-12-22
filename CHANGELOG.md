@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Changed: screen warnings are red only for danger right now (fishing pole or Cheetah / Pack aspect in combat, no pet or demon in combat, Defensive Stance without a shield, broken gear, unhappy pet, no ammo or soul shards left). What should be fixed is yellow, notes (talent points, profession cap) are blue. Danger comes first.
+- Changed: at most four screen warnings at once. The others wait and get their full time when a place is free.
+- Fixed: a warning that gets serious (gear almost broken -> broken, pet content -> unhappy, ammo or soul shards used up) shows at once instead of up to 3 minutes later.
+- Fixed: "All off" in the settings also switched off the buff and warning rows. Values and warnings now each have their own "Class defaults", "All on" and "All off".
+- Changed: the settings page is sorted into six parts (window, warnings, flights, items, other, values) with buttons that jump to them.
+- Fixed: screen warnings used the game font until the window had been opened once.
+- Changed: tile labels are lighter and easier to read; the dim gray now only means an outdated value.
 - Added: more values of the character sheet as rows: haste (melee, ranged with the quiver, spell), expertise (both hands), armor piercing, spell piercing and run speed (swim speed in the tooltip). Off by default; switch them on in the settings (Attributes, Melee, Ranged, Spell). Only expertise is on by default at level 60 for warriors, paladins and rogues, also for existing characters that never changed that row. In combat they are live; run speed, and ranged haste with a quiver, keep the last value from before the fight.
 
 ## 0.15.42 - 2026-12-19

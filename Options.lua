@@ -2,7 +2,8 @@ local _, ns = ...
 local L = ns.L
 
 -- Settings page (Game Menu -> Options -> AddOns -> isiStatsForever): one checkbox
--- per value, grouped like the window. Canvas layout so it works without the
+-- per value, in parts (window, warnings, flights, items, other, values), the
+-- values grouped like the window. Canvas layout so it works without the
 -- typed RegisterAddOnSetting API, whose signature differs between clients.
 
 local Options = {}
@@ -13,6 +14,7 @@ local checkboxes = {}
 
 local COL_W = 290
 local ROW_H = 26
+local JUMP_W = 96 -- the six buttons that jump to a part of the page
 local SLIDER_W = 220
 local LABEL_W = COL_W - 40 -- room for a label next to its box
 local LABEL_TOP = 6 -- label top below the box top (one line sits centered)
@@ -54,8 +56,9 @@ local function addHelp(frame, title, text)
   frame.helpTitle, frame.helpText = title, text
 end
 
-local function heading(parent, text, y)
-  local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+-- large: the title of a part of the page (group in build), else of a section.
+local function heading(parent, text, y, large)
+  local fs = parent:CreateFontString(nil, "OVERLAY", large and "GameFontNormalLarge" or "GameFontNormal")
   fs:SetPoint("TOPLEFT", 16, y)
   fs:SetText(text)
   local line = parent:CreateTexture(nil, "ARTWORK")
@@ -256,7 +259,7 @@ local function build()
   intro:SetText(L.OPT_INTRO)
 
   local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 0, -62)
+  scroll:SetPoint("TOPLEFT", 0, -90)
   scroll:SetPoint("BOTTOMRIGHT", -28, 8)
   local content = CreateFrame("Frame", nil, scroll)
   content:SetSize(2 * COL_W + 40, 100)
@@ -267,7 +270,107 @@ local function build()
 
   local y = -4
   lineBoxes = {}
-  y = heading(content, L.OPT_GENERAL, y)
+
+  -- A part of the page: a large title, and a button above the list that jumps
+  -- to it (the page holds over 100 boxes).
+  panel.groups = {}
+  local function group(text)
+    if #panel.groups > 0 then
+      y = y - 14
+    end
+    local top = -y - 4
+    local jump = button(panel, text, JUMP_W, L.TIP_GROUP)
+    jump:SetPoint("TOPLEFT", 16 + #panel.groups * (JUMP_W + 4), -62)
+    jump:SetScript("OnClick", function()
+      local range = tonumber(scroll:GetVerticalScrollRange())
+      scroll:SetVerticalScroll(range and math.min(top, range) or top)
+    end)
+    panel.groups[#panel.groups + 1] = { title = text, top = top, jump = jump }
+    y = heading(content, text, y, true)
+  end
+
+  -- Boxes two per line; each: { place in panel, label, setter, help }.
+  local function grid(boxes)
+    for i, box in ipairs(boxes) do
+      local col = (i - 1) % 2
+      local store = box.store or panel
+      store[box[1]] = checkbox(content, 16 + col * COL_W, y, box[2], box[3], box[4])
+      if col == 1 or i == #boxes then
+        y = y - nextLine() - 4
+      end
+    end
+  end
+
+  -- Defaults / all on / all off for the rows of one scope (ns.SetAllRows).
+  local function rowButtons(scope, tipDefaults, tipOn, tipOff)
+    local before
+    for _, spec in ipairs({
+      {
+        L.OPT_DEFAULTS,
+        nil,
+        tipDefaults,
+        function()
+          ns.ResetRows(scope)
+        end,
+      },
+      {
+        L.OPT_ALL_ON,
+        100,
+        tipOn,
+        function()
+          ns.SetAllRows(true, scope)
+        end,
+      },
+      {
+        L.OPT_ALL_OFF,
+        100,
+        tipOff,
+        function()
+          ns.SetAllRows(false, scope)
+        end,
+      },
+    }) do
+      local b = button(content, spec[1], spec[2], spec[3])
+      if before then
+        b:SetPoint("LEFT", before, "RIGHT", 8, 0)
+      else
+        b:SetPoint("TOPLEFT", 16, y)
+      end
+      b:SetScript("OnClick", function()
+        spec[4]()
+        Options.Sync()
+      end)
+      before = b
+    end
+    y = y - 36
+  end
+
+  -- The catalog's sections: the buffs and warnings, or all the others.
+  local function sections(warnings)
+    for _, section in ipairs(ns.Data.GetCatalog()) do
+      if ns.IsWarningSection(section) == warnings then
+        y = heading(content, section.title, y)
+        local boxes = {}
+        for i, row in ipairs(section.rows) do
+          local id = row.id
+          boxes[i] = {
+            id,
+            row.label,
+            function(checked)
+              ns.SetRowEnabled(id, checked)
+            end,
+            row.tip or ns.Data.RowTip(id) or string.format(L.TIP_ROW_FMT, row.label),
+            store = checkboxes,
+          }
+        end
+        grid(boxes)
+        y = y - 8
+      end
+    end
+  end
+
+  -- ---- window
+  group(L.OPT_GENERAL)
   panel.dock = checkbox(content, 16, y, L.OPT_DOCK, function(checked)
     if checked ~= ns.IsDocked() then
       ns.ToggleDock()
@@ -279,120 +382,58 @@ local function build()
     ns.Show()
   end)
   y = y - nextLine() - 4
-
-  panel.headers = checkbox(content, 16, y, L.OPT_HEADERS, function(checked)
-    ns.SetShowHeaders(checked)
-  end, L.TIP_HEADERS)
-  panel.flash = checkbox(content, 16 + COL_W, y, L.OPT_FLASH, function(checked)
-    ns.SetFlashChanges(checked)
-  end, L.TIP_FLASH)
-  y = y - nextLine() - 4
-
-  -- Layout switches (Core.lua LAYOUT_KEYS), two per line.
+  -- Layout switches: Core.lua LAYOUT_KEYS.
   panel.layout = {}
-  local layoutBoxes = {
-    { "tiles", L.OPT_TILES, L.TIP_TILES },
-    { "combineRows", L.OPT_COMBINE, L.TIP_COMBINE },
-    { "classAccent", L.OPT_CLASS_ACCENT, L.TIP_CLASS_ACCENT },
-    { "modernFont", L.OPT_FONT, L.TIP_FONT },
-    { "spacious", L.OPT_SPACIOUS, L.TIP_SPACIOUS },
-  }
-  for i, spec in ipairs(layoutBoxes) do
-    local key = spec[1]
-    local col = (i - 1) % 2
-    panel.layout[key] = checkbox(content, 16 + col * COL_W, y, spec[2], function(checked)
-      ns.SetLayout(key, checked)
-    end, spec[3])
-    if col == 1 or i == #layoutBoxes then
-      y = y - nextLine() - 4
-    end
+  local function layoutBox(key, label, help)
+    return {
+      key,
+      label,
+      function(checked)
+        ns.SetLayout(key, checked)
+      end,
+      help,
+      store = panel.layout,
+    }
   end
+  grid({
+    { "lock", L.OPT_LOCK, ns.SetLocked, L.TIP_LOCK },
+    { "headers", L.OPT_HEADERS, ns.SetShowHeaders, L.TIP_HEADERS },
+    -- Combat visibility: two boxes that exclude each other (none = always).
+    {
+      "combatHide",
+      L.OPT_COMBAT_HIDE,
+      function(checked)
+        ns.SetCombatMode(checked and "hide" or "always")
+      end,
+      L.TIP_COMBAT_HIDE,
+    },
+    {
+      "combatOnly",
+      L.OPT_COMBAT_ONLY,
+      function(checked)
+        ns.SetCombatMode(checked and "only" or "always")
+      end,
+      L.TIP_COMBAT_ONLY,
+    },
+    layoutBox("tiles", L.OPT_TILES, L.TIP_TILES),
+    layoutBox("combineRows", L.OPT_COMBINE, L.TIP_COMBINE),
+    layoutBox("classAccent", L.OPT_CLASS_ACCENT, L.TIP_CLASS_ACCENT),
+    layoutBox("modernFont", L.OPT_FONT, L.TIP_FONT),
+    layoutBox("spacious", L.OPT_SPACIOUS, L.TIP_SPACIOUS),
+    { "flash", L.OPT_FLASH, ns.SetFlashChanges, L.TIP_FLASH },
+  })
+  panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)
+    ns.SetAlpha(v)
+  end, L.TIP_ALPHA)
+  y = y - ROW_H - 8
 
-  panel.lock = checkbox(content, 16, y, L.OPT_LOCK, function(checked)
-    ns.SetLocked(checked)
-  end, L.TIP_LOCK)
-  panel.chatHistory = checkbox(content, 16 + COL_W, y, L.OPT_CHAT_HISTORY, function(checked)
-    ns.ChatHistory.SetArrows(checked)
-  end, L.TIP_CHAT_HISTORY)
-  y = y - nextLine() - 4
-
-  -- Combat visibility: two boxes that exclude each other (none = always).
-  panel.combatHide = checkbox(content, 16, y, L.OPT_COMBAT_HIDE, function(checked)
-    ns.SetCombatMode(checked and "hide" or "always")
-  end, L.TIP_COMBAT_HIDE)
-  panel.combatOnly = checkbox(content, 16 + COL_W, y, L.OPT_COMBAT_ONLY, function(checked)
-    ns.SetCombatMode(checked and "only" or "always")
-  end, L.TIP_COMBAT_ONLY)
-  y = y - nextLine() - 4
-
-  panel.meterReset = checkbox(content, 16, y, L.OPT_METER_RESET, function(checked)
-    ns.SetResetMeterOnJoin(checked)
-  end, L.TIP_METER_RESET)
-  panel.combatBanner = checkbox(content, 16 + COL_W, y, L.OPT_COMBAT_BANNER, function(checked)
-    ns.SetCombatBanner(checked)
-  end, L.TIP_COMBAT_BANNER)
-  y = y - nextLine() - 4
-  panel.lowWarning = checkbox(content, 16, y, L.OPT_LOW_WARNING, function(checked)
-    ns.SetLowWarning(checked)
-  end, L.TIP_LOW_WARNING)
-  y = y - nextLine() - 4
-
-  panel.flightTimes = checkbox(content, 16, y, L.OPT_FLIGHT_TIMES, function(checked)
-    ns.SetFlightTimes(checked)
-  end, L.TIP_FLIGHT_TIMES)
-  panel.flightBar = checkbox(content, 16 + COL_W, y, L.OPT_FLIGHT_BAR, function(checked)
-    ns.SetFlightBar(checked)
-  end, L.TIP_FLIGHT_BAR)
-  y = y - nextLine() - 4
-  panel.flightLanding = checkbox(content, 16, y, L.OPT_FLIGHT_LANDING, function(checked)
-    ns.SetFlightLanding(checked)
-  end, L.TIP_FLIGHT_LANDING)
-  panel.flightBarUnknown = checkbox(content, 16 + COL_W, y, L.OPT_FLIGHT_BAR_UNKNOWN, function(checked)
-    ns.SetFlightBarUnknown(checked)
-  end, L.TIP_FLIGHT_BAR_UNKNOWN)
-  y = y - nextLine() - 4
-
-  panel.repairCost = checkbox(content, 16, y, L.OPT_REPAIR_COST, function(checked)
-    ns.SetRepairCost(checked)
-  end, L.TIP_REPAIR_COST)
-  panel.autoRepair = checkbox(content, 16 + COL_W, y, L.OPT_AUTO_REPAIR, function(checked)
-    ns.SetAutoRepair(checked)
-  end, L.TIP_AUTO_REPAIR)
-  y = y - nextLine() - 4
-
-  panel.ilvlTooltip = checkbox(content, 16, y, L.OPT_ILVL_TOOLTIP, function(checked)
-    ns.ItemLevel.Set("ilvlTooltip", checked)
-  end, L.TIP_ILVL_TOOLTIP)
-  panel.ilvlCharacter = checkbox(content, 16 + COL_W, y, L.OPT_ILVL_CHARACTER, function(checked)
-    ns.ItemLevel.Set("ilvlCharacter", checked)
-  end, L.TIP_ILVL_CHARACTER)
-  y = y - nextLine() - 4
-  panel.ilvlBags = checkbox(content, 16, y, L.OPT_ILVL_BAGS, function(checked)
-    ns.ItemLevel.Set("ilvlBags", checked)
-  end, L.TIP_ILVL_BAGS)
-  panel.alertSound = checkbox(content, 16 + COL_W, y, L.OPT_ALERT_SOUND, function(checked)
-    ns.SetAlertSound(checked)
-  end, L.TIP_ALERT_SOUND)
-  y = y - nextLine() - 4
-  panel.lootTooltip = checkbox(content, 16, y, L.OPT_LOOT_TOOLTIP, function(checked)
-    ns.LootLog.Set(checked)
-  end, L.TIP_LOOT_TOOLTIP)
-  panel.destroyChat = checkbox(content, 16 + COL_W, y, L.OPT_DESTROY_CHAT, function(checked)
-    ns.LootLog.SetDestroyChat(checked)
-  end, L.TIP_DESTROY_CHAT)
-  y = y - nextLine() - 4
-  panel.questLevel = checkbox(content, 16, y, L.OPT_QUEST_LEVEL, function(checked)
-    ns.ItemLevel.Set("questLevel", checked)
-  end, L.TIP_QUEST_LEVEL)
-  panel.ammoRoom = checkbox(content, 16 + COL_W, y, L.OPT_AMMO_ROOM, function(checked)
-    ns.Ammo.Set(checked)
-  end, L.TIP_AMMO_ROOM)
-  y = y - nextLine() - 4
-  panel.bagFree = checkbox(content, 16, y, L.OPT_BAG_FREE, function(checked)
-    ns.Ammo.Set(checked, "bagFree")
-  end, L.TIP_BAG_FREE)
-  y = y - nextLine() - 4
-
+  -- ---- warnings
+  group(L.OPT_GROUP_WARNINGS)
+  grid({
+    { "lowWarning", L.OPT_LOW_WARNING, ns.SetLowWarning, L.TIP_LOW_WARNING },
+    { "combatBanner", L.OPT_COMBAT_BANNER, ns.SetCombatBanner, L.TIP_COMBAT_BANNER },
+    { "alertSound", L.OPT_ALERT_SOUND, ns.SetAlertSound, L.TIP_ALERT_SOUND },
+  })
   local moveAlerts = button(content, L.OPT_MOVE_ALERTS, 200, L.TIP_MOVE_ALERTS)
   moveAlerts:SetPoint("TOPLEFT", 16, y)
   moveAlerts:SetScript("OnClick", function()
@@ -404,47 +445,68 @@ local function build()
     ns.ResetAlertPosition()
   end)
   y = y - 32
+  rowButtons("warnings", L.TIP_WARN_DEFAULTS, L.TIP_WARN_ALL_ON, L.TIP_WARN_ALL_OFF)
+  sections(true)
 
-  panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)
-    ns.SetAlpha(v)
-  end, L.TIP_ALPHA)
-  y = y - ROW_H - 8
+  -- ---- flights
+  group(L.OPT_GROUP_FLIGHT)
+  grid({
+    { "flightTimes", L.OPT_FLIGHT_TIMES, ns.SetFlightTimes, L.TIP_FLIGHT_TIMES },
+    { "flightBar", L.OPT_FLIGHT_BAR, ns.SetFlightBar, L.TIP_FLIGHT_BAR },
+    { "flightLanding", L.OPT_FLIGHT_LANDING, ns.SetFlightLanding, L.TIP_FLIGHT_LANDING },
+    { "flightBarUnknown", L.OPT_FLIGHT_BAR_UNKNOWN, ns.SetFlightBarUnknown, L.TIP_FLIGHT_BAR_UNKNOWN },
+  })
 
-  local defaults = button(content, L.OPT_DEFAULTS, nil, L.TIP_DEFAULTS)
-  defaults:SetPoint("TOPLEFT", 16, y)
-  defaults:SetScript("OnClick", function()
-    ns.ResetRows()
-    Options.Sync()
-  end)
-  local allOn = button(content, L.OPT_ALL_ON, 100, L.TIP_ALL_ON)
-  allOn:SetPoint("LEFT", defaults, "RIGHT", 8, 0)
-  allOn:SetScript("OnClick", function()
-    ns.SetAllRows(true)
-    Options.Sync()
-  end)
-  local allOff = button(content, L.OPT_ALL_OFF, 100, L.TIP_ALL_OFF)
-  allOff:SetPoint("LEFT", allOn, "RIGHT", 8, 0)
-  allOff:SetScript("OnClick", function()
-    ns.SetAllRows(false)
-    Options.Sync()
-  end)
-  y = y - 36
-
-  for _, section in ipairs(ns.Data.GetCatalog()) do
-    y = heading(content, section.title, y)
-    for i, row in ipairs(section.rows) do
-      local col = (i - 1) % 2
-      local x = 16 + col * COL_W
-      local id = row.id
-      checkboxes[id] = checkbox(content, x, y, row.label, function(checked)
-        ns.SetRowEnabled(id, checked)
-      end, row.tip or ns.Data.RowTip(id) or string.format(L.TIP_ROW_FMT, row.label))
-      if col == 1 or i == #section.rows then
-        y = y - nextLine()
-      end
-    end
-    y = y - 8
+  -- ---- items
+  local function itemLevelBox(key, label, help)
+    return {
+      key,
+      label,
+      function(checked)
+        ns.ItemLevel.Set(key, checked)
+      end,
+      help,
+    }
   end
+  group(L.OPT_GROUP_ITEMS)
+  grid({
+    itemLevelBox("ilvlTooltip", L.OPT_ILVL_TOOLTIP, L.TIP_ILVL_TOOLTIP),
+    itemLevelBox("ilvlCharacter", L.OPT_ILVL_CHARACTER, L.TIP_ILVL_CHARACTER),
+    itemLevelBox("ilvlBags", L.OPT_ILVL_BAGS, L.TIP_ILVL_BAGS),
+    {
+      "bagFree",
+      L.OPT_BAG_FREE,
+      function(checked)
+        ns.Ammo.Set(checked, "bagFree")
+      end,
+      L.TIP_BAG_FREE,
+    },
+    {
+      "ammoRoom",
+      L.OPT_AMMO_ROOM,
+      function(checked)
+        ns.Ammo.Set(checked)
+      end,
+      L.TIP_AMMO_ROOM,
+    },
+    { "lootTooltip", L.OPT_LOOT_TOOLTIP, ns.LootLog.Set, L.TIP_LOOT_TOOLTIP },
+    { "repairCost", L.OPT_REPAIR_COST, ns.SetRepairCost, L.TIP_REPAIR_COST },
+    { "autoRepair", L.OPT_AUTO_REPAIR, ns.SetAutoRepair, L.TIP_AUTO_REPAIR },
+    { "destroyChat", L.OPT_DESTROY_CHAT, ns.LootLog.SetDestroyChat, L.TIP_DESTROY_CHAT },
+  })
+
+  -- ---- other
+  group(L.OPT_GROUP_OTHER)
+  grid({
+    itemLevelBox("questLevel", L.OPT_QUEST_LEVEL, L.TIP_QUEST_LEVEL),
+    { "chatHistory", L.OPT_CHAT_HISTORY, ns.ChatHistory.SetArrows, L.TIP_CHAT_HISTORY },
+    { "meterReset", L.OPT_METER_RESET, ns.SetResetMeterOnJoin, L.TIP_METER_RESET },
+  })
+
+  -- ---- values of the window
+  group(L.OPT_GROUP_VALUES)
+  rowButtons("values", L.TIP_DEFAULTS, L.TIP_ALL_ON, L.TIP_ALL_OFF)
+  sections(false)
   content:SetHeight(-y + 8)
 
   panel:SetScript("OnShow", Options.Sync)
@@ -455,6 +517,11 @@ local function build()
     ns.ResetRows()
     Options.Sync()
   end
+end
+
+-- For the tests: the page (its boxes and groups).
+function Options.Panel()
+  return panel
 end
 
 -- For the tests: the mouse-over title and text of a setting's checkbox.

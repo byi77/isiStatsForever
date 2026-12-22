@@ -20,7 +20,7 @@ local DEFAULTS = {
   chatHistory = {}, -- sent chat lines, oldest first (ChatHistory.lua)
   resetMeterOnJoin = true, -- clear Blizzard's damage meter when joining a group
   combatBanner = true, -- big fading text in the middle on combat start and end
-  lowWarning = true, -- blinking text in the middle: health under 20 % and mana under 10 %
+  lowWarning = true, -- text in the middle: health or mana at 30 % or less, blinking at 10 %
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
@@ -74,12 +74,7 @@ function ns.SetRowEnabled(id, value)
   ns.Refresh()
 end
 
-function ns.SetAllRows(value)
-  for _, section in ipairs(ns.Data.GetCatalog()) do
-    for _, row in ipairs(section.rows) do
-      charDB.rows[row.id] = value and true or false
-    end
-  end
+local function rowsChanged()
   ns.Tracking.Update()
   ns.Warnings.Update(true)
   ns.UpdateFishingAlert()
@@ -87,14 +82,39 @@ function ns.SetAllRows(value)
   ns.Refresh()
 end
 
-function ns.ResetRows()
-  charDB.rows = {}
+-- Rows for the buttons of the settings page. scope: "warnings" (buffs and
+-- warnings), "values" (all the others), nil = every row. So "All off" for the
+-- values no longer silences the warnings.
+local WARNING_SECTIONS = { buffs = true, warn = true }
+
+function ns.IsWarningSection(section)
+  return WARNING_SECTIONS[section.key] == true
+end
+
+local function setRows(value, scope)
+  for _, section in ipairs(ns.Data.GetCatalog()) do
+    if scope == nil or (scope == "warnings") == ns.IsWarningSection(section) then
+      for _, row in ipairs(section.rows) do
+        charDB.rows[row.id] = value
+      end
+    end
+  end
+end
+
+function ns.SetAllRows(value, scope)
+  setRows(value and true or false, scope)
+  rowsChanged()
+end
+
+-- Back to the class defaults.
+function ns.ResetRows(scope)
+  if scope then
+    setRows(nil, scope)
+  else
+    charDB.rows = {}
+  end
   rowDefaults = nil
-  ns.Tracking.Update()
-  ns.Warnings.Update(true)
-  ns.UpdateFishingAlert()
-  ns.Buffs.Update()
-  ns.Refresh()
+  rowsChanged()
 end
 
 function ns.GetAlpha()
@@ -136,6 +156,9 @@ end
 
 function ns.SetLayout(key, value)
   db[key] = value and true or false
+  if key == "modernFont" then
+    ns.UI.SetFont(db.modernFont) -- the warning cards, also with the window closed
+  end
   ns.Refresh()
 end
 
@@ -805,6 +828,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.PruneRows()
     self:UnregisterEvent("ADDON_LOADED")
   elseif event == "PLAYER_LOGIN" then
+    ns.UI.SetFont(db.modernFont)
     ns.UI.Create()
     ns.Options.Register()
     hookCharacterFrame()
@@ -1106,6 +1130,7 @@ SlashCmdList.ISISTATS = function(msg)
     ns.ItemLevel.UpdateBags()
     ns.Ammo.Update()
     ns.ApplyPosition()
+    ns.UI.SetFont(db.modernFont)
     ns.UI.PlaceAlerts()
     ns.ResetRows()
     ns.Options.Sync()

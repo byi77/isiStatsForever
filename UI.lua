@@ -652,7 +652,7 @@ local function layoutTiles(tileRows, y)
       end
       tile.labelText, tile.labelWidth, tile.labelFonts = label, width, fonts
     end
-    setColor(tile.label, "dim")
+    setColor(tile.label, data.stale and "dim" or "label") -- dim means stale
     tile.value:SetText(data.value or "")
     setColor(tile.value, data.color, "value")
     tile:SetWidth(width)
@@ -877,6 +877,12 @@ local TOP_SECTIONS = { buffs = true, warn = true, xp = true }
 -- modernFont; a plain boolean is read as `headers` (older callers).
 -- Without headers there are no gaps and nothing can be collapsed; the row
 -- striping runs on across sections as one continuous list.
+-- Also called at login and when the setting changes: the warning cards need
+-- the font while the window has not been drawn yet.
+function UI.SetFont(modern)
+  fonts = W.UseFonts(modern)
+end
+
 function UI.Render(sections, collapsedMap, opts)
   if not frame then
     return
@@ -884,7 +890,7 @@ function UI.Render(sections, collapsedMap, opts)
   if type(opts) ~= "table" then
     opts = { headers = opts }
   end
-  fonts = W.UseFonts(opts.modernFont)
+  UI.SetFont(opts.modernFont)
   local showHeaders = opts.headers
   local rowH = opts.spacious and ROW_H_SPACIOUS or ROW_H
   local tileRows, tileKeys = pickTiles(sections, opts.tileIds)

@@ -108,7 +108,7 @@ function Tracking.Update()
   if state == "on" or state == "none" or dead or not ns.IsRowEnabled("warn_tracking") then
     ns.UI.SetAlert("tracking", nil)
   elseif state == "off" then
-    ns.UI.SetAlert("tracking", string.format(L.WARN_TRACKING_FMT, names), true, nil, true)
+    ns.UI.SetAlert("tracking", string.format(L.WARN_TRACKING_FMT, names), true, "warn", true)
   end
 end
 

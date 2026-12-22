@@ -18,7 +18,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Ammo.lua` ammo room on the quiver / pouch in the bag bar - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
-`UI.lua` window - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
+`Widgets.lua` palette, fonts, boxes, alert card - `UI.lua` window - `Alerts.lua` screen warnings, combat banner, low health / mana - `FlightBar.lua` flight bar - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
 `Vip.lua` hidden VIP helpers - `TargetInfo.lua` target info ("i" in the title bar).
 
 ## Target client
@@ -49,11 +49,15 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   weapon once per character, ever (`IsiStatsCharDB.bagHinted[skill line]`). `RaidNotice_AddMessage` is a deprecation shim that is nil
   unless cvar `loadDeprecationFallbacks` is set. Before using a classic global, check that
   Blizzard's source defines it outside `Blizzard_Deprecated*`.
+- Alert weight (review 2026-12-22): red (`bad`) only for danger right now, `warn` = default of `Warnings.LIST`, `accent` notes,
+  `good` procs. Order on screen by color, then `ALERT_FIRST`, then key; `ALERT_MAX` 4 cards, the others wait
+  (`UI.AlertWaiting`) and get their full 5 s when a place is free. A kept alert that turns red shows at once (`check()` returns
+  true as second value: broken gear, unhappy pet, 0 ammo / shards); any other new text stays hidden. Not checked in game.
 - Alert place (CurseForge request 2026-12-15): the alert cards and the low lanes hang on `UI.AlertAnchor()` (kept in
-  `UI.alertAnchor`, no new main-chunk local); default on top of `RaidWarningFrame`, else `db.alertPos` (default false).
+  `UI.alertAnchor`); default on top of `RaidWarningFrame`, else `db.alertPos` (default false).
   `UI.MoveAlerts([on])` shows a sample card (accent) that drags the anchor and saves at once, right click ends;
   `/isistats alerts [reset]`, two buttons in the settings. Not checked in game.
-- Alert look (user request 2026-12-07: nicer, never aggressive): `newCard` / `paintCard` in `UI.lua` = graphite
+- Alert look (user request 2026-12-07: nicer, never aggressive): `newCard` / `paintCard` in `Widgets.lua` = graphite
   card, 10 % tint + hairline ring in the alert color, soft shadow, colored dot with halo, text in `C.value`
   (font roles `alert` / `alertBig`), bottom hairline running down over `ALERT_SHOW`. Each alert key keeps its card:
   fade in + 10 px slide up, fade out, glide to a new slot (`animateAlerts`); tests read `UI.AlertsShown()`.
@@ -87,7 +91,7 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
 - Low health and mana (user requests 2026-12-07 / 08, `Warnings.CheckLow`, `UI.ShowLow(kind, text)`): one kind
   each (user request 2026-12-08): `health` "Wenig Leben!" (health <= 30 %, mana not), `mana` "Wenig Mana!" (mana
   <= 30 %, health not), `both` "Wenig Leben und Mana!"; characters without mana only `health`. Looks and moves exactly
-  like the combat banner (shared `newBannerFace` / `startBannerFace` / `bannerMotion` in UI.lua, red; lanes anchored like the
+  like the combat banner (shared `newBannerFace` / `startBannerFace` / `bannerMotion` in Alerts.lua, red; lanes anchored like the
   alert cards, center `LOW.below` 150 px under the cards' bottom edge, so the rise ends just under the lowest card,
   user request 2026-12-08). User request 2026-12-09: rises once, stops at the top of its climb (`BANNER_IN +
   BANNER_HOLD`) and stays there bobbing (`LOW.bob` 5 px, `LOW.bobPeriod` 1.8 s, `lowHoldUpdate`) while the kind is
@@ -103,8 +107,8 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   health = low H x not-low M x calm H (holder crit H x not-low M), mana = low M x not-low H x calm M (holder crit M x
   not-low H), both = two risers low H x low M x calm H and low H x low M x crit H x calm M ("not both critical" is an
   or) (holder crit H x crit M), so at most one kind and per kind riser or holder is seen (bug 2026-12-09: without the
-  calm gate riser and holder both showed at 10 % or less with secrets, the line came twice). UI.lua is close to Lua
-  5.1's 200 main-chunk locals: new constants into existing tables (`LOW`), helpers inside functions. A lane stays up while its kind is possible (plain: while low; with secrets the
+  calm gate riser and holder both showed at 10 % or less with secrets, the line came twice). Lua 5.1 allows 200
+  main-chunk locals per file (UI.lua was split for that on 2026-12-22; Warnings.lua has about 165). A lane stays up while its kind is possible (plain: while low; with secrets the
   gates, set on every health / mana event, decide; then a line shows at once at the top without the climb). Gate alphas are never compared or tested (`gate` returns a known flag). `Enum.LuaCurveType.Step` evaluated
   right in game (1 / 0), linear is kept as it is unambiguous. `/isistats debug` prints `Warnings.LowDebug` (steps per
   kind, values, curves at 20 % / 50 %, faces). Hidden `/isistats lowtest` (`Warnings.LowTest`, not in the help): the
@@ -506,6 +510,8 @@ do the slash commands `/isistats` and `/istats` - do not rename them.
   everyone who never touched that row - intended, mention it in the changelog.
 - A new value row needs: catalog entry in `Data.GetCatalog()` (`Catalog.lua`), an `addRow(rows, id, ...)` call in `Data.lua`,
   locale keys in enUS **and** deDE.
+- The settings page has six parts (`group` in `Options.lua`). `ns.SetAllRows(value, scope)` / `ns.ResetRows(scope)`: scope
+  `"warnings"` (catalog sections buffs + warn) or `"values"` for the buttons, nil = every row.
 - `/isistats reset` builds a new `IsiStatsDB` table: every module that keeps it (`Init(db)`) must be handed the new
   one there too, and data that survives the reset (errors, test log, chat lines, all flight tables incl.
   `flightsPerk`) is carried over (audit 2026-12-17: ItemLevel / Ammo / LootLog kept the old table).
@@ -522,11 +528,11 @@ longer ones still wrap (`nextLine` takes the tallest label of a line) instead of
 ## UI style
 
 isiLive "modern" look: graphite surfaces, hairline borders, cool blue accent (`C` palette in
-`UI.lua`), dimmed labels. No gold glow, no scale bouncing. Colors only via the palette tokens
+`Widgets.lua`), dimmed labels (tiles: `label`; `dim` means stale). No gold glow, no scale bouncing. Colors only via the palette tokens
 (class color only from `RAID_CLASS_COLORS` in the title bar).
 
 - Key and mouse hints in tooltips (user request 2026-12-06): one hint per line `Keys: action` in the
-  locale string (`\n` between hints), shown with `addHints` in `UI.lua`: keys in `C.accent`, the
+  locale string (`\n` between hints), shown with `addHints` in `Widgets.lua`: keys in `C.accent`, the
   action in `C.label`; a tooltip title in `C.heading`. No hard-coded tooltip colors.
 - Color codes in strings only via `Util.paint(key, text)` (palette key), the name via `Util.brandTitle()`
   / `Util.chatPrefix()` (tokens `brand`, `brandMuted`); textures via `ns.Colors` (settings page too, `track`

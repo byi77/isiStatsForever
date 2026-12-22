@@ -12,15 +12,21 @@ local newCard, paintCard, labelCard, cardBar, smooth, addHints, WHITE =
 -- ---------------------------------------------------------------- screen alerts
 
 -- Texts in the middle of the screen, above the raid warnings (so they never
--- cover one), stacked upwards: first the keys in ALERT_FIRST, then the others
--- by key. So they don't nag (user decision 2026-11-28), an alert is on screen
+-- cover one), stacked upwards: danger (red) first, then ready procs (green),
+-- hints (yellow) and notes (blue); within a color the keys in ALERT_FIRST, then
+-- by key. At most ALERT_MAX at once: the others wait and get their full time
+-- when a place is free. So they don't nag (user decision 2026-11-28), an alert is on screen
 -- for ALERT_SHOW seconds with the warning sound (unless its caller does the
 -- sound), then hidden, and while its caller keeps it (the cause lasts) it comes
 -- back for ALERT_SHOW seconds every ALERT_REPEAT seconds, with the sound again.
 -- UI.GetAlert still answers with the text while it waits hidden. A sticky
 -- alert (resurrection sickness, user request 2026-11-29) stays on screen
--- without any sound until its caller takes it away.
+-- without any sound until its caller takes it away. An alert that turns red
+-- (gear low -> broken) is worse news: it shows at once, also while hidden. Any
+-- other new text stays as quiet as before.
 local ALERT_FIRST = { fishing = 1, tracking = 2 }
+local ALERT_RANK = { bad = 1, good = 2, warn = 3, accent = 4 } -- by palette key
+local ALERT_MAX = 4 -- cards on screen at once
 local ALERT_LINE_H = 40 -- slot height: card plus a gap
 local ALERT_BOX_H = 32
 local ALERT_GAP = 2
@@ -36,6 +42,7 @@ local alertSince, alertSilent = {}, {} -- key -> GetTime() it was last shown; ke
 local alertSticky = {} -- key -> stays on screen while kept, never a sound
 local alertClock -- frame whose OnUpdate hides and brings back the alerts
 local alertsOnScreen = {} -- key -> true while drawn
+local alertWaiting = {} -- key -> true while there is no free place for its card
 
 local animateAlerts -- below
 
@@ -151,7 +158,11 @@ local function createAlerts()
 end
 
 local function alertBefore(a, b)
-  local rankA, rankB = ALERT_FIRST[a] or math.huge, ALERT_FIRST[b] or math.huge
+  local rankA, rankB = ALERT_RANK[alertColors[a] or "bad"] or 1, ALERT_RANK[alertColors[b] or "bad"] or 1
+  if rankA ~= rankB then
+    return rankA < rankB
+  end
+  rankA, rankB = ALERT_FIRST[a] or math.huge, ALERT_FIRST[b] or math.huge
   if rankA ~= rankB then
     return rankA < rankB
   end
@@ -209,7 +220,7 @@ function animateAlerts(self, elapsed)
   end
 end
 
--- Draws the alerts that are in their ALERT_SHOW seconds.
+-- Draws the alerts that are in their ALERT_SHOW seconds, ALERT_MAX at most.
 local function drawAlerts()
   if not alerts then
     createAlerts()
@@ -218,12 +229,24 @@ local function drawAlerts()
   local keys = {}
   alertsOnScreen = {}
   for name in pairs(alertTexts) do
-    if alertSticky[name] or now - (alertSince[name] or now) < ALERT_SHOW then
+    if alertSticky[name] or alertWaiting[name] or now - (alertSince[name] or now) < ALERT_SHOW then
       keys[#keys + 1] = name
-      alertsOnScreen[name] = true
     end
   end
   table.sort(keys, alertBefore)
+  for i = #keys, 1, -1 do
+    local name = keys[i]
+    if i > ALERT_MAX then
+      keys[i] = nil
+      alertWaiting[name] = true
+    else
+      if alertWaiting[name] then
+        alertWaiting[name] = nil
+        alertSince[name] = now -- its seconds start now
+      end
+      alertsOnScreen[name] = true
+    end
+  end
   for _, card in pairs(alerts.cards) do
     card.target = 0
   end
@@ -268,8 +291,8 @@ local function alertTick()
   local now, changed = alertNow(), false
   for name in pairs(alertTexts) do
     local age = now - (alertSince[name] or now)
-    if alertSticky[name] then -- luacheck: ignore 542
-      -- stays on screen, never comes back with a sound
+    if alertSticky[name] or alertWaiting[name] then -- luacheck: ignore 542
+      -- stays on screen, never comes back with a sound; or waits for a place
     elseif age >= ALERT_REPEAT then
       alertSince[name] = now
       changed = true
@@ -333,17 +356,18 @@ function UI.SetAlert(key, text, silent, color, sticky)
   local paused = UI.alertPaused[key]
   UI.alertPaused[key] = nil
   local appears = text ~= nil and alertTexts[key] == nil
+  local worse = text ~= nil and not appears and (color or "bad") == "bad" and (alertColors[key] or "bad") ~= "bad"
   ns.Log.Add("alert", key, "text", text, "color", color, "silent", silent, "sticky", sticky)
   alertTexts[key], alertColors[key] = text, color
   alertSticky[key] = text ~= nil and sticky or nil
   silent = silent or alertSticky[key]
   alertSilent[key] = silent or nil
   if text == nil then
-    alertSince[key] = nil
+    alertSince[key], alertWaiting[key] = nil, nil
   elseif appears and paused and paused.text == text and paused.since and alertNow() - paused.since < ALERT_REPEAT then
     alertSince[key] = paused.since -- back after a fight: no new show, no sound
     startAlertClock()
-  elseif appears then
+  elseif appears or worse then
     alertSince[key] = alertNow()
     if not silent then
       UI.PlayAlertSound()
@@ -355,6 +379,11 @@ end
 
 function UI.GetAlert(key)
   return alertTexts[key]
+end
+
+-- Kept, but not seen yet: ALERT_MAX others are on screen.
+function UI.AlertWaiting(key)
+  return alertWaiting[key] == true
 end
 
 -- ---------------------------------------------------------------- combat banner

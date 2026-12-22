@@ -5977,6 +5977,138 @@ do
   ns.UI.SetAlert("movetest", nil)
 end
 
+-- Review 2026-12-22: at most four cards, danger first, worse news at once,
+-- font with the window closed, buttons per scope, parts of the settings page.
+do
+  local oldTime, now = GetTime, 90000
+  GetTime = function()
+    return now
+  end
+  local UI = ns.UI
+  local kept = {}
+  for _, section in ipairs(ns.Data.GetCatalog()) do
+    if ns.IsWarningSection(section) then
+      for _, row in ipairs(section.rows) do
+        kept[#kept + 1] = row.id
+      end
+    end
+  end
+  ns.SetAllRows(false)
+  check(#UI.AlertsShown() == 0, "review: no card left over")
+  local function shownText()
+    return table.concat(UI.AlertsShown(), " ")
+  end
+
+  UI.SetAlert("t_note", "note", true, "accent")
+  UI.SetAlert("t_hint", "hint", true, "warn")
+  UI.SetAlert("t_proc", "proc", true, "good", true)
+  UI.SetAlert("t_zdanger", "danger", true, "bad")
+  check(shownText() == "danger proc hint note", "cards: danger, proc, hint, note: " .. shownText())
+  now = now + 2
+  UI.SetAlert("t_danger2", "danger2", true, "bad")
+  check(shownText() == "danger2 danger proc hint", "cards: four at most, the least urgent waits: " .. shownText())
+  check(UI.AlertWaiting("t_note") and not UI.AlertWaiting("t_hint"), "cards: waiting is known")
+  now = now + 3
+  UI.AlertTick()
+  check(shownText() == "danger2 proc note", "cards: a free place goes to the waiting one: " .. shownText())
+  now = now + 4
+  UI.AlertTick()
+  check(shownText() == "proc note", "cards: the waiting one gets its full time: " .. shownText())
+  now = now + 1
+  UI.AlertTick()
+  check(shownText() == "proc", "cards: and then goes: " .. shownText())
+  for _, key in ipairs({ "t_note", "t_hint", "t_proc", "t_zdanger", "t_danger2" }) do
+    UI.SetAlert(key, nil)
+  end
+
+  UI.SetAlert("t_gear", "low", true, "warn")
+  now = now + 6
+  UI.AlertTick()
+  check(shownText() == "", "worse: hidden after its time")
+  UI.SetAlert("t_gear", "low, other text", true, "warn")
+  check(shownText() == "", "worse: another text of the same weight stays hidden")
+  UI.SetAlert("t_gear", "broken", true, "bad")
+  check(shownText() == "broken", "worse: turned red, shows at once")
+  now = now + 6
+  UI.AlertTick()
+  UI.SetAlert("t_gear", "low", true, "warn")
+  check(shownText() == "", "worse: getting better stays quiet")
+  UI.SetAlert("t_gear", nil)
+
+  -- The real durability warning, from low to broken.
+  local oldStatus, status = GetInventoryAlertStatus, 1
+  GetInventoryAlertStatus = function(slot)
+    return slot == 1 and status or 0
+  end
+  ns.SetRowEnabled("warn_durability", true)
+  check(shownText() == ns.L.WARN_GEAR_LOW, "durability: low is shown")
+  now = now + 6
+  UI.AlertTick()
+  check(shownText() == "", "durability: low hidden after its time")
+  status = 2
+  ns.Warnings.Update()
+  check(shownText() == ns.L.WARN_GEAR_BROKEN, "durability: broken shows at once")
+  GetInventoryAlertStatus = oldStatus
+
+  -- Buttons of the settings page.
+  ns.SetAllRows(true)
+  ns.SetAllRows(false, "values")
+  for _, id in ipairs(kept) do
+    check(ns.IsRowEnabled(id), "values off: warning stays on: " .. id)
+  end
+  check(not ns.IsRowEnabled("m_dps"), "values off: value off")
+  ns.SetAllRows(true)
+  ns.SetAllRows(false, "warnings")
+  for _, id in ipairs(kept) do
+    check(not ns.IsRowEnabled(id), "warnings off: " .. id)
+  end
+  check(ns.IsRowEnabled("m_dps"), "warnings off: value stays on")
+  ns.ResetRows("values")
+  check(not ns.IsRowEnabled("warn_durability"), "value defaults: warnings untouched")
+  ns.ResetRows("warnings")
+  check(ns.IsRowEnabled("warn_durability"), "warning defaults: back on")
+  ns.ResetRows()
+
+  -- The font setting reaches the cards while the window is closed.
+  local W, oldUse, used = ns.Widgets, ns.Widgets.UseFonts, nil
+  W.UseFonts = function(modern)
+    used = modern
+    return oldUse(modern)
+  end
+  local modern = IsiStatsDB.modernFont
+  ns.Hide()
+  ns.SetLayout("modernFont", false)
+  check(used == false, "font: off reaches the cards with the window closed")
+  ns.SetLayout("modernFont", true)
+  check(used == true, "font: on reaches the cards with the window closed")
+  ns.SetLayout("modernFont", modern)
+  used = nil
+  StubFrames[1].scripts.OnEvent(StubFrames[1], "PLAYER_LOGIN")
+  check(used == modern, "font: set at login")
+  W.UseFonts = oldUse
+  ns.Show()
+
+  -- Settings page: six parts from top to bottom, every switch still there.
+  local panel = ns.Options.Panel()
+  check(#panel.groups == 6, "settings: six parts")
+  for i = 2, #panel.groups do
+    check(panel.groups[i].top > panel.groups[i - 1].top, "settings: parts in order")
+  end
+  for _, key in ipairs({
+    "dock lock headers flash combatHide combatOnly alpha lowWarning combatBanner alertSound",
+    "flightTimes flightBar flightLanding flightBarUnknown ilvlTooltip ilvlCharacter ilvlBags bagFree",
+    "ammoRoom lootTooltip repairCost autoRepair destroyChat questLevel chatHistory meterReset",
+  }) do
+    for name in key:gmatch("%S+") do
+      check(type(panel[name]) == "table", "settings: switch still there: " .. name)
+    end
+  end
+  for _, key in ipairs({ "tiles", "combineRows", "spacious", "classAccent", "modernFont" }) do
+    check(type(panel.layout[key]) == "table", "settings: layout switch still there: " .. key)
+  end
+  GetTime = oldTime
+end
+
 if failures > 0 then
   print(("load test: %d failure(s)"):format(failures))
   os.exit(1)

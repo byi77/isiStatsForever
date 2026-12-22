@@ -28,7 +28,7 @@
 
 ## UI
 
-- Farben nur ueber die Palette `C` in `UI.lua` (isiLive-Modern-Stil: Graphit, feine Linien,
+- Farben nur ueber die Palette `C` in `Widgets.lua` (isiLive-Modern-Stil: Graphit, feine Linien,
   kuehles Blau). Kein Gold-Glow, keine Skalierungs-Animationen. Einzige Ausnahme: die Klassenfarbe
   (`RAID_CLASS_COLORS`) in der Titelleiste.
 - Aufbau des Fensters (Layout 1, Reihenfolge, Kacheln, Kombi-Zeilen, Schrift): siehe `CLAUDE.md`,

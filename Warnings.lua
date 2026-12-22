@@ -1220,7 +1220,9 @@ end
 --   delay    seconds the cause must last before the text appears (default 3;
 --            the bags and auras are empty for a moment after loading screens)
 --   silent   true: no warning sound when it appears
---   color    palette key of the text (default "bad")
+--   color    palette key of the card: "bad" (red) only for danger right now,
+--            "warn" (default) for what should be fixed, "accent" for notes,
+--            "good" for procs. It also sets the order on screen (Alerts.lua)
 --   sticky   true: stays on screen without a sound while the cause lasts
 --            (UI.SetAlert sticky; user request 2026-11-29)
 --   notice   seconds: shown once for this long while the cause lasts, then
@@ -1232,7 +1234,9 @@ end
 --            and comes back (a fight hides a calm one: it came back after every
 --            fight). Profession: Warnings.OnTradeSkillShow shows it again for
 --            the profession whose window opens (user decision 2026-12-06)
---   check()  text to show, false for none, nil when the game does not say
+--   check()  text to show, false for none, nil when the game does not say;
+--            second value true: it got serious (broken, none left), the card
+--            turns red and shows at once
 -- Debuffs the player can remove ("dispel" warning, user request 2026-12-08:
 -- only with a spell the character has learned). Spells per dispel type from
 -- the game data (SpellEffect 38 Dispel on a friendly target or self, class
@@ -1389,7 +1393,7 @@ Warnings.LIST = {
         return knows
       end
       local count = itemCount(SOUL_SHARD)
-      return count and count <= SHARDS_LOW and string.format(L.WARN_SHARDS_FMT, count)
+      return count and count <= SHARDS_LOW and string.format(L.WARN_SHARDS_FMT, count), count == 0
     end,
   },
   {
@@ -1401,7 +1405,7 @@ Warnings.LIST = {
         return false
       end
       local count = num(call(GetInventoryItemCount, "player", SLOT_AMMO))
-      return count and count <= AMMO_LOW and string.format(L.WARN_AMMO_FMT, count)
+      return count and count <= AMMO_LOW and string.format(L.WARN_AMMO_FMT, count), count == 0
     end,
   },
   { -- User request 2026-12-09: Cheetah / Pack on -> a calm hint, not a warning
@@ -1452,6 +1456,7 @@ Warnings.LIST = {
   },
   {
     key = "aspect",
+    color = "bad",
     class = "HUNTER",
     combat = true,
     delay = 0,
@@ -1481,11 +1486,12 @@ Warnings.LIST = {
       if happiness >= PET_HAPPY then
         return false
       end
-      return happiness <= 1 and L.WARN_PET_MAD or L.WARN_PET_CONTENT
+      return happiness <= 1 and L.WARN_PET_MAD or L.WARN_PET_CONTENT, happiness <= 1
     end,
   },
   {
     key = "pet_missing",
+    color = "bad",
     class = "HUNTER",
     combat = true,
     delay = 0,
@@ -1527,6 +1533,7 @@ Warnings.LIST = {
   },
   {
     key = "def_shield",
+    color = "bad",
     class = "WARRIOR",
     check = function()
       local on = inDefensiveStance()
@@ -1610,6 +1617,7 @@ Warnings.LIST = {
     -- No demon in combat (user decision 2026-12-13), like the hunter's pet;
     -- not after Demonic Sacrifice.
     key = "demon_missing",
+    color = "bad",
     class = "WARLOCK",
     combat = true,
     delay = 0,
@@ -1790,6 +1798,7 @@ Warnings.LIST = {
   },
   {
     key = "talents",
+    color = "accent",
     calm = true,
     check = function()
       local api = type(C_ClassTalents) == "table" and C_ClassTalents.HasUnspentTalentPoints
@@ -1858,6 +1867,7 @@ Warnings.LIST = {
   },
   {
     key = "profession",
+    color = "accent",
     calm = true,
     notice = PROFESSION_SECONDS,
     session = true,
@@ -1974,7 +1984,7 @@ Warnings.LIST = {
       if type(GetInventoryAlertStatus) ~= "function" then
         return nil
       end
-      return worst >= 2 and L.WARN_GEAR_BROKEN or worst == 1 and L.WARN_GEAR_LOW
+      return worst >= 2 and L.WARN_GEAR_BROKEN or worst == 1 and L.WARN_GEAR_LOW, worst >= 2
     end,
   },
   {
@@ -2046,7 +2056,8 @@ local function playerClass()
   return classToken
 end
 
--- What the warning says right now: text, false or nil (unknown).
+-- What the warning says right now: text, false or nil (unknown); and whether
+-- it is serious (see check above).
 function Warnings.Check(warning, classToken)
   if not forClass(warning, classToken) then
     return false
@@ -2084,7 +2095,7 @@ local runs = 0
 
 -- Shows a warning's text; a `notice` warning only for its seconds (again for a
 -- new text with `renotice`), then hidden while the cause lasts.
-local function show(warning, text)
+local function show(warning, text, serious)
   local key = warning.key
   if warning.notice then
     local t = clock()
@@ -2095,12 +2106,21 @@ local function show(warning, text)
           Warnings.Update()
         end)
       end
+    elseif t >= noticeEnd[key] and ns.UI.AlertWaiting(key) then
+      -- no free place so far, nobody has seen it: its seconds again
+      noticeEnd[key] = t + warning.notice
+      if type(C_Timer) == "table" and C_Timer.After then
+        C_Timer.After(warning.notice, function()
+          Warnings.Update()
+        end)
+      end
     elseif t >= noticeEnd[key] then
       ns.UI.SetAlert(key, nil)
       return
     end
   end
-  ns.UI.SetAlert(key, text, warning.silent, warning.color or "bad", warning.sticky)
+  local color = serious == true and "bad" or warning.color or "warn"
+  ns.UI.SetAlert(key, text, warning.silent, color, warning.sticky)
 end
 
 -- TRADE_SKILL_SHOW (registered by Core): the profession window opened. Its
@@ -2182,9 +2202,9 @@ function Warnings.Update(now)
   end
   for _, warning in ipairs(Warnings.LIST) do
     local key = warning.key
-    local result = false
+    local result, serious = false, nil
     if ns.IsRowEnabled(Warnings.OptionId(warning)) then
-      result = Warnings.Check(warning, classToken)
+      result, serious = Warnings.Check(warning, classToken)
     end
     ns.Log.State("warn", key, "result", result)
     if warning.calm and result == false and ns.IsInFight() then
@@ -2206,7 +2226,7 @@ function Warnings.Update(now)
       ns.UI.SetAlert(key, nil)
     elseif ns.UI.GetAlert(key) or noticeEnd[key] or now or (warning.delay or DEFAULT_DELAY) == 0 then
       pending[key] = nil
-      show(warning, result)
+      show(warning, result, serious)
     elseif not pending[key] and type(C_Timer) == "table" and C_Timer.After then
       runs = runs + 1
       local run = runs
@@ -2216,9 +2236,12 @@ function Warnings.Update(now)
           return
         end
         pending[key] = nil
-        local text = ns.IsRowEnabled(Warnings.OptionId(warning)) and Warnings.Check(warning, playerClass())
+        if not ns.IsRowEnabled(Warnings.OptionId(warning)) then
+          return
+        end
+        local text, isSerious = Warnings.Check(warning, playerClass())
         if text then
-          show(warning, text)
+          show(warning, text, isSerious)
         end
       end)
     end
