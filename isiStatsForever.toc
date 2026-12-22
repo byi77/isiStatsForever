@@ -31,7 +31,10 @@ Ammo.lua
 Catalog.lua
 Data.lua
 CombatCache.lua
+Widgets.lua
 UI.lua
+Alerts.lua
+FlightBar.lua
 Options.lua
 TargetInfo.lua
 Core.lua
