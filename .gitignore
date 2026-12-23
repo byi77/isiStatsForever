@@ -20,3 +20,6 @@ desktop.ini
 *.zip
 dist/
 .release/
+
+# Local code graph (graphify), generated per machine
+graphify-out/
