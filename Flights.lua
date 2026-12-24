@@ -78,13 +78,13 @@ end
 
 -- Frequent Flier learned (a passive spell; its aura as a second way).
 function Flights.HasPerk()
-  for _, known in ipairs({
-    call(IsPlayerSpell, PERK),
-    call(type(C_SpellBook) == "table" and C_SpellBook.IsSpellKnown or nil, PERK),
-  }) do
-    if not isSecret(known) and known == true then
-      return true
-    end
+  local known = call(IsPlayerSpell, PERK)
+  if not isSecret(known) and known == true then
+    return true
+  end
+  known = call(type(C_SpellBook) == "table" and C_SpellBook.IsSpellKnown or nil, PERK)
+  if not isSecret(known) and known == true then
+    return true
   end
   local auras = type(C_UnitAuras) == "table" and C_UnitAuras or {}
   local aura = call(auras.GetPlayerAuraBySpellID, PERK)

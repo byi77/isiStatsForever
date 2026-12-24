@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: "Hide in combat" and "Show only in combat" did nothing when a fight started.
+- Fixed: flight times flown with Frequent Flier could be stored as normal times when the client does not load its old spell functions.
+
 ## 0.15.43 - 2026-12-22
 
 - Changed: screen warnings are red only for danger right now (fishing pole or Cheetah / Pack aspect in combat, no pet or demon in combat, Defensive Stance without a shield, broken gear, unhappy pet, no ammo or soul shards left). What should be fixed is yellow, notes (talent points, profession cap) are blue. Danger comes first.

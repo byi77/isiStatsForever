@@ -505,9 +505,9 @@ end
 local function wantedVisible()
   local mode = db.combatMode
   if mode == "only" then
-    return inCombat()
+    return inFight
   end
-  if mode == "hide" and inCombat() then
+  if mode == "hide" and inFight then
     return false
   end
   local cf = _G.CharacterFrame

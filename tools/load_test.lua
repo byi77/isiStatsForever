@@ -3060,16 +3060,17 @@ end
 SlashCmdList.ISISTATS("free")
 ns.Show()
 ns.SetCombatMode("hide")
-combat = true
+-- InCombatLockdown() is still false while PLAYER_REGEN_DISABLED runs.
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_DISABLED")
+combat = true
 check(not frame:IsShown(), "hide in combat: hidden when combat starts")
 combat = false
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_ENABLED")
 check(frame:IsShown(), "hide in combat: back after combat")
 ns.SetCombatMode("only")
 check(not frame:IsShown(), "only in combat: hidden out of combat")
-combat = true
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_DISABLED")
+combat = true
 check(frame:IsShown(), "only in combat: shown when combat starts")
 combat = false
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_ENABLED")
@@ -3397,6 +3398,14 @@ do
   perk = true
   t, conv = ns.Flights.Get(3242, 52)
   check(near(t, 100) and conv == true, "perk: a time flown without it, 20 % faster and marked")
+  -- IsPlayerSpell is a deprecation shim and can be missing.
+  do
+    local shim, book = IsPlayerSpell, C_SpellBook
+    IsPlayerSpell = nil
+    C_SpellBook = { IsSpellKnown = shim }
+    check(ns.Flights.HasPerk(), "perk: found through C_SpellBook without IsPlayerSpell")
+    IsPlayerSpell, C_SpellBook = shim, book
+  end
   fly(90)
   check(
     IsiStatsDB.flightsPerk.Alliance[3242][52] == 90
@@ -4699,15 +4708,16 @@ do
   issecretvalue = function(v)
     return v == SECRET
   end
-  local actions = { [3] = { "spell", 285 }, [4] = { "macro", 1 } }
+  -- A macro that shows a spell reports the spell ID with "spell" as third value.
+  local actions = { [3] = { "spell", 285 }, [4] = { "macro", 11567, "spell" } }
   GetActionInfo = function(slot)
     local a = actions[slot]
     if a then
-      return a[1], a[2]
+      return a[1], a[2], a[3]
     end
   end
-  GetMacroSpell = function()
-    return 11567
+  GetMacroSpell = function(id)
+    return id == 1 and 11567 or nil
   end
   local createFrame = CreateFrame
   CreateFrame = function(...)

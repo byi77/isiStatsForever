@@ -134,10 +134,10 @@ local function buttonSpell(button)
   if not slot then
     return nil
   end
-  local kind, id = call(GetActionInfo, slot)
-  if isSecret(kind) or isSecret(id) then
+  local kind, id, subType = call(GetActionInfo, slot)
+  if isSecret(kind) or isSecret(id) or isSecret(subType) then
     return nil
-  elseif kind == "spell" then
+  elseif kind == "spell" or (kind == "macro" and subType == "spell") then
     return num(id)
   elseif kind == "macro" and id then
     return num(call(GetMacroSpell, id))
