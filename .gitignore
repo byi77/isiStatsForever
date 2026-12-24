@@ -5,7 +5,8 @@ desktop.ini
 
 # Editor / agents
 .vscode/
-.claude/
+.claude/*
+!.claude/rules/
 .idea/
 *.code-workspace
 .luarc.json

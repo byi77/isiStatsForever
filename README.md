@@ -78,7 +78,7 @@ lua tools/load_test.lua . enUS        # same with an English client
 lua tools/class_matrix.lua . deDE     # every class: defaults, typical gear and every usable weapon type
 ```
 
-Project rules for contributors and agents: `CLAUDE.md`, `AGENTS.md`, `docs/RULES.md`.
+Project rules for contributors and agents: `CLAUDE.md`, `.claude/rules/`, `AGENTS.md`, `docs/RULES.md`.
 
 Releases: bump `## Version` in the TOC, add a `CHANGELOG.md` entry, tag `vX.Y.Z` and push the tag. The release workflow checks that the tag matches the TOC version, builds `isiStatsForever-vX.Y.Z.zip` and publishes a GitHub release with the changelog entry as notes.
 

@@ -19,7 +19,9 @@ allgemeine Coding-Regeln in `docs/RULES.md`.
 
 - `README.md` - Features, Befehle, Entwicklung (Englisch)
 - `CHANGELOG.md` - Changelog, oben `## Unreleased` (Englisch)
-- `CLAUDE.md` - technische Projektregeln (Englisch)
+- `CLAUDE.md` - technische Projektregeln, die immer gelten (Englisch)
+- `.claude/rules/` - technische Regeln je Thema (Englisch); vor einer Aenderung die passende Datei laut Tabelle
+  "Topic rules" in `CLAUDE.md` lesen
 - `AGENTS.md` - diese Datei
 - `docs/RULES.md` - allgemeine Coding-, Doku- und UI-Regeln
 - `docs/curseforge.md` - Vorlage fuer die CurseForge-Projektseite

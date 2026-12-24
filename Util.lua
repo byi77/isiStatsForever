@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Shared helpers: guarded API calls, secret-value handling, formatting and
--- the skill/defense formulas (sources in CLAUDE.md).
+-- the skill/defense formulas (sources in .claude/rules/values.md).
 
 ns.Data = ns.Data or {}
 
@@ -107,7 +107,7 @@ local function pct(v)
 end
 
 -- Text in a palette color (ns.Colors from UI.lua, read when called): the one
--- place for color codes in strings (design rule, CLAUDE.md "UI style").
+-- place for color codes in strings (design rule, .claude/rules/ui-style.md).
 local function hexOf(key)
   local c = ns.Colors and ns.Colors[key]
   if not c then
