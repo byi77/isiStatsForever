@@ -23,9 +23,10 @@ darin.
       `r_ap` für alle Klassen lösen.
 - [x] **DPS-Tooltip** im Kampf (2026-12-15): sagt, dass DPS von vor dem Kampf ist und Schaden/Tempo live sind
       (`dpsNote` in `CombatCache.lua`), nur wenn beide im Abschnitt live sind. Im Spiel nicht angesehen.
-- [ ] **DPS** bleibt eine Rechnung und damit grau. Tempo- und Schadens-%-Buffs im Kampf fehlen weiter
-      (siehe oben). Bei live Schaden/Tempo kann der Tooltip sagen „DPS vor dem Kampf, Schaden/Tempo sind
-      live“.
+- [x] **DPS im Kampf** (2026-12-24, im Spiel nicht angesehen): Der Waffen-DPS bleibt grau, er lässt sich aus geheimen
+      Werten nicht rechnen (Begründung in `.claude/rules/values.md`). Dafür zeigt die neue Zeile „Kampf-DPS“ den
+      echten DPS live aus Blizzards Damage Meter.
+- [ ] Im Spiel ansehen: „Kampf-DPS“ läuft im Kampf mit und stimmt mit Blizzards Damage Meter überein.
 
 ### Andere Klassen mit demselben Problem (Spieldaten 1.60.1.71139, SpellEffect + SkillLineAbility)
 
@@ -44,4 +45,4 @@ Nicht betroffen: Attribute, Leben, Mana, Rüstung, Krit, Ausweichen, Parieren, B
 Heilung, Zaubertreffer; die werden im Kampf schon live (geheim formatiert) angezeigt.
 
 Mit Punkt 1 und 2 sind Angriffskraft, Schaden und Tempo bei allen Klassen live, auch Druidengestalten.
-Offen bleiben DPS (Rechnung) und Zauberschaden `s_dmg`.
+Offen bleiben Waffen-DPS (Rechnung, geht nicht) und Zauberschaden `s_dmg`.

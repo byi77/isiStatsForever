@@ -70,6 +70,13 @@ paths:
   ranged) shown live only when it matched `base + pos + neg` out of combat (`apMatch`, per melee /
   ranged); else stale + Battle Shout. DPS stays stale; its tooltip says so (`dpsNote` in CombatCache.lua: `STALE_DPS_TIP` + the row's description instead of
   `STALE_TIP`, only while damage and speed of the same section are live; user request 2026-12-15, not checked in game).
+- Weapon DPS can't be live (checked 2026-12-24, UI source 1.60.1.71619): it needs (min + max) / 2 / speed of secrets.
+  `LuaCurveObject:Evaluate`, duration objects and number formatters take secrets only from untainted code
+  (`SecretArguments = "AllowedWhenUntainted"`), and no API returns the finished weapon DPS. Don't search again without a new build.
+- Fight DPS (user request 2026-12-24, row `fight_dps`, `fightDps` in `Data.lua`, default on): `amountPerSecond` of the
+  `isLocalPlayer` entry (documented `NeverSecret`) in `C_DamageMeter.GetCombatSessionFromType(Current, DamageDone)`; one
+  value, shown live. isiLive's key logs (retail) show the list stays readable while the amounts are secret. "-" without
+  data. `METER_EVENTS` in Core refresh it. Log category `meter`. Not checked in game.
 - Rows that only show when a value is > 0 (mana, parry, block value) decide in combat from the last
   plain value (`positive()`), never by comparing a secret.
 

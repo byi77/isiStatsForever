@@ -762,6 +762,12 @@ local BUFF_EVENTS = {
   PLAYER_LEVEL_UP = true,
   PLAYER_REGEN_ENABLED = true,
 }
+-- New numbers of Blizzard's damage meter (the fight DPS row).
+local METER_EVENTS = {
+  DAMAGE_METER_COMBAT_SESSION_UPDATED = true,
+  DAMAGE_METER_CURRENT_SESSION_UPDATED = true,
+  DAMAGE_METER_RESET = true,
+}
 local UNIT_EVENTS = {
   "UNIT_STATS",
   "UNIT_AURA",
@@ -841,6 +847,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     for _, e in ipairs(REFRESH_EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
+    for e in pairs(METER_EVENTS) do
+      pcall(self.RegisterEvent, self, e)
+    end
     for _, e in ipairs(UNIT_EVENTS) do
       pcall(self.RegisterUnitEvent, self, e, "player")
     end
@@ -914,6 +923,11 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if event == "GROUP_JOINED" or event == "GROUP_FORMED" then
       resetMeterOnJoin(arg2)
+      return
+    elseif METER_EVENTS[event] then
+      if ns.IsRowEnabled("fight_dps") then
+        ns.RequestRefresh()
+      end
       return
     elseif event == "GROUP_LEFT" then
       meterGroupLeft()

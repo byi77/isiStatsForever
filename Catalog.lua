@@ -70,6 +70,7 @@ function Data.GetCatalog()
         { id = "health", label = L.HEALTH },
         { id = "mana", label = L.MANA },
         { id = "move", label = L.MOVE_SPEED },
+        { id = "fight_dps", label = L.FIGHT_DPS },
       },
     },
     {
@@ -221,6 +222,7 @@ local COMMON_DEFAULTS = {
   "xp_eta",
   "xp_quests",
   "xp_quests_gold",
+  "fight_dps",
   "d_def",
   "w_equipped",
   "w_vs",

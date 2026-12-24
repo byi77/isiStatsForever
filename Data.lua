@@ -413,6 +413,44 @@ local function moveRow(rows)
   addRow(rows, "move", L.MOVE_SPEED, string.format("%d%%", percent + 0.5), percent < 99.5 and "warn" or nil, tip)
 end
 
+-- DPS of the current (else the last) fight from Blizzard's damage meter: one
+-- finished value per unit, so it may be shown live although it is secret in
+-- combat. The weapon DPS (m_dps / r_dps) can't: it needs a sum and a division.
+-- In combat the list and isLocalPlayer stay readable, the amounts don't.
+local function fightDps()
+  local meter = type(C_DamageMeter) == "table" and C_DamageMeter or {}
+  local session = Enum and Enum.DamageMeterSessionType and Enum.DamageMeterSessionType.Current
+  local kind = Enum and Enum.DamageMeterType and Enum.DamageMeterType.DamageDone
+  if type(meter.GetCombatSessionFromType) ~= "function" or not session or not kind then
+    return nil, false
+  end
+  local data = call(meter.GetCombatSessionFromType, session, kind)
+  local ok, raw = pcall(function()
+    for _, source in ipairs(data.combatSources) do
+      if not isSecret(source.isLocalPlayer) and source.isLocalPlayer then
+        return source.amountPerSecond
+      end
+    end
+  end)
+  if not ok then
+    raw = nil -- the error text
+  end
+  return raw, true -- never tested here: it may be secret
+end
+
+local function fightDpsRow(rows)
+  if not enabled("fight_dps") then
+    return
+  end
+  local raw, available = fightDps()
+  if not available then
+    return
+  end
+  ns.Log.State("meter", "fight dps", "value", raw)
+  local text = show(raw, "%.1f")
+  addRow(rows, "fight_dps", L.FIGHT_DPS, text or "-", not text and "dim" or nil)
+end
+
 local function baseSection()
   local rows = {}
   for i = 1, 5 do
@@ -433,6 +471,7 @@ local function baseSection()
     addRow(rows, "mana", L.MANA, show(rawMana, "%d"))
   end
   moveRow(rows)
+  fightDpsRow(rows)
   return { key = "base", title = L.BASE, rows = rows }
 end
 

@@ -4464,6 +4464,74 @@ do
   ns.Data.Collect()
 end
 
+-- Fight DPS: the player's own entry of Blizzard's damage meter, live in combat.
+do
+  local names = { "InCombatLockdown", "issecretvalue", "C_DamageMeter" }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local enumBackup = { Enum.DamageMeterSessionType, Enum.DamageMeterType }
+  local function row()
+    for _, sec in ipairs(ns.Data.Collect()) do
+      for _, r in ipairs(sec.rows) do
+        if r.key == "fight_dps" then
+          return r
+        end
+      end
+    end
+  end
+  C_DamageMeter = nil
+  check(row() == nil, "fight DPS: no meter API, no row")
+  Enum.DamageMeterSessionType = { Overall = 0, Current = 1 }
+  Enum.DamageMeterType = { DamageDone = 0, Dps = 1 }
+  local combat, sources, asked = false, {}, nil
+  InCombatLockdown = function()
+    return combat
+  end
+  issecretvalue = function(v)
+    return combat and (v == 88.25 or v == 999.5)
+  end
+  C_DamageMeter = {
+    GetCombatSessionFromType = function(session, kind)
+      asked = session .. "/" .. kind
+      return { combatSources = sources }
+    end,
+  }
+  check(row().value == "-" and row().color == "dim", "fight DPS: on by default, - before the first fight")
+  combat = true
+  sources = { { isLocalPlayer = false, amountPerSecond = 999.5 }, { isLocalPlayer = true, amountPerSecond = 88.25 } }
+  local r = row()
+  check(asked == "1/0", "fight DPS: current session, damage done")
+  check(r.value == "88.2" and not r.stale and not r.color, "fight DPS: own entry live (" .. tostring(r.value) .. ")")
+  C_DamageMeter.GetCombatSessionFromType = function()
+    return nil
+  end
+  check(row().value == "-", "fight DPS: no session, no error")
+  combat = false
+  -- A meter event refreshes only while the row is on.
+  local refresh, count = ns.RequestRefresh, 0
+  ns.RequestRefresh = function()
+    count = count + 1
+  end
+  local function fire()
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 1)
+  end
+  fire()
+  check(count == 1, "fight DPS: meter update refreshes")
+  ns.SetRowEnabled("fight_dps", false)
+  count = 0
+  fire()
+  check(count == 0 and row() == nil, "fight DPS off: no row, no refresh")
+  ns.RequestRefresh = refresh
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  Enum.DamageMeterSessionType, Enum.DamageMeterType = enumBackup[1], enumBackup[2]
+  ns.ResetRows()
+  ns.Data.Collect()
+end
+
 -- Haste, expertise, penetration and run speed (character sheet values).
 do
   local names = {

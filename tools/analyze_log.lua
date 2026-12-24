@@ -160,6 +160,8 @@ report("reagent economy detected", "reagents", "via=")
 report("low warning shown", "low", "^show")
 report("low warning: secret, no curve", "low", "secret, no curve")
 report("damage meter reset", "meter", "^reset")
+report("fight DPS secret in combat", "meter", "^fight dps", "value=<secret>")
+report("fight DPS plain", "meter", "^fight dps", "value=%d")
 
 print("\nlines per category and kind (total, in combat, last):")
 table.sort(order)

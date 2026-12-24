@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: "Fight DPS" - your real damage per second in the current fight (after it: the last one), spells and abilities included, live from Blizzard's damage meter, which must be switched on in the game options. On by default, a row at the end of the attributes. The DPS of the melee and ranged sections stays the calculated weapon DPS and keeps its value from before the fight.
 - Fixed: "Hide in combat" and "Show only in combat" did nothing when a fight started.
 - Fixed: flight times flown with Frequent Flier could be stored as normal times when the client does not load its old spell functions.
 
