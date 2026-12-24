@@ -15,7 +15,7 @@ isiStatsForever is a character stats addon for **WoW Forever** only. The repo li
 ## Files
 
 `Locale.lua` texts - `ErrorLog.lua` own error log - `Log.lua` test and debug log - `Util.lua` guarded calls, secret values,
-formatting, formulas - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
+formatting, formulas - `LevelTime.lua` played time on the level and estimate to the next - `ChatHistory.lua` Up / Down through sent chat lines - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Ammo.lua` ammo room on the quiver / pouch in the bag bar - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `Widgets.lua` palette, fonts, boxes, alert card - `UI.lua` window - `Alerts.lua` screen warnings, combat banner, low health / mana - `FlightBar.lua` flight bar - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
@@ -153,7 +153,7 @@ class defaults - `Data.lua` collects the sections - `CombatCache.lua` last value
   SpellReagents, SpellLevels and SkillLineAbility (class mask). Druid Thorns (feedback 2026-12-19) is its own
   group with its own warning `druid_thorns` (group field `warn`, `selfBuffsCheck(class, warnKey)`; user 2026-12-19:
   own switch for druids who keep Thorns on the tank; ranks 467-9910, auras = every Thorns EffectAura 15). Every warning is on by default for
-  every class (user decision 2026-11-22). Auras: same nil-in-combat rule as below.
+  every class (user decision 2026-11-22). Auras: same nil-in-combat rule as above.
 - Procs (user requests 2026-12-10, `PROCS` + `procWarning` in `Warnings.lua`): proc auras that make the next spell
   free (aura 108 misc 14, -100 %) or instant (misc 10), only what the Forever data (1.60.1.71309) lets a character get:
   `shadow_trance` 17941 (Nightfall 18094; next Shadow Bolt instant, no mana effect - the user remembered "no mana
