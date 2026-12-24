@@ -3,7 +3,8 @@
 isiStatsForever is a character stats addon for **WoW Forever** only. The repo lives in
 `C:\Git\isiStatsForever` (public: `byi77/isiStatsForever`, CurseForge project `1812815`); the game folder
 `C:\World of Warcraft\_forever_\Interface\AddOns\isiStatsForever` only gets the addon files through
-`tools/deploy_local.ps1`. Rules adapted from isiLive; see also `AGENTS.md` and `docs/RULES.md`.
+`tools/deploy_local.ps1`. On the Mac: `/Users/byi/Git/isiStatsForever`, `/Applications/World of Warcraft/_forever_/...`
+and `tools/deploy_local.sh` (`--dry-run` lists the changes). Rules adapted from isiLive; see also `AGENTS.md` and `docs/RULES.md`.
 
 ## Language
 
@@ -574,8 +575,8 @@ Layout 1 (user decision 2026-11-28, mockup in the chat):
 ## Releases and commits
 
 - Never release (tag, CurseForge upload) unless the user explicitly asks.
-- After every commit and every push (release commits included) run `tools/deploy_local.ps1` right
-  away, without asking (user rule 2026-11-22), and compare the installed files with the repo. If
+- After every commit and every push (release commits included) run `tools/deploy_local.ps1` (Mac:
+  `tools/deploy_local.sh`) right away, without asking (user rule 2026-11-22), and compare the installed files with the repo. If
   the TOC's file list changed and WoW is running, don't copy: ask to close WoW first (`/reload`
   does not load new files). The script copies the working tree: say so when it holds uncommitted
   changes. Deploys without a commit or push still need the user's word.
