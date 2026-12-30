@@ -26,6 +26,7 @@ darin.
 - [x] **DPS im Kampf** (2026-12-24, im Spiel nicht angesehen): Der Waffen-DPS bleibt grau, er lässt sich aus geheimen
       Werten nicht rechnen (Begründung in `.claude/rules/values.md`). Dafür zeigt die neue Zeile „Kampf-DPS“ den
       echten DPS live aus Blizzards Damage Meter.
+- [x] „Nicht genug Mana / Wut“ als Text und Ansage abschaltbar (2026-12-30, vom Nutzer im Spiel angesehen).
 - [ ] Im Spiel ansehen: „Kampf-DPS“ läuft im Kampf mit und stimmt mit Blizzards Damage Meter überein.
 
 ### Andere Klassen mit demselben Problem (Spieldaten 1.60.1.71139, SpellEffect + SkillLineAbility)

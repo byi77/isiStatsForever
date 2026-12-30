@@ -6147,6 +6147,40 @@ do
   check(ns.IsRowEnabled("warn_durability"), "warning defaults: back on")
   ns.ResetRows()
 
+  -- "Not enough mana / rage": Blizzard's own switch per message type.
+  do
+    local oldFrame, off, calls = UIErrorsFrame, {}, 0
+    LE_GAME_ERR_OUT_OF_MANA, LE_GAME_ERR_OUT_OF_RAGE, LE_GAME_ERR_OUT_OF_RANGE = 901, 902, 903
+    UIErrorsFrame = {
+      SetMessageTypeEnabled = function(_, messageType, enabled)
+        calls = calls + 1
+        off[messageType] = not enabled
+      end,
+    }
+    check(IsiStatsDB.muteNoPower == true and ns.GetMuteNoPower(), "no power: muted by default")
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "PLAYER_LOGIN")
+    check(off[901] and off[902], "no power: mana and rage off at login")
+    check(off[903] == nil and calls == 2, "no power: other messages untouched")
+    local box = ns.Options.Panel().muteNoPower
+    box.GetChecked = function()
+      return false
+    end
+    box.scripts.OnClick(box)
+    check(IsiStatsDB.muteNoPower == false, "no power: the box saves the choice")
+    check(off[901] == false and off[902] == false, "no power: switched off, both back")
+    box.GetChecked = nil
+    calls = 0
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "PLAYER_LOGIN")
+    check(calls == 0, "no power: setting off, Blizzard's list untouched at login")
+    ns.SetMuteNoPower(true)
+    check(off[901] and off[902], "no power: muted again")
+    ns.SetMuteNoPower(false)
+    UIErrorsFrame = {}
+    ns.SetMuteNoPower(true) -- member missing: no error
+    UIErrorsFrame = oldFrame
+    LE_GAME_ERR_OUT_OF_MANA, LE_GAME_ERR_OUT_OF_RAGE, LE_GAME_ERR_OUT_OF_RANGE = nil, nil, nil
+  end
+
   -- The font setting reaches the cards while the window is closed.
   local W, oldUse, used = ns.Widgets, ns.Widgets.UseFonts, nil
   W.UseFonts = function(modern)
@@ -6175,7 +6209,7 @@ do
   for _, key in ipairs({
     "dock lock headers flash combatHide combatOnly alpha lowWarning combatBanner alertSound",
     "flightTimes flightBar flightLanding flightBarUnknown ilvlTooltip ilvlCharacter ilvlBags bagFree",
-    "ammoRoom lootTooltip repairCost autoRepair destroyChat questLevel chatHistory meterReset",
+    "ammoRoom lootTooltip repairCost autoRepair destroyChat questLevel chatHistory meterReset muteNoPower",
   }) do
     for name in key:gmatch("%S+") do
       check(type(panel[name]) == "table", "settings: switch still there: " .. name)

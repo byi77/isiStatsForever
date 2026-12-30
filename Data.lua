@@ -409,8 +409,16 @@ local function moveRow(rows)
     return -- hidden in combat: the last value stays, greyed out
   end
   local percent = run / BASE_MOVEMENT_SPEED * 100
-  local tip = swim and (L.DESC_MOVE .. "\n\n" .. string.format(L.MOVE_SWIM_FMT, swim / BASE_MOVEMENT_SPEED * 100 + 0.5))
-  addRow(rows, "move", L.MOVE_SPEED, string.format("%d%%", percent + 0.5), percent < 99.5 and "warn" or nil, tip)
+  local swimPercent = swim and math.floor(swim / BASE_MOVEMENT_SPEED * 100 + 0.5)
+  local tip = swimPercent and (L.DESC_MOVE .. "\n\n" .. string.format(L.MOVE_SWIM_FMT, swimPercent))
+  addRow(
+    rows,
+    "move",
+    L.MOVE_SPEED,
+    string.format("%d%%", math.floor(percent + 0.5)),
+    percent < 99.5 and "warn" or nil,
+    tip
+  )
 end
 
 -- DPS of the current (else the last) fight from Blizzard's damage meter: one

@@ -23,6 +23,7 @@ local DEFAULTS = {
   lowWarning = true, -- text in the middle: health or mana at 30 % or less, blinking at 10 %
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
+  muteNoPower = true, -- no "Not enough mana / rage / ..." text and voice of the game (user request 2026-12-30)
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
@@ -343,6 +344,54 @@ end
 function ns.SetLowWarning(value)
   db.lowWarning = value and true or false
   ns.Warnings.CheckLow()
+end
+
+-- The game's red "Not enough mana / rage / energy ..." text and the voice of the
+-- character with it. Blizzard's UIErrorsFrame shows the text and plays the voice
+-- in one place (TryDisplayMessage) and skips both for a message type switched off
+-- with its own SetMessageTypeEnabled. The event itself still reaches addons.
+local NO_POWER_TYPES = {
+  "LE_GAME_ERR_OUT_OF_MANA",
+  "LE_GAME_ERR_OUT_OF_RAGE",
+  "LE_GAME_ERR_OUT_OF_ENERGY",
+  "LE_GAME_ERR_OUT_OF_FOCUS",
+  "LE_GAME_ERR_OUT_OF_COMBO_POINTS",
+  "LE_GAME_ERR_OUT_OF_HEALTH",
+  "LE_GAME_ERR_OUT_OF_SOUL_SHARDS",
+  "LE_GAME_ERR_OUT_OF_POWER_DISPLAY", -- "Not enough %s"
+}
+local noPowerMuted = false -- the types are switched off by us
+
+local function applyMuteNoPower()
+  local mute = db.muteNoPower and true or false
+  if mute == noPowerMuted then
+    return -- never touched while the setting is off
+  end
+  local frame = UIErrorsFrame
+  local setEnabled = type(frame) == "table" and frame.SetMessageTypeEnabled or nil
+  if type(setEnabled) ~= "function" then
+    ns.Log.State("errors", "mute", "on", mute, "types", 0)
+    return
+  end
+  local types = 0
+  for _, name in ipairs(NO_POWER_TYPES) do
+    local messageType = _G[name]
+    if type(messageType) == "number" then
+      ns.Util.call(setEnabled, frame, messageType, not mute)
+      types = types + 1
+    end
+  end
+  noPowerMuted = mute
+  ns.Log.State("errors", "mute", "on", mute, "types", types)
+end
+
+function ns.GetMuteNoPower()
+  return db and db.muteNoPower and true or false
+end
+
+function ns.SetMuteNoPower(value)
+  db.muteNoPower = value and true or false
+  applyMuteNoPower()
 end
 
 function ns.GetRepairCost()
@@ -844,6 +893,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.Vip.Setup()
     ns.Warnings.SetupLow()
     ns.ChatHistory.Setup(db)
+    applyMuteNoPower()
     for _, e in ipairs(REFRESH_EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
@@ -1140,6 +1190,7 @@ SlashCmdList.ISISTATS = function(msg)
     ns.Ammo.Init(db)
     ns.LootLog.Init(db)
     ns.ChatHistory.Setup(db)
+    applyMuteNoPower()
     ns.ItemLevel.UpdateCharacter()
     ns.ItemLevel.UpdateBags()
     ns.Ammo.Update()

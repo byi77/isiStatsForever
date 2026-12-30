@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.15.44 - 2026-12-30
 
+- Added: the game's "Not enough mana / rage / energy ..." text and your character's voice with it are switched off (also focus, combo points, health and soul shards). On by default for everyone; untick "Mute missing mana / rage messages" in the settings (part "other") to bring them back. Other error messages stay.
 - Added: "Fight DPS" - your real damage per second in the current fight (after it: the last one), spells and abilities included, live from Blizzard's damage meter, which must be switched on in the game options. On by default, a row at the end of the attributes. The DPS of the melee and ranged sections stays the calculated weapon DPS and keeps its value from before the fight.
+- Changed: 15 more flight routes with shipped times (102 in total), one time corrected.
 - Fixed: "Hide in combat" and "Show only in combat" did nothing when a fight started.
 - Fixed: flight times flown with Frequent Flier could be stored as normal times when the client does not load its old spell functions.
 

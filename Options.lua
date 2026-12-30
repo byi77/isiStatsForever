@@ -203,6 +203,9 @@ function Options.Sync()
   if panel.meterReset then
     panel.meterReset:SetChecked(ns.GetResetMeterOnJoin())
   end
+  if panel.muteNoPower then
+    panel.muteNoPower:SetChecked(ns.GetMuteNoPower())
+  end
   if panel.combatBanner then
     panel.combatBanner:SetChecked(ns.GetCombatBanner())
   end
@@ -501,6 +504,7 @@ local function build()
     itemLevelBox("questLevel", L.OPT_QUEST_LEVEL, L.TIP_QUEST_LEVEL),
     { "chatHistory", L.OPT_CHAT_HISTORY, ns.ChatHistory.SetArrows, L.TIP_CHAT_HISTORY },
     { "meterReset", L.OPT_METER_RESET, ns.SetResetMeterOnJoin, L.TIP_METER_RESET },
+    { "muteNoPower", L.OPT_MUTE_NO_POWER, ns.SetMuteNoPower, L.TIP_MUTE_NO_POWER },
   })
 
   -- ---- values of the window

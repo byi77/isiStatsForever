@@ -21,3 +21,12 @@ paths:
   at the next frame (`auraUpdate` in Core, the load test flushes via `ns.FlushAuras`); `Data.Collect`
   primes the glancing cache from the skills it already read (`primeSkills`). `/isistats perf` = `C_AddOnProfiler` with
   Blizzard's AddonList formula addon / (application - overall + addon).
+
+## "Not enough mana / rage" off
+
+User request 2026-12-30: the game's text and voice for a missing resource are off by default (`db.muteNoPower`,
+`applyMuteNoPower` in `Core.lua`, at login, on the switch and after `/isistats reset`). Source: `UIErrorsFrame.lua` on branch
+`forever`: `TryDisplayMessage` adds the text and plays the voice (`C_Sound.PlayVocalErrorSound`), both skipped for types
+switched off with `UIErrorsFrame:SetMessageTypeEnabled`. Only resource types (`NO_POWER_TYPES`), not range or cooldown.
+With the setting off Blizzard's list is not touched. `UI_ERROR_MESSAGE` still fires (bounced buffs in `Warnings.lua`).
+Seen working in game by the user 2026-12-30; log line `[errors] mute`.

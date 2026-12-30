@@ -30,6 +30,7 @@
 - **Low health and mana**: at 30% health or mana or less (each on its own, or both) a line rises in the middle of the screen and stays there, bobbing gently, until you recover; at 10% it blinks as well.
 - **Combat banner**: a big text in the middle of the screen when combat starts and ends.
 - **Damage meter reset**: Blizzard's damage meter starts empty in every group you join, at the first fight or after 60 seconds, so short layer-hop groups keep your numbers.
+- **No "Not enough mana / rage"**: the red text and your character's voice when an ability lacks its resource are switched off; other error messages stay. One click in the settings brings them back.
 - **Chat history**: Up / Down in the chat input step through your sent lines, also after a restart.
 - **Leveling**: XP to the next level in thousands, time on this level, the estimated time to the next level and "XP in store", the XP of quests you have finished but not turned in yet (green when turning them in gets you the next level); at level 60 the gold they give instead.
 - **Weapon skills** of every learned weapon type as *current / max*. Skills below the cap are yellow, equipped weapons have a dot.

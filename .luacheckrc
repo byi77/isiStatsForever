@@ -132,6 +132,7 @@ read_globals = {
   "NUM_CHAT_WINDOWS",
   "RequestTimePlayed",
   "Settings",
+  "UIErrorsFrame",
   "UIParent",
   "UnitArmor",
   "UnitAttackBothHands",
