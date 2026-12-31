@@ -6,6 +6,7 @@
 - Changed: the icons for conjured items pause in a fight.
 - Changed: the icons are larger (48 instead of 36 pixels).
 - Added: the icon row has its own place: hold Shift and the left mouse button on an icon and drag it. `/isistats alerts reset` puts it back under the screen warnings.
+- Changed: 2 more flight routes with shipped times (104 in total).
 
 ## 0.15.46 - 2026-12-31
 
