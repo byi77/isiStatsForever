@@ -209,6 +209,9 @@ function Options.Sync()
   if panel.combatBanner then
     panel.combatBanner:SetChecked(ns.GetCombatBanner())
   end
+  if panel.buffsStay then
+    panel.buffsStay:SetChecked(ns.GetBuffsStay())
+  end
   if panel.lowWarning then
     panel.lowWarning:SetChecked(ns.GetLowWarning())
   end
@@ -433,6 +436,7 @@ local function build()
   -- ---- warnings
   group(L.OPT_GROUP_WARNINGS)
   grid({
+    { "buffsStay", L.OPT_BUFFS_STAY, ns.SetBuffsStay, L.TIP_BUFFS_STAY },
     { "lowWarning", L.OPT_LOW_WARNING, ns.SetLowWarning, L.TIP_LOW_WARNING },
     { "combatBanner", L.OPT_COMBAT_BANNER, ns.SetCombatBanner, L.TIP_COMBAT_BANNER },
     { "alertSound", L.OPT_ALERT_SOUND, ns.SetAlertSound, L.TIP_ALERT_SOUND },

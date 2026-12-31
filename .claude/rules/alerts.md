@@ -13,7 +13,7 @@ paths:
   it is kept. The sound only plays with `db.alertSound` (default off, settings checkbox; forced off
   once for every install via `db.alertSoundOff`, user decision 2026-11-28) (`UI.GetAlert` still returns the text while hidden). Exception `sticky` (5th
   `UI.SetAlert` argument, `sticky` field in `Warnings.LIST`): stays on screen without any sound while kept,
-  no 5 s / 180 s cycle - Resurrection Sickness, aura 15007, and the gathering tracking warning (not while dead
+  no 5 s / 180 s cycle - Resurrection Sickness, aura 15007, missing primary buffs (`db.buffsStay`, `warnings.md`) and the gathering tracking warning (not while dead
   or a ghost; user requests 2026-11-29). Fishing pole: one warning per fight
   (no sound series any more). Brief ones via the `notice` / `renotice` fields in `Warnings.LIST`
   (skillup 5 s, since 2026-11-28 once per weapon skill and login - it came at every pull -,

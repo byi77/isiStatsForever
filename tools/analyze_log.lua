@@ -119,6 +119,7 @@ end
 print("\nopen in-game checks:")
 report("alerts placed / moved", "alert", "^place")
 report("alerts moved by drag", "alert", "^moved")
+report("missing class buff stays on screen", "alert", "^%a+_buffs", "sticky=true")
 report("proc aura read (out of combat)", "proc", "aura=true")
 report("proc hidden, next cast free", "proc", "aura=hidden", "free=true")
 report("proc hidden, next cast not free", "proc", "aura=hidden", "free=false")

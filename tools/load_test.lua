@@ -1015,6 +1015,17 @@ do
   end
   after3s("UNIT_INVENTORY_CHANGED")
   check(shown("poison") == nil, "hidden enchant state: no error, no guessing")
+  C_Item.GetWeaponEnchantInfo = function()
+    return { { hasEnchant = false } }
+  end
+  after3s("UNIT_INVENTORY_CHANGED")
+  check(shown("poison") == ns.L.WARN_POISON, "poison gone: text back")
+  C_Item.GetWeaponEnchantInfo = function()
+    return { { hasEnchant = hiddenValue } }
+  end
+  fight(true)
+  check(shown("poison") == nil, "hidden in the fight: a lasting text does not go stale")
+  fight(false)
   issecretvalue = function()
     return false
   end
@@ -1209,7 +1220,9 @@ do
   knownSpells = { [8017] = true, [324] = true }
   enchanted[0] = false
   after3s()
-  check(shown("imbue") == nil, "imbue: only in combat")
+  check(shown("imbue") == ns.L.WARN_IMBUE, "buffs stay (default): imbue also before the fight")
+  ns.SetBuffsStay(false)
+  check(shown("imbue") == nil, "buffs stay off: imbue only in combat")
   check(shown("shaman_buffs") ~= nil, "lightning shield missing out of combat")
   fight(true)
   check(shown("imbue") == ns.L.WARN_IMBUE, "no imbue in combat")
@@ -1217,6 +1230,7 @@ do
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_INVENTORY_CHANGED", "player")
   check(shown("imbue") == nil, "imbued: gone at once")
   fight(false)
+  ns.SetBuffsStay(true)
 
   -- Feedback 2026-12-09: Trueshot Aura was not checked for hunters.
   class = "HUNTER"
@@ -1288,6 +1302,7 @@ do
     GetTime = function()
       return pauseClock
     end
+    ns.SetBuffsStay(false) -- the brief, repeating way
     ns.UI.SetAlert("mage_buffs", nil)
     after3s()
     local function onScreen()
@@ -1321,6 +1336,29 @@ do
     pauseClock = pauseClock + 20
     after3s("UNIT_AURA")
     check(onScreen(), "missing again soon after: a new card, not the old clock")
+    -- User request 2026-12-31: missing primary buffs stay on screen (default on).
+    pauseClock = pauseClock + 20
+    ns.UI.AlertTick()
+    check(not onScreen(), "buffs stay off: gone after its seconds")
+    ns.SetBuffsStay(true)
+    check(onScreen(), "buffs stay switched on: back at once")
+    pauseClock = pauseClock + 100
+    ns.UI.AlertTick()
+    check(onScreen(), "buffs stay: still on screen after minutes")
+    fight(true)
+    check(not onScreen(), "buffs stay: a calm one pauses in the fight")
+    pauseClock = pauseClock + 20
+    fight(false)
+    after3s()
+    check(onScreen(), "buffs stay: back after the fight")
+    ns.SetRowEnabled("warn_mage_buffs", false)
+    check(not onScreen(), "buffs stay: the buff's own switch still turns it off")
+    ns.SetRowEnabled("warn_mage_buffs", true)
+    auras[10157] = {}
+    after3s("UNIT_AURA")
+    check(not onScreen(), "buffs stay: gone once the buff is on")
+    auras = {}
+    after3s("UNIT_AURA")
     GetTime = pauseTime
   end
 
@@ -3080,6 +3118,7 @@ check(IsiStatsDB.combatMode == "always", "combat mode back to always")
 
 -- Combat banner: big fading text on combat start and end.
 check(IsiStatsDB.combatBanner == true, "combat banner on by default")
+check(IsiStatsDB.buffsStay == true, "missing class buffs stay on screen by default")
 ev.scripts.OnEvent(ev, "PLAYER_REGEN_DISABLED")
 check(ns.UI.GetCombatBanner() == ns.L.COMBAT_START, "combat start shown")
 local _, bannerFrame = ns.UI.GetCombatBanner()
@@ -6207,7 +6246,7 @@ do
     check(panel.groups[i].top > panel.groups[i - 1].top, "settings: parts in order")
   end
   for _, key in ipairs({
-    "dock lock headers flash combatHide combatOnly alpha lowWarning combatBanner alertSound",
+    "dock lock headers flash combatHide combatOnly alpha lowWarning combatBanner alertSound buffsStay",
     "flightTimes flightBar flightLanding flightBarUnknown ilvlTooltip ilvlCharacter ilvlBags bagFree",
     "ammoRoom lootTooltip repairCost autoRepair destroyChat questLevel chatHistory meterReset muteNoPower",
   }) do

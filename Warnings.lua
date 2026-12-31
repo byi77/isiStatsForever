@@ -1225,6 +1225,11 @@ end
 --            "good" for procs. It also sets the order on screen (Alerts.lua)
 --   sticky   true: stays on screen without a sound while the cause lasts
 --            (UI.SetAlert sticky; user request 2026-11-29)
+--   primary  true: a buff nobody should set out without (user request
+--            2026-12-31): sticky while the setting "buffsStay" is on (default),
+--            else brief and repeated like the others
+--   prepare  true: a `combat` one that also comes before the fight while
+--            "buffsStay" is on
 --   notice   seconds: shown once for this long while the cause lasts, then
 --            hidden until the cause is gone and comes again (user decision
 --            2026-11-27 for the weapon skill text: once per fight, briefly)
@@ -1439,6 +1444,7 @@ Warnings.LIST = {
     -- off (also with Cheetah / Pack on), only not while the monkey is on; once the
     -- hawk is learned.
     key = "aspect_hawk",
+    primary = true,
     class = "HUNTER",
     alive = true,
     color = "warn",
@@ -1517,6 +1523,7 @@ Warnings.LIST = {
   },
   {
     key = "battle_shout",
+    primary = true,
     class = "WARRIOR",
     combat = true,
     check = function()
@@ -1545,6 +1552,7 @@ Warnings.LIST = {
   },
   {
     key = "poison",
+    primary = true,
     class = "ROGUE",
     alive = true,
     check = function()
@@ -1562,6 +1570,8 @@ Warnings.LIST = {
   },
   {
     key = "imbue",
+    primary = true,
+    prepare = true,
     class = "SHAMAN",
     combat = true,
     alive = true,
@@ -1577,9 +1587,30 @@ Warnings.LIST = {
       return main and L.WARN_IMBUE
     end,
   },
-  { key = "mage_buffs", class = "MAGE", calm = true, alive = true, check = selfBuffsCheck("MAGE") },
-  { key = "priest_buffs", class = "PRIEST", calm = true, alive = true, check = selfBuffsCheck("PRIEST") },
-  { key = "druid_buffs", class = "DRUID", calm = true, alive = true, check = selfBuffsCheck("DRUID") },
+  {
+    key = "mage_buffs",
+    primary = true,
+    class = "MAGE",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("MAGE"),
+  },
+  {
+    key = "priest_buffs",
+    primary = true,
+    class = "PRIEST",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("PRIEST"),
+  },
+  {
+    key = "druid_buffs",
+    primary = true,
+    class = "DRUID",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("DRUID"),
+  },
   {
     key = "druid_thorns",
     class = "DRUID",
@@ -1587,13 +1618,42 @@ Warnings.LIST = {
     alive = true,
     check = selfBuffsCheck("DRUID", "druid_thorns"),
   },
-  { key = "paladin_buffs", class = "PALADIN", calm = true, alive = true, check = selfBuffsCheck("PALADIN") },
-  { key = "shaman_buffs", class = "SHAMAN", calm = true, alive = true, check = selfBuffsCheck("SHAMAN") },
-  { key = "hunter_buffs", class = "HUNTER", calm = true, alive = true, check = selfBuffsCheck("HUNTER") },
-  { key = "warlock_buffs", class = "WARLOCK", calm = true, alive = true, check = selfBuffsCheck("WARLOCK") },
+  {
+    key = "paladin_buffs",
+    primary = true,
+    class = "PALADIN",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("PALADIN"),
+  },
+  {
+    key = "shaman_buffs",
+    primary = true,
+    class = "SHAMAN",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("SHAMAN"),
+  },
+  {
+    key = "hunter_buffs",
+    primary = true,
+    class = "HUNTER",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("HUNTER"),
+  },
+  {
+    key = "warlock_buffs",
+    primary = true,
+    class = "WARLOCK",
+    calm = true,
+    alive = true,
+    check = selfBuffsCheck("WARLOCK"),
+  },
   {
     -- Soul Link talent while a demon is out (user decision 2026-12-13).
     key = "soul_link",
+    primary = true,
     class = "WARLOCK",
     calm = true,
     alive = true,
@@ -1666,6 +1726,7 @@ Warnings.LIST = {
   },
   {
     key = "righteous_fury",
+    primary = true,
     class = "PALADIN",
     alive = true,
     check = function()
@@ -2056,13 +2117,21 @@ local function playerClass()
   return classToken
 end
 
+-- A primary buff's text stays on screen (setting "buffsStay").
+local function stays(warning)
+  return warning.primary == true and ns.GetBuffsStay()
+end
+
 -- What the warning says right now: text, false or nil (unknown); and whether
 -- it is serious (see check above).
 function Warnings.Check(warning, classToken)
   if not forClass(warning, classToken) then
     return false
   end
-  if (warning.combat and not ns.IsInFight()) or (warning.calm and ns.IsInFight()) then
+  local inFight = ns.IsInFight()
+  if warning.combat and not inFight and not (warning.prepare and stays(warning)) then
+    return false
+  elseif warning.calm and inFight then
     return false
   end
   if warning.alive then
@@ -2120,7 +2189,7 @@ local function show(warning, text, serious)
     end
   end
   local color = serious == true and "bad" or warning.color or "warn"
-  ns.UI.SetAlert(key, text, warning.silent, color, warning.sticky)
+  ns.UI.SetAlert(key, text, warning.silent, color, warning.sticky or stays(warning))
 end
 
 -- TRADE_SKILL_SHOW (registered by Core): the profession window opened. Its
@@ -2207,7 +2276,8 @@ function Warnings.Update(now)
       result, serious = Warnings.Check(warning, classToken)
     end
     ns.Log.State("warn", key, "result", result)
-    if warning.calm and result == false and ns.IsInFight() then
+    local hidden = result == nil and stays(warning) -- a lasting text must not go stale
+    if ((warning.calm and result == false) or hidden) and ns.IsInFight() then
       -- paused, not gone: the notice and the alert's clock go on after the fight
       pending[key] = nil
       if ns.UI.PauseAlert then

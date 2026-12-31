@@ -21,6 +21,7 @@ local DEFAULTS = {
   resetMeterOnJoin = true, -- clear Blizzard's damage meter when joining a group
   combatBanner = true, -- big fading text in the middle on combat start and end
   lowWarning = true, -- text in the middle: health or mana at 30 % or less, blinking at 10 %
+  buffsStay = true, -- missing primary buffs (armor, poison, ...) stay on screen (user request 2026-12-31)
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
   muteNoPower = true, -- no "Not enough mana / rage / ..." text and voice of the game (user request 2026-12-30)
@@ -344,6 +345,15 @@ end
 function ns.SetLowWarning(value)
   db.lowWarning = value and true or false
   ns.Warnings.CheckLow()
+end
+
+function ns.GetBuffsStay()
+  return db and db.buffsStay and true or false
+end
+
+function ns.SetBuffsStay(value)
+  db.buffsStay = value and true or false
+  ns.Warnings.Update(true)
 end
 
 -- The game's red "Not enough mana / rage / energy ..." text and the voice of the

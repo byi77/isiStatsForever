@@ -350,6 +350,13 @@ function UI.SetAlert(key, text, silent, color, sticky)
       -- gone while paused (in the fight): a later alert starts anew (audit
       -- 2026-12-17: it took the old clock and did not show)
       UI.alertPaused[key] = nil
+    elseif (alertSticky[key] or false) ~= (sticky or false) then
+      -- the setting "buffsStay" was switched: stays now, or 5 s from now on
+      alertSticky[key] = sticky or nil
+      alertSilent[key] = silent or sticky or nil
+      alertSince[key] = alertNow()
+      startAlertClock()
+      drawAlerts()
     end
     return
   end

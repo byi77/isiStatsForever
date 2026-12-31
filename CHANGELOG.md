@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: "Missing class buffs stay on screen" - the reminder for a missing primary buff of your class no longer goes away after 5 seconds, it stays silently until the buff is on: mage armor / Arcane Intellect, Inner Fire / Fortitude, Mark of the Wild, paladin aura / blessing / Righteous Fury, Lightning Shield, weapon imbue, poisons, Aspect of the Hawk, Trueshot Aura, Demon Skin / Armor, Soul Link, and Battle Shout in combat. On by default for everyone; switch it off in the settings (part "warnings") for the old 5 seconds every 3 minutes. Each buff keeps its own switch.
+- Changed: the shaman's missing weapon imbue is now also shown before the fight (only in combat when the new setting is off).
+
 ## 0.15.44 - 2026-12-30
 
 - Added: the game's "Not enough mana / rage / energy ..." text and your character's voice with it are switched off (also focus, combo points, health and soul shards). On by default for everyone; untick "Mute missing mana / rage messages" in the settings (part "other") to bring them back. Other error messages stay.
