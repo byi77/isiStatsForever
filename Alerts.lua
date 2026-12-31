@@ -33,7 +33,7 @@ local ALERT_GAP = 2
 local ALERT_IN, ALERT_OUT = 0.25, 0.5 -- fade seconds
 local ALERT_RISE = 10 -- px a card slides up while it fades in
 local ALERT_GLIDE = 12 -- how fast a card moves to its new place
-local ICON_SIZE, ICON_GAP, ICON_EDGE, ICON_SLOT_H = 36, 10, 2, 54 -- icon row (missing buffs, procs)
+local ICON_SIZE, ICON_GAP, ICON_EDGE, ICON_SLOT_H = 48, 12, 2, 66 -- icon row (missing buffs, procs)
 local ALERT_FALLBACK_Y = -156
 local ALERT_SHOW = 5
 local ALERT_REPEAT = 180
@@ -204,7 +204,15 @@ function animateAlerts(self, elapsed)
     end
     local rise = card.target == 1 and (1 - smooth(card.cur)) * ALERT_RISE or 0
     card:SetAlpha(smooth(card.cur))
-    card:SetPoint("BOTTOM", self, "BOTTOM", 0, card.y - rise)
+    local x, y
+    if card.icons then
+      x, y = UI.IconRow.place(card)
+    end
+    if x then
+      card:SetPoint("BOTTOM", UIParent, "BOTTOM", x, y - rise)
+    else
+      card:SetPoint("BOTTOM", self, "BOTTOM", 0, card.y - rise)
+    end
     if card.icons then
       UI.IconRow.sync(card) -- no time bar, but buttons
     elseif card.sticky then
@@ -215,7 +223,9 @@ function animateAlerts(self, elapsed)
     if card.cur <= 0 and card.target == 0 then
       card:Hide()
       self.cards[key] = nil
-      if not card.icons then -- the icon row is kept as self.iconRow
+      if card.icons then -- the icon row is kept as self.iconRow
+        UI.IconRow.drop()
+      else
         self.pool[#self.pool + 1] = card
       end
     else
@@ -244,12 +254,95 @@ function IconRow.tooltip(owner, data, clickable)
   else
     GameTooltip:SetSpellByID(data.spell)
   end
+  local hint
   if clickable then
-    addHints(GameTooltip, data.hint or (data.item and L.ICON_CLICK_POISON) or L.ICON_CLICK_CAST)
+    hint = data.hint or (data.item and L.ICON_CLICK_POISON) or L.ICON_CLICK_CAST
   elseif data.slot and not data.item then
-    addHints(GameTooltip, L.ICON_NO_POISON)
+    hint = L.ICON_NO_POISON
   end
+  addHints(GameTooltip, (hint and hint .. "\n" or "") .. L.ICON_MOVE_TIP)
   GameTooltip:Show()
+end
+
+-- Shift + left button held on an icon drags the whole row (user request
+-- 2026-12-31; the same gesture as the flight bar). Its own place,
+-- IsiStatsDB.iconPos = { x, y } of the row's bottom center from the bottom center
+-- of the screen; false = lowest slot of the alerts. The row follows the cursor
+-- by hand: no StartMoving, so it does not matter which frame got the click or
+-- that a fight hides the buttons meanwhile.
+function IconRow.shiftDown()
+  return type(IsShiftKeyDown) == "function" and IsShiftKeyDown() == true
+end
+
+function IconRow.cursor()
+  local x, y = GetCursorPosition()
+  local scale = UIParent:GetEffectiveScale()
+  return x / scale, y / scale
+end
+
+-- Own place of the row, kept on the screen; nil = in the alerts' lowest slot.
+function IconRow.place(row)
+  local drag = IconRow.drag
+  local pos = drag and drag.pos or IsiStatsDB and IsiStatsDB.iconPos
+  if type(pos) ~= "table" or not pos[1] or not pos[2] then
+    return nil
+  end
+  local side = math.max(0, (UIParent:GetWidth() - (row.width or 0)) / 2)
+  local top = math.max(0, UIParent:GetHeight() - ICON_SLOT_H)
+  return math.max(-side, math.min(side, pos[1])), math.max(0, math.min(top, pos[2]))
+end
+
+function IconRow.grab(_, button)
+  local row = IconRow.row
+  if button ~= "LeftButton" or IconRow.drag or not row or not IconRow.shiftDown() then
+    return
+  end
+  local center, bottom, middle = row:GetCenter(), row:GetBottom(), UIParent:GetCenter()
+  if not center or not bottom or not middle then
+    return
+  end
+  local x, y = IconRow.cursor()
+  IconRow.drag = { x = x, y = y, fromX = center - middle, fromY = bottom }
+  GameTooltip:Hide()
+  IconRow.hideButtons()
+end
+
+-- Every frame while dragging; ends it when the button is up.
+function IconRow.follow()
+  local drag = IconRow.drag
+  if not IsMouseButtonDown("LeftButton") then
+    IconRow.drop()
+    return
+  end
+  local x, y = IconRow.cursor()
+  local dx, dy = x - drag.x, y - drag.y
+  if drag.pos or math.abs(dx) + math.abs(dy) >= 3 then -- a mere click does not move it
+    drag.pos = { drag.fromX + dx, drag.fromY + dy }
+  end
+end
+
+function IconRow.drop()
+  local drag = IconRow.drag
+  if not drag then
+    return
+  end
+  if drag.pos and IsiStatsDB then
+    IsiStatsDB.iconPos = { IconRow.place(IconRow.row) }
+    ns.Log.Add("alert", "icons moved", "pos", IsiStatsDB.iconPos)
+  end
+  IconRow.drag = nil
+  IconRow.listen()
+  IconRow.redraw() -- the cards take the free slot
+end
+
+-- The icons let clicks through to the game world, except while shift is down.
+function IconRow.listen()
+  if IconRow.row and not IconRow.drag then
+    local shift = IconRow.shiftDown()
+    for _, icon in ipairs(IconRow.row.icons) do
+      icon:SetMouseClickEnabled(shift)
+    end
+  end
 end
 
 -- The click needs a secure button, which can neither be shown, hidden nor moved
@@ -275,6 +368,7 @@ function IconRow.newButton()
   button:SetSize(ICON_SIZE, ICON_SIZE)
   button:RegisterForClicks("AnyUp", "AnyDown") -- the template picks one by the game's key-down setting
   button:SetAttribute("unit", "player")
+  button:SetScript("OnMouseDown", IconRow.grab)
   button:SetScript("OnEnter", function(self)
     IconRow.tooltip(self, self.data, true)
   end)
@@ -286,6 +380,10 @@ end
 
 -- Every frame while the row is up: puts the buttons where the icons are.
 function IconRow.sync(row)
+  if IconRow.drag then
+    IconRow.follow()
+    return
+  end
   if type(InCombatLockdown) == "function" and InCombatLockdown() then
     return
   end
@@ -313,7 +411,8 @@ function IconRow.sync(row)
       local button = IconRow.buttons[n] or IconRow.newButton()
       IconRow.buttons[n] = button
       button.data = data
-      button:SetAttribute("*type1", data.item and "item" or "spell")
+      -- "type1", not "*type1": with shift down (dragging) a click casts nothing.
+      button:SetAttribute("type1", data.item and "item" or "spell")
       button:SetAttribute("spell", data.cast)
       button:SetAttribute("item", data.item and "item:" .. data.item or nil)
       button:SetAttribute("target-slot", data.item and data.slot or nil)
@@ -339,9 +438,10 @@ function IconRow.newIcon(row)
   icon.label:SetPoint("TOP", icon, "BOTTOM", 0, -2)
   icon.label:SetShadowOffset(1, -1)
   icon.label:SetShadowColor(0, 0, 0, 1)
-  -- Tooltip also in a fight; clicks go through to the game world.
+  -- Tooltip also in a fight; clicks go through to the game world (IconRow.listen).
   icon:EnableMouse(true)
-  icon:SetMouseClickEnabled(false)
+  icon:SetMouseClickEnabled(IconRow.shiftDown())
+  icon:SetScript("OnMouseDown", IconRow.grab)
   icon:SetScript("OnEnter", function(self)
     IconRow.tooltip(self, self.data, false)
   end)
@@ -360,11 +460,16 @@ local function drawIconRow(names)
     row = CreateFrame("Frame", nil, alerts)
     row:SetHeight(ICON_SLOT_H)
     row.icons = {}
-    alerts.iconRow = row
+    alerts.iconRow, IconRow.row = row, row
     local watch = CreateFrame("Frame")
     pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_DISABLED")
     pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_ENABLED")
+    pcall(watch.RegisterEvent, watch, "MODIFIER_STATE_CHANGED")
     watch:SetScript("OnEvent", function(_, event)
+      if event == "MODIFIER_STATE_CHANGED" then
+        IconRow.listen()
+        return
+      end
       IconRow.fight = event == "PLAYER_REGEN_DISABLED"
       IconRow.hideButtons() -- the lockdown only starts after this event
     end)
@@ -398,6 +503,7 @@ local function drawIconRow(names)
     row.icons[i]:Hide()
   end
   row.count, row.sig = n, table.concat(sigs, ",")
+  row.width = width
   row:SetWidth(width)
   local x = 0
   for i = 1, n do
@@ -445,7 +551,8 @@ local function drawAlerts()
     card.target = 0
   end
   drawIconRow(iconKeys)
-  local above = #iconKeys > 0 and ICON_SLOT_H or 0 -- the cards start over the icon row
+  -- The cards start over the icon row, unless it has its own place.
+  local above = #iconKeys > 0 and not (IsiStatsDB and IsiStatsDB.iconPos) and ICON_SLOT_H or 0
   for i, name in ipairs(keys) do
     local card = alerts.cards[name]
     local slotY = (i - 1) * ALERT_LINE_H + above
@@ -464,6 +571,8 @@ local function drawAlerts()
     alerts:Show()
   end
 end
+
+IconRow.redraw = drawAlerts
 
 -- For the load test: the texts on screen (fading in or shown), bottom first.
 function UI.AlertsShown()

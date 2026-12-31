@@ -24,6 +24,7 @@ local DEFAULTS = {
   buffsStay = true, -- missing primary buffs (armor, poison, ...) stay on screen (user request 2026-12-31)
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
+  iconPos = false, -- { x, y } of the icon row after a shift drag (IconRow.place), false = under the screen alerts
   muteNoPower = true, -- no "Not enough mana / rage / ..." text and voice of the game (user request 2026-12-30)
   versionCheck = true, -- tell guild and group the own version, notice for a newer one (Version.lua)
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
@@ -325,10 +326,12 @@ function ns.SetAlertSound(value)
   db.alertSound = value and true or false
 end
 
--- Screen alerts back to their default place (on top of the raid warnings).
+-- Screen alerts back to their default place (on top of the raid warnings),
+-- the icon row back under them.
 function ns.ResetAlertPosition()
-  db.alertPos = false
+  db.alertPos, db.iconPos = false, false
   ns.UI.PlaceAlerts()
+  ns.UI.IconRow.redraw()
 end
 
 function ns.GetCombatBanner()

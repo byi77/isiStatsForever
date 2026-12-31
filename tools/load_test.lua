@@ -1496,7 +1496,79 @@ do
           row.buttons[1].attributes.spell == 168 and row.buttons[2].attributes.spell == 10157,
           "they cast the buffs"
         )
-        check(row.buttons[1].attributes["*type1"] == "spell", "left click casts")
+        check(row.buttons[1].attributes.type1 == "spell", "left click casts")
+        check(row.buttons[1].attributes["*type1"] == nil, "a shift click casts nothing")
+        -- User request 2026-12-31: shift + left button held drags the row.
+        do
+          local frame = ns.UI.AlertIconFrame()
+          local saved = { GetCursorPosition, IsShiftKeyDown, IsMouseButtonDown }
+          local screen = {}
+          for _, name in ipairs({ "GetWidth", "GetHeight", "GetCenter", "GetEffectiveScale" }) do
+            screen[name] = rawget(UIParent, name) or false
+          end
+          local mouse, down, shift = { 500, 600 }, true, false
+          GetCursorPosition = function()
+            return mouse[1], mouse[2]
+          end
+          IsShiftKeyDown = function()
+            return shift
+          end
+          IsMouseButtonDown = function()
+            return down
+          end
+          UIParent.GetWidth, UIParent.GetHeight =
+            function()
+              return 1000
+            end, function()
+              return 800
+            end
+          UIParent.GetCenter, UIParent.GetEffectiveScale =
+            function()
+              return 500, 400
+            end, function()
+              return 1
+            end
+          frame.GetCenter, frame.GetBottom =
+            function()
+              return 500, 610
+            end, function()
+              return 600
+            end
+          local point
+          frame.SetPoint = function(_, ...)
+            point = { ... }
+          end
+          local grab = row.buttons[1].scripts.OnMouseDown
+          grab(row.buttons[1], "LeftButton")
+          check(row.drag == nil, "icon row: no drag without shift")
+          shift = true
+          grab(row.buttons[1], "LeftButton")
+          check(row.drag and not row.buttons[1].shown, "icon row: shift + left button grabs it")
+          down = false
+          placeIcons()
+          check(IsiStatsDB.iconPos == false, "icon row: a mere shift click moves nothing")
+          down = true
+          grab(frame.icons[1], "LeftButton")
+          mouse = { 400, 300 }
+          placeIcons()
+          check(point[2] == UIParent and point[4] == -100 and point[5] == 300, "icon row: follows the mouse")
+          down = false
+          placeIcons()
+          local pos = IsiStatsDB.iconPos
+          check(not row.drag and pos and pos[1] == -100 and pos[2] == 300, "icon row: the drop saves the place")
+          check(row.buttons[1].shown, "icon row: clickable again after the drop")
+          IsiStatsDB.iconPos = { 5000, -50 }
+          placeIcons()
+          check(point[4] < 500 and point[5] == 0, "icon row: kept on the screen")
+          SlashCmdList.ISISTATS("alerts reset")
+          placeIcons()
+          check(IsiStatsDB.iconPos == false and point[2] ~= UIParent, "icon row: reset puts it back")
+          GetCursorPosition, IsShiftKeyDown, IsMouseButtonDown = saved[1], saved[2], saved[3]
+          for name, fn in pairs(screen) do
+            UIParent[name] = fn or nil
+          end
+          frame.GetCenter, frame.GetBottom, frame.SetPoint = nil, nil, nil
+        end
         knownSpells[23028], knownSpells[6117] = true, true
         after3s("UNIT_AURA")
         placeIcons()

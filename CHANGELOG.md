@@ -4,6 +4,8 @@
 
 - Changed: the icons for missing conjured water, food, mana gem and healthstone, for own buffs running out and for a missing Thorns stay on screen until it is done, like the missing class buffs (before: 20 or 5 seconds). With "Missing class buffs stay on screen" off they are brief as before.
 - Changed: the icons for conjured items pause in a fight.
+- Changed: the icons are larger (48 instead of 36 pixels).
+- Added: the icon row has its own place: hold Shift and the left mouse button on an icon and drag it. `/isistats alerts reset` puts it back under the screen warnings.
 
 ## 0.15.46 - 2026-12-31
 

@@ -204,6 +204,7 @@ read_globals = {
   "GetNumRoutes",
   "IsControlKeyDown",
   "IsShiftKeyDown",
+  "IsMouseButtonDown",
   "Enum",
   "TaxiRequestEarlyLanding",
   "TakeTaxiNode",
