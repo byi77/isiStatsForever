@@ -1336,7 +1336,7 @@ end
 -- (a 5 minute blessing would warn at every cast; auras and aspects without an
 -- end never do). The 30 s ticker in Core notices the time passing.
 local EXPIRE_SOON = 300
-local ICON_NOTICE = 20 -- seconds a brief notice with clickable icons stays (time to click)
+local ICON_NOTICE = 20 -- seconds such a notice shows while "buffsStay" is off (time to click)
 
 local function expiringCheck()
   local _, classToken = call(UnitClass, "player")
@@ -1398,7 +1398,7 @@ end
 --            (UI.SetAlert sticky; user request 2026-11-29)
 --   primary  true: a buff nobody should set out without (user request
 --            2026-12-31): sticky while the setting "buffsStay" is on (default),
---            else brief and repeated like the others
+--            else brief and repeated like the others (or its `notice`)
 --   prepare  true: a `combat` one that also comes before the fight while
 --            "buffsStay" is on
 --   notice   seconds: shown once for this long while the cause lasts, then
@@ -1802,6 +1802,7 @@ Warnings.LIST = {
   },
   {
     key = "druid_thorns",
+    primary = true,
     class = "DRUID",
     calm = true,
     alive = true,
@@ -1896,6 +1897,7 @@ Warnings.LIST = {
   {
     -- Yellow, silent, 10 s once per buff run; again when another one joins.
     key = "buffs_expiring",
+    primary = true,
     classes = {
       MAGE = true,
       PRIEST = true,
@@ -1989,6 +1991,8 @@ Warnings.LIST = {
     -- Like the reagents a brief notice, again only when the text changes (one
     -- runs out, another gets low); eating or drinking changes nothing.
     key = "conjured",
+    primary = true,
+    calm = true, -- nothing to conjure in a fight
     classes = { MAGE = true, WARLOCK = true },
     notice = ICON_NOTICE,
     renotice = true,
@@ -2414,7 +2418,7 @@ end
 -- new text with `renotice`), then hidden while the cause lasts.
 local function show(warning, text, serious, spells)
   local key = warning.key
-  if warning.notice then
+  if warning.notice and not stays(warning) then
     local t = clock()
     if not noticeEnd[key] or (warning.renotice and noticeText[key] ~= text) then
       noticeEnd[key], noticeText[key] = t + warning.notice, text

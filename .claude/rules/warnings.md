@@ -27,7 +27,8 @@ paths:
   every class (user decision 2026-11-22). Auras: same nil-in-combat rule as above.
 - Primary buffs stay (user request 2026-12-31: "dauerhaft gemeldet", switchable, default on): `primary` entries in
   `Warnings.LIST` are sticky while `db.buffsStay` is on (`stays()`), else 5 s / 180 s as before. Primary: all `*_buffs`,
-  `poison`, `imbue`, `soul_link`, `righteous_fury`, `aspect_hawk`, `battle_shout`; not `druid_thorns` (often on the tank). `imbue` has
+  `poison`, `imbue`, `soul_link`, `righteous_fury`, `aspect_hawk`, `battle_shout`,
+  `druid_thorns` (own switch for druids with Thorns on the tank), `buffs_expiring`, `conjured` (`calm`; user 2026-12-31). Reagents stay a brief text (user 2026-12-08: came too often). `imbue` has
   `prepare`: with the setting on also before the fight. Unknown (nil) in a fight pauses a lasting text, so it cannot go stale.
   They appear after 1 s instead of 3 (user request 2026-12-31, `delayOf`), within 5 s of a loading screen after 3 s.
   Battle Shout stays combat only (2 min, needs rage). Shields: Water / Earth Shield have AcquireMethod 3 (never learned,

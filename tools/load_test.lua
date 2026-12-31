@@ -1169,6 +1169,22 @@ do
     shown("conjured") == L.WARN_CONJURED_FMT:format(L.CONJ_WATER_LOW .. ", " .. L.CONJ_MANA_GEM_NONE),
     "mage: 3 water is low, mana gem known and missing"
   )
+  do -- user 2026-12-31: stays until conjured, pauses in a fight
+    local oldTime, later = GetTime, 50000
+    GetTime = function()
+      return later
+    end
+    after3s()
+    later = later + 600
+    after3s()
+    check(shown("conjured") ~= nil, "conjured: still there after minutes")
+    fight(true)
+    check(shown("conjured") == nil, "conjured: not in a fight")
+    fight(false)
+    after3s()
+    check(shown("conjured") ~= nil, "conjured: back after the fight")
+    GetTime = oldTime
+  end
   do
     local _, _, icons = ns.Warnings.Check(findWarning("conjured"), "MAGE")
     check(#icons == 2 and icons[1].cast == 5504 and icons[2].cast == 759, "conjured: a click conjures each")
@@ -1556,6 +1572,10 @@ do
     check(#icons == 1 and icons[1].label == "Arkane Intelligenz 4 min", "running out: name and minutes")
     check(icons[1].spell == 10157, "running out: its icon")
   end
+  now = now + 60
+  after3s("UNIT_AURA")
+  check(shown("buffs_expiring") == expiring, "running out: stays until renewed")
+  ns.SetBuffsStay(false) -- the brief way from here on
   local runningOut = auras[10157]
   auras[10157] = nil -- hidden in combat
   fight(true)
@@ -1565,6 +1585,8 @@ do
   fight(false)
   after3s("UNIT_AURA")
   check(shown("buffs_expiring") == nil, "running out: not again after a fight")
+  ns.SetBuffsStay(true)
+  check(shown("buffs_expiring") == expiring, "buffs stay on again: back")
   auras[10157].duration = 300
   after3s("UNIT_AURA")
   check(shown("buffs_expiring") == nil, "a 5 minute buff never warns")

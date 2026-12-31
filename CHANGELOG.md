@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Changed: the icons for missing conjured water, food, mana gem and healthstone, for own buffs running out and for a missing Thorns stay on screen until it is done, like the missing class buffs (before: 20 or 5 seconds). With "Missing class buffs stay on screen" off they are brief as before.
+- Changed: the icons for conjured items pause in a fight.
+
 ## 0.15.46 - 2026-12-31
 
 - Changed: missing class buffs are shown as spell icons in one row instead of text (poisons, armor, Lightning Shield, blessings, ...), under the other screen warnings. They no longer take one of the four warning places. The name stands under each icon, the mouse shows the tooltip, and out of combat a left click casts the buff (highest rank, the kind you cast last, never the group version) or puts a poison from your bags on the bare weapon. They appear 1 second after the buff is gone (3 before; still 3 right after a loading screen).
