@@ -33,7 +33,7 @@ local ALERT_GAP = 2
 local ALERT_IN, ALERT_OUT = 0.25, 0.5 -- fade seconds
 local ALERT_RISE = 10 -- px a card slides up while it fades in
 local ALERT_GLIDE = 12 -- how fast a card moves to its new place
-local ICON_SIZE, ICON_GAP, ICON_EDGE = 36, 6, 1 -- icon row (missing buffs)
+local ICON_SIZE, ICON_GAP, ICON_EDGE = 36, 6, 2 -- icon row (missing buffs, procs)
 local ALERT_FALLBACK_Y = -156
 local ALERT_SHOW = 5
 local ALERT_REPEAT = 180
@@ -227,8 +227,9 @@ function animateAlerts(self, elapsed)
   end
 end
 
--- Missing buffs as one row of spell icons (user request 2026-12-31: icons instead
--- of text) in the lowest slot, under the cards; it fades like a card and takes
+-- Missing buffs (yellow edge) and ready procs (green edge, first) as one row of
+-- spell icons (user requests 2026-12-31: icons instead of text) in the lowest
+-- slot, under the cards; it fades like a card and takes
 -- none of the ALERT_MAX places.
 local function drawIconRow(names)
   local row = alerts.iconRow

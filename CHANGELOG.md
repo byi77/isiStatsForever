@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed: missing class buffs are shown as spell icons in one row instead of text (poisons, armor, Lightning Shield, blessings, ...), under the other screen warnings. They no longer take one of the four warning places.
+- Changed: ready procs (Clearcasting, Shadow Trance, Missile Barrage, Holy Purpose) are shown as spell icons in the same row, with a green edge; missing buffs have a yellow edge.
 
 ## 0.15.45 - 2026-12-31
 

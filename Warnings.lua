@@ -1385,7 +1385,7 @@ local function procWarning(key, class)
     silent = true,
     color = "good",
     check = function()
-      return procOn(PROCS[key]) and L["WARN_" .. key:upper()] or false
+      return procOn(PROCS[key]) and L["WARN_" .. key:upper()] or false, nil, { PROCS[key].auras[1] }
     end,
   }
 end

@@ -558,6 +558,20 @@ do
   auras[12536] = {}
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("clearcast_mage") == ns.L.WARN_CLEARCAST_MAGE, "mage clearcasting: text at once")
+  do -- user request 2026-12-31: the icon instead of the text
+    local oldSpell, oldAura = C_Spell, auras[12536]
+    auras[12536] = nil
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+    C_Spell = setmetatable({
+      GetSpellTexture = function(id)
+        return id + 100000
+      end,
+    }, { __index = oldSpell })
+    auras[12536] = oldAura
+    StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
+    check(ns.UI.AlertIconsShown()[1] == 112536, "mage clearcasting: its icon")
+    C_Spell = oldSpell
+  end
   auras[12536] = nil
   StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
   check(shown("clearcast_mage") == nil, "mage clearcasting used: gone")
