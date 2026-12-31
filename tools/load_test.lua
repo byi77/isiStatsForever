@@ -570,6 +570,7 @@ do
     auras[12536] = oldAura
     StubFrames[1].scripts.OnEvent(StubFrames[1], "UNIT_AURA", "player")
     check(ns.UI.AlertIconsShown()[1] == 112536, "mage clearcasting: its icon")
+    check(ns.UI.AlertIconNames()[1] == ns.L.PROC_FREE_NOW, "mage clearcasting: the call under its icon")
     C_Spell = oldSpell
   end
   auras[12536] = nil
@@ -1008,6 +1009,13 @@ do
     return (slot == 16 and inv.main) or (slot == 17 and inv.off) or (slot == 18 and inv.ranged) or nil
   end
 
+  local function findWarning(key)
+    for _, warning in ipairs(ns.Warnings.LIST) do
+      if warning.key == key then
+        return warning
+      end
+    end
+  end
   class = "ROGUE"
   ns.ResetRows()
   knownSpells = { [2842] = true }
@@ -1016,6 +1024,33 @@ do
   enchanted[0] = true
   after3s("UNIT_INVENTORY_CHANGED")
   check(shown("poison") == ns.L.WARN_POISON, "off hand still without poison")
+  do -- the icons: one per bare hand, a click uses the poison from the bags
+    local oldSpell = C_Spell
+    C_Spell = setmetatable({
+      GetSpellTexture = function(id)
+        return id
+      end,
+    }, { __index = oldSpell })
+    local function bare()
+      local _, _, icons = ns.Warnings.Check(findWarning("poison"), "ROGUE")
+      return icons
+    end
+    check(#bare() == 1 and bare()[1].slot == 17 and bare()[1].item == nil, "off hand bare, no poison in the bags")
+    items[2892], items[6947] = 1, 1
+    check(bare()[1].item == 6947, "no choice yet: instant poison")
+    ns.Warnings.OnCastSent(2823)
+    enchanted[1] = true
+    ns.Warnings.OnCastDone(2823)
+    after3s("UNIT_INVENTORY_CHANGED")
+    enchanted[1] = false
+    check(bare()[1].item == 2892, "deadly poison was put on the off hand: again")
+    enchanted[0] = false
+    check(#bare() == 2 and bare()[1].item == 6947, "the main hand keeps its own choice")
+    enchanted[0] = true
+    items[2892], items[6947] = nil, nil
+    IsiStatsCharDB.buffChoice = nil
+    C_Spell = oldSpell
+  end
   enchanted[1] = true
   after3s("UNIT_INVENTORY_CHANGED")
   check(shown("poison") == nil, "both poisoned: fine")
@@ -1134,6 +1169,15 @@ do
     shown("conjured") == L.WARN_CONJURED_FMT:format(L.CONJ_WATER_LOW .. ", " .. L.CONJ_MANA_GEM_NONE),
     "mage: 3 water is low, mana gem known and missing"
   )
+  do
+    local _, _, icons = ns.Warnings.Check(findWarning("conjured"), "MAGE")
+    check(#icons == 2 and icons[1].cast == 5504 and icons[2].cast == 759, "conjured: a click conjures each")
+    check(icons[1].label == L.CONJ_WATER_LOW and icons[2].label == L.CONJ_MANA_GEM_NONE, "conjured: what is missing")
+    knownSpells[5505] = true
+    _, _, icons = ns.Warnings.Check(findWarning("conjured"), "MAGE")
+    check(icons[1].cast == 5505, "conjured: the highest known rank")
+    knownSpells[5505] = nil
+  end
   items[8079], items[8008] = 2, 1 -- a higher rank's water and gem count too
   after3s()
   check(shown("conjured") == nil, "mage: 5 water of two ranks and a gem: fine")
@@ -1378,6 +1422,98 @@ do
       local icons = ns.UI.AlertIconsShown()
       check(#icons == 2 and icons[1] == 100168 and icons[2] == 110157, "missing buffs: armor and intellect icons")
       check(not onScreen(), "missing buffs: no text card")
+      do -- 1 s after the buff is gone, 3 s right after a loading screen
+        local savedTimer, waits = C_Timer, {}
+        local function waitAfterLoss()
+          ns.UI.SetAlert("mage_buffs", nil)
+          waits = {}
+          ns.Warnings.Update()
+          return waits[1]
+        end
+        C_Timer = {
+          After = function(seconds)
+            waits[#waits + 1] = seconds
+          end,
+        }
+        pauseClock = pauseClock + 100
+        check(waitAfterLoss() == 1, "missing buff: shown after 1 s")
+        auras = { [10157] = {}, [168] = {} }
+        ns.Warnings.Update() -- on again: the waiting one is dropped
+        auras = {}
+        ns.Warnings.OnLoading()
+        check(waitAfterLoss() == 3, "missing buff after a loading screen: 3 s")
+        auras = { [10157] = {}, [168] = {} }
+        ns.Warnings.Update()
+        auras = {}
+        pauseClock = pauseClock + 100
+        C_Timer = savedTimer
+        after3s("UNIT_AURA")
+      end
+      -- User request 2026-12-31: click casts it (secure buttons over the icons).
+      do
+        local row = ns.UI.IconRow
+        local realCreate = CreateFrame
+        CreateFrame = function(...)
+          local f = realCreate(...)
+          f.attributes = {}
+          f.SetAttribute = function(self, key, value)
+            self.attributes[key] = value
+          end
+          return f
+        end
+        local function placeIcons()
+          local frame = ns.UI.AlertIconFrame()
+          for i = 1, frame.count do
+            frame.icons[i].GetBottom = function()
+              return 700
+            end
+          end
+          ns.UI.FinishAlertFades()
+          ns.UI.FinishAlertFades()
+        end
+        for _, name in ipairs({ "168", "10157" }) do
+          check(table.concat(ns.UI.AlertIconNames(), " "):find("#" .. name, 1, true), "icon name: " .. name)
+        end
+        placeIcons()
+        check(#row.buttons == 2 and row.buttons[1].shown and row.buttons[2].shown, "icon buttons: there")
+        check(
+          row.buttons[1].attributes.spell == 168 and row.buttons[2].attributes.spell == 10157,
+          "they cast the buffs"
+        )
+        check(row.buttons[1].attributes["*type1"] == "spell", "left click casts")
+        knownSpells[23028], knownSpells[6117] = true, true
+        after3s("UNIT_AURA")
+        placeIcons()
+        check(row.buttons[2].attributes.spell == 10157, "never the group version (reagent)")
+        -- The kind cast last on oneself: Frost Armor instead of the later Mage Armor.
+        check(row.buttons[1].attributes.spell == 6117, "before any cast: the highest of the list")
+        auras[168] = {}
+        ns.Warnings.OnCastDone(168)
+        after3s("UNIT_AURA")
+        auras = {}
+        after3s("UNIT_AURA")
+        placeIcons()
+        check(row.buttons[1].attributes.spell == 168, "the armor cast last")
+        IsiStatsCharDB.buffChoice = nil
+        knownSpells = { [10157] = true, [168] = true }
+        after3s("UNIT_AURA")
+        -- In a lockdown nothing of a secure button may be touched.
+        local savedLock = InCombatLockdown
+        InCombatLockdown = function()
+          return true
+        end
+        for _, button in ipairs(row.buttons) do
+          button.Hide = function()
+            check(false, "secure button hidden in combat")
+          end
+          button.Show, button.SetAttribute = button.Hide, button.Hide
+        end
+        placeIcons()
+        row.hideButtons()
+        InCombatLockdown = savedLock
+        row.buttons, row.placed = {}, nil
+        CreateFrame = realCreate
+      end
       auras[168] = {}
       after3s("UNIT_AURA")
       icons = ns.UI.AlertIconsShown()
@@ -1415,6 +1551,11 @@ do
   auras[10157].expirationTime = now + 200
   after3s("UNIT_AURA")
   check(shown("buffs_expiring") == expiring, "arcane intellect under 5 min: notice")
+  do
+    local _, _, icons = ns.Warnings.Check(findWarning("buffs_expiring"), "MAGE")
+    check(#icons == 1 and icons[1].label == "Arkane Intelligenz 4 min", "running out: name and minutes")
+    check(icons[1].spell == 10157, "running out: its icon")
+  end
   local runningOut = auras[10157]
   auras[10157] = nil -- hidden in combat
   fight(true)
@@ -6288,7 +6429,7 @@ do
   for _, key in ipairs({
     "dock lock headers flash combatHide combatOnly alpha lowWarning combatBanner alertSound buffsStay",
     "flightTimes flightBar flightLanding flightBarUnknown ilvlTooltip ilvlCharacter ilvlBags bagFree",
-    "ammoRoom lootTooltip repairCost autoRepair destroyChat questLevel chatHistory meterReset muteNoPower",
+    "ammoRoom lootTooltip repairCost autoRepair destroyChat questLevel chatHistory meterReset muteNoPower versionCheck",
   }) do
     for name in key:gmatch("%S+") do
       check(type(panel[name]) == "table", "settings: switch still there: " .. name)
@@ -6298,6 +6439,125 @@ do
     check(type(panel.layout[key]) == "table", "settings: layout switch still there: " .. key)
   end
   GetTime = oldTime
+end
+
+-- New version notice (user request 2026-12-31): two clients on one channel.
+do
+  local V = ns.Version
+  local savedTimer, savedAddOns, savedChat, savedPrint = C_Timer, C_AddOns, C_ChatInfo, print
+  local savedGuild, savedGroup, savedRaid, savedTime = IsInGuild, IsInGroup, IsInRaid, GetTime
+  local savedFight = ns.IsInFight
+  local timers, sent, lines, version, now, fighting, result = {}, {}, {}, "0.15.45", 90000, false, 0
+  C_Timer = {
+    After = function(seconds, fn)
+      timers[#timers + 1] = { at = now + seconds, fn = fn }
+    end,
+  }
+  C_AddOns = {
+    GetAddOnMetadata = function()
+      return version
+    end,
+  }
+  C_ChatInfo = {
+    SendAddonMessage = function(prefix, text, channel)
+      sent[#sent + 1] = prefix .. " " .. text .. " " .. channel
+      return result
+    end,
+  }
+  GetTime = function()
+    return now
+  end
+  ns.IsInFight = function()
+    return fighting
+  end
+  IsInGuild = function()
+    return true
+  end
+  IsInRaid = function()
+    return false
+  end
+  IsInGroup = function(category)
+    return category == 1
+  end
+  local function pass(seconds)
+    local goal = now + seconds
+    while true do
+      table.sort(timers, function(a, b)
+        return a.at < b.at
+      end)
+      if not timers[1] or timers[1].at > goal then
+        break
+      end
+      local timer = table.remove(timers, 1)
+      now = math.max(now, timer.at)
+      timer.fn()
+    end
+    now = goal
+  end
+  print = function(text) -- luacheck: ignore
+    lines[#lines + 1] = tostring(text)
+  end
+  check(ns.GetVersionCheck(), "version check on by default")
+  V.Announce()
+  pass(1)
+  check(
+    #sent == 2 and sent[1] == "isiStatsF V:0.15.45 GUILD" and sent[2] == "isiStatsF V:0.15.45 PARTY",
+    "version told to guild and party"
+  )
+  V.OnMessage("isiStatsF", "V:0.15.45", "GUILD")
+  pass(100)
+  check(#sent == 2 and #lines == 0, "same version: silence")
+  V.OnMessage("isiStatsF", "V:0.15.9", "GUILD")
+  pass(10)
+  check(#sent == 3 and #lines == 0, "older one (9 < 45): told ours, no notice for us")
+  pass(100)
+  V.OnMessage("isiStatsF", "V:0.15.9", "GUILD")
+  V.OnMessage("isiStatsF", "V:0.15.45", "GUILD")
+  pass(100)
+  check(#sent == 3, "someone else answered first: no second answer")
+  V.OnMessage("isiStatsF", "V:0.16.0", "PARTY")
+  check(
+    #lines == 1 and lines[1]:find("0.16.0", 1, true) and lines[1]:find("0.15.45", 1, true),
+    "newer one: chat line with both versions"
+  )
+  check(ns.UI.GetAlert("version") ~= nil, "newer one: card")
+  pass(10)
+  check(ns.UI.GetAlert("version") == nil, "card gone")
+  V.OnMessage("isiStatsF", "V:0.16.0", "GUILD")
+  check(#lines == 1, "the same newer version: once a day")
+  for _, bad in ipairs({ "V:99.0.0", "V:0.17", "V:abc", "0.17.0", "V:0.17.0|cffff0000", "" }) do
+    V.OnMessage("isiStatsF", bad, "GUILD")
+  end
+  V.OnMessage("other", "V:0.17.0", "GUILD")
+  V.OnMessage("isiStatsF", "V:0.17.0", "WHISPER")
+  check(#lines == 1, "nonsense, other prefixes and whispers: ignored")
+  pass(100)
+  fighting = true
+  V.Announce()
+  pass(1)
+  check(#sent == 3, "nothing sent in a fight")
+  fighting = false
+  pass(61)
+  check(#sent == 5, "sent after the fight")
+  pass(100)
+  result = 11 -- AddOnMessageLockdown
+  V.Announce()
+  pass(1)
+  check(#sent == 7, "refused by the game")
+  result = 0
+  pass(61)
+  check(#sent == 9, "refused: again later")
+  pass(200)
+  check(#sent == 9, "then silence")
+  ns.SetVersionCheck(false)
+  V.OnMessage("isiStatsF", "V:0.18.0", "GUILD")
+  V.OnMessage("isiStatsF", "V:0.1.0", "GUILD")
+  pass(100)
+  check(#sent == 9 and #lines == 1, "switched off: neither sends nor tells")
+  ns.SetVersionCheck(true)
+  C_Timer, C_AddOns, C_ChatInfo, print = savedTimer, savedAddOns, savedChat, savedPrint -- luacheck: ignore
+  IsInGuild, IsInGroup, IsInRaid, GetTime = savedGuild, savedGroup, savedRaid, savedTime
+  ns.IsInFight = savedFight
 end
 
 if failures > 0 then

@@ -23,7 +23,13 @@ paths:
   Blizzard's source defines it outside `Blizzard_Deprecated*`.
 - Icon row (user request 2026-12-31: icons instead of text): `icons` (6th `UI.SetAlert` argument, from the third value of a
   warning's `check()`, spell IDs -> `C_Spell.GetSpellTexture`) puts the alert into one row of 36 px spell icons with a 2 px edge in the
-  alert color, lowest slot, cards above it, outside `ALERT_MAX`. All primary buffs, `druid_thorns` and all procs (icon of `auras[1]`, green, sorted first) use it; no texture = text card. Not checked in game.
+  alert color, lowest slot, cards above it, outside `ALERT_MAX`. All primary buffs, `druid_thorns` and all procs (icon of `auras[1]`, green, sorted first) use it; no texture = text card.
+  Name under the icon (font role `icon`), tooltip, click (user request 2026-12-31, `IconRow`): `SecureActionButtonTemplate` buttons over the
+  icons, tied to `UIParent` only (a frame a secure button hangs on is protected too), placed once the row stands still, hidden on
+  `PLAYER_REGEN_DISABLED`, so no click in a fight. What a click casts: `Click` in `Warnings.lua` = kind cast last on oneself
+  (`IsiStatsCharDB.buffChoice`, `Warnings.OnCastDone`), its highest known rank, never a group version (reagent); poisons `item` + `target-slot`,
+  kind last put on that hand, else any in the bags. `buffs_expiring` (label = name + minutes, click = the same kind again) and `conjured` (highest known create spell) are icons too, `ICON_NOTICE` 20 s
+  so there is time to click. Procs have no click, their label is `PROC_FREE_NOW` / `PROC_NOW_FMT` in green. Icons seen in game 2026-12-31; name, tooltip, click not checked in game.
 - Alert weight (review 2026-12-22): red (`bad`) only for danger right now, `warn` = default of `Warnings.LIST`, `accent` notes,
   `good` procs. Order on screen by color, then `ALERT_FIRST`, then key; `ALERT_MAX` 4 cards, the others wait
   (`UI.AlertWaiting`) and get their full 5 s when a place is free. A kept alert that turns red shows at once (`check()` returns

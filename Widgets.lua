@@ -91,6 +91,7 @@ local GAME_FONTS = {
   tileValueSmall = "GameFontHighlight",
   alert = "GameFontHighlightLarge",
   alertBig = "GameFontHighlightLarge",
+  icon = "GameFontHighlightSmall",
   banner = "GameFontNormalHuge",
 }
 local MODERN_SPECS = {
@@ -104,6 +105,7 @@ local MODERN_SPECS = {
   -- widest value "13.21%" is 46 px at 13 (Roboto Medium + 8 %)
   tileValueSmall = { FONT_MEDIUM, 13 },
   alert = { FONT_MEDIUM, 15 }, -- screen alert cards
+  icon = { FONT_MEDIUM, 11 }, -- names under the icon row
   alertBig = { FONT_MEDIUM, 18 }, -- low health and mana card
   banner = { FONT_MEDIUM, 28 }, -- combat start / end
 }

@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- Changed: missing class buffs are shown as spell icons in one row instead of text (poisons, armor, Lightning Shield, blessings, ...), under the other screen warnings. They no longer take one of the four warning places.
-- Changed: ready procs (Clearcasting, Shadow Trance, Missile Barrage, Holy Purpose) are shown as spell icons in the same row, with a green edge; missing buffs have a yellow edge.
+- Changed: missing class buffs are shown as spell icons in one row instead of text (poisons, armor, Lightning Shield, blessings, ...), under the other screen warnings. They no longer take one of the four warning places. The name stands under each icon, the mouse shows the tooltip, and out of combat a left click casts the buff (highest rank, the kind you cast last, never the group version) or puts a poison from your bags on the bare weapon. They appear 1 second after the buff is gone (3 before; still 3 right after a loading screen).
+- Changed: own buffs running out (with the minutes left) and missing conjured water, food, mana gem or healthstone are icons too: 20 seconds on screen, a click renews the buff or conjures the item.
+- Changed: ready procs (Clearcasting, Shadow Trance, Missile Barrage, Holy Purpose) are shown as spell icons in the same row, with a green edge and a green call under them ("FREE CAST - NOW"); missing buffs have a yellow edge.
+- Added: notice for a new version. Players with isiStatsForever in your guild or group tell each other their version (nothing else) through hidden addon messages; if someone has a newer one, you get a chat line and a short blue notice, once a day. Works between players who have this version or a later one. On by default, "Tell me about new versions" in the settings (part "other").
 
 ## 0.15.45 - 2026-12-31
 

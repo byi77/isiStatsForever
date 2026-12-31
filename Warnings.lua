@@ -1093,6 +1093,7 @@ Warnings.ERROR_EVENT = "UI_ERROR_MESSAGE"
 
 function Warnings.OnCastEvent(event, _, arg2, arg3, arg4)
   if event == "UNIT_SPELLCAST_SENT" then -- unit, target name, castGUID, spellID
+    Warnings.OnCastSent(arg4)
     local group = groupOfSpell(arg4)
     lastCast = group and { group = group, self = castOnSelf(arg2), at = clock() } or nil
     if group and ns.Log.On() then
@@ -1149,6 +1150,165 @@ function Warnings.BlockerDebug()
   return #parts > 0 and table.concat(parts, " ") or "-"
 end
 
+-- What a click on a missing buff's icon casts (user request 2026-12-31): the
+-- kind the player cast last on this character (Mage Armor or Ice Armor, which
+-- blessing, imbue, poison per hand: IsiStatsCharDB.buffChoice), its highest
+-- known rank; before any cast the highest known spell of the list.
+local Click = {}
+-- Group versions cost a reagent: never cast by a click (SpellName: Arcane
+-- Brilliance, Prayer of Fortitude, Gift of the Wild, Greater Blessings).
+Click.GROUP = {
+  [23028] = true,
+  [21562] = true,
+  [21564] = true,
+  [21849] = true,
+  [21850] = true,
+  [25782] = true,
+  [25894] = true,
+  [25898] = true,
+  [25916] = true,
+  [25918] = true,
+}
+-- Shaman imbues, each kind by rank (SkillLineAbility 373, 1.60.1.71542).
+Click.IMBUES = {
+  8024,
+  8027,
+  8030,
+  16339,
+  16341,
+  16342, -- Flametongue
+  8033,
+  8038,
+  10456,
+  16355,
+  16356, -- Frostbrand
+  8232,
+  8235,
+  10486,
+  16362, -- Windfury
+  8017,
+  8018,
+  8019,
+  10399,
+  16314,
+  16315,
+  16316, -- Rockbiter (default: learned first)
+}
+-- Poison items per kind, best first, and the spells using them (ItemSparse,
+-- ItemEffect 1.60.1.71542).
+Click.POISONS = {
+  { items = { 8928, 8927, 8926, 6950, 6949, 6947 }, spells = { 11340, 11339, 11338, 8688, 8686, 8679 } }, -- Instant
+  { items = { 20844, 8985, 8984, 2893, 2892 }, spells = { 25351, 11356, 11355, 2824, 2823 } }, -- Deadly
+  { items = { 10922, 10921, 10920, 10918 }, spells = { 13227, 13226, 13225, 13219 } }, -- Wound
+  { items = { 3776, 3775 }, spells = { 11202, 3408 } }, -- Crippling
+  { items = { 9186, 6951, 5237 }, spells = { 11399, 8693, 5761 } }, -- Mind-numbing
+}
+
+function Click.entry(list, key)
+  local cast = Click.spell(list, key)
+  return { spell = cast or list[1], cast = cast }
+end
+
+function Click.poisonEntry(slot, label)
+  return { spell = POISONS[1], item = Click.poison(slot), slot = slot, label = label }
+end
+
+function Click.choices()
+  local db = type(IsiStatsCharDB) == "table" and IsiStatsCharDB or {}
+  db.buffChoice = type(db.buffChoice) == "table" and db.buffChoice or {}
+  return db.buffChoice
+end
+
+-- The spell to cast for a list of ranks and kinds; key: its place in the choices.
+-- name: take this kind instead (the buff that is on and runs out).
+function Click.spell(list, key, name)
+  local chosen = not name and num(Click.choices()[key or ""]) or nil
+  local chosenName = name or (chosen and spellName(chosen))
+  local best, same
+  for _, spellID in ipairs(list) do
+    if not Click.GROUP[spellID] and knowsAny({ spellID }) then
+      best = spellID
+      if chosenName and (spellID == chosen or spellName(spellID) == chosenName) then
+        same = spellID
+      end
+    end
+  end
+  return same or best
+end
+
+-- The poison item for a weapon slot: the kind last put on it, else any in the bags.
+function Click.poison(slot)
+  local chosen = Click.POISONS[num(Click.choices()["poison" .. slot]) or 0]
+  for index = 0, #Click.POISONS do
+    local kind = index == 0 and (chosen or Click.POISONS[1]) or Click.POISONS[index]
+    for _, itemID in ipairs(kind.items) do
+      if (itemCount(itemID) or 0) > 0 then
+        return itemID
+      end
+    end
+  end
+  return nil
+end
+
+local function contains(list, value)
+  for _, entry in ipairs(list) do
+    if entry == value then
+      return true
+    end
+  end
+  return false
+end
+
+-- Before a poison goes on (UNIT_SPELLCAST_SENT): which hand is bare.
+function Click.sent(spellID)
+  Click.bare = nil
+  if isSecret(spellID) then
+    return
+  end
+  for index, kind in ipairs(Click.POISONS) do
+    if contains(kind.spells, spellID) then
+      Click.bare = {
+        kind = index,
+        [ns.Skills.SLOT_MAIN] = weaponWithoutEnchant(ns.Skills.SLOT_MAIN, 0),
+        [ns.Skills.SLOT_OFF] = weaponWithoutEnchant(ns.Skills.SLOT_OFF, 1),
+      }
+    end
+  end
+end
+
+Warnings.OnCastSent = Click.sent
+
+-- UNIT_SPELLCAST_SUCCEEDED (Core): remembers what the player cast on themselves.
+function Warnings.OnCastDone(spellID)
+  local _, classToken = call(UnitClass, "player")
+  if isSecret(spellID) or isSecret(classToken) or type(C_Timer) ~= "table" or not C_Timer.After then
+    return
+  end
+  local bare = Click.bare
+  Click.bare = nil
+  if contains(Click.IMBUES, spellID) then
+    Click.choices().imbue = spellID
+  elseif bare and contains(Click.POISONS[bare.kind].spells, spellID) then
+    C_Timer.After(0.5, function()
+      for slot, hand in pairs({ [ns.Skills.SLOT_MAIN] = 0, [ns.Skills.SLOT_OFF] = 1 }) do
+        if bare[slot] == true and weaponWithoutEnchant(slot, hand) == false then
+          Click.choices()["poison" .. slot] = bare.kind
+        end
+      end
+    end)
+  else
+    for _, group in ipairs(SELF_BUFFS[classToken] or {}) do
+      if not Click.GROUP[spellID] and contains(group.know, spellID) then
+        C_Timer.After(0.5, function()
+          if hasAura({ spellID }) then -- on the player, not on someone else
+            Click.choices()["group" .. group.know[1]] = spellID
+          end
+        end)
+      end
+    end
+  end
+end
+
 -- warnKey: only the groups with this "warn" field; nil = the groups without one.
 local function selfBuffsCheck(classToken, warnKey)
   return function()
@@ -1161,7 +1321,8 @@ local function selfBuffsCheck(classToken, warnKey)
           return nil
         elseif not on then
           missing[#missing + 1] = group.label and L[group.label] or spellName(best)
-          spells[#spells + 1] = best
+          local cast = Click.spell(group.know, "group" .. group.know[1])
+          spells[#spells + 1] = { spell = cast or best, cast = cast }
         end
       end
     end
@@ -1175,6 +1336,7 @@ end
 -- (a 5 minute blessing would warn at every cast; auras and aspects without an
 -- end never do). The 30 s ticker in Core notices the time passing.
 local EXPIRE_SOON = 300
+local ICON_NOTICE = 20 -- seconds a brief notice with clickable icons stays (time to click)
 
 local function expiringCheck()
   local _, classToken = call(UnitClass, "player")
@@ -1184,7 +1346,7 @@ local function expiringCheck()
     return false
   end
   local now = clock()
-  local names = {}
+  local names, icons = {}, {}
   for _, group in ipairs(groups) do
     if bestKnown(group.know) then
       for _, spellID in ipairs(group.auras) do
@@ -1198,14 +1360,21 @@ local function expiringCheck()
           local ends, length = num(aura.expirationTime), num(aura.duration)
           local left = ends and ends > 0 and ends - now
           if length and length > EXPIRE_SOON and left and left > 0 and left < EXPIRE_SOON then
-            names[#names + 1] = U.str(aura.name) or spellName(spellID)
+            local name = U.str(aura.name) or spellName(spellID)
+            names[#names + 1] = name
+            local cast = Click.spell(group.know, nil, name)
+            icons[#icons + 1] = {
+              spell = cast or spellID,
+              cast = cast,
+              label = string.format(L.ICON_EXPIRES_FMT, name, math.ceil(left / 60)),
+            }
           end
           break -- one aura per group
         end
       end
     end
   end
-  return #names > 0 and string.format(L.WARN_BUFFS_EXPIRING_FMT, table.concat(names, ", "))
+  return #names > 0 and string.format(L.WARN_BUFFS_EXPIRING_FMT, table.concat(names, ", ")), nil, icons
 end
 
 -- ---------------------------------------------------------------- the list
@@ -1219,7 +1388,8 @@ end
 --   calm     true: only out of combat (buffs are prepared before the pull)
 --   alive    true: not while dead or a ghost
 --   delay    seconds the cause must last before the text appears (default 3;
---            the bags and auras are empty for a moment after loading screens)
+--            the bags and auras are empty for a moment after loading screens;
+--            `primary` ones 1, see delayOf)
 --   silent   true: no warning sound when it appears
 --   color    palette key of the card: "bad" (red) only for danger right now,
 --            "warn" (default) for what should be fixed, "accent" for notes,
@@ -1243,7 +1413,9 @@ end
 --   check()  text to show, false for none, nil when the game does not say;
 --            second value true: it got serious (broken, none left), the card
 --            turns red and shows at once; third value: spell IDs whose icons
---            stand for the text (user request 2026-12-31: icons, not text)
+--            stand for the text (user request 2026-12-31: icons, not text):
+--            an ID or { spell, cast = spell ID a click casts, item + slot = a
+--            click uses the item on that weapon, label = instead of the name }
 -- Debuffs the player can remove ("dispel" warning, user request 2026-12-08:
 -- only with a spell the character has learned). Spells per dispel type from
 -- the game data (SpellEffect 38 Dispel on a friendly target or self, class
@@ -1375,6 +1547,14 @@ end
 -- User request 2026-12-10: a proc on screen while it is on, green, without a
 -- sound. Unknown counts as off: a card must never stay up after the proc was
 -- used while the aura is hidden.
+-- The proc's icon with a call to act under it (user request 2026-12-31:
+-- "FREIZAUBER - JETZT").
+local function procIcon(key)
+  local aura = PROCS[key].auras[1]
+  local label = key:find("^clearcast_") and L.PROC_FREE_NOW or string.format(L.PROC_NOW_FMT, spellName(aura))
+  return { spell = aura, label = label, color = "good" }
+end
+
 local function procWarning(key, class)
   return {
     key = key,
@@ -1385,7 +1565,7 @@ local function procWarning(key, class)
     silent = true,
     color = "good",
     check = function()
-      return procOn(PROCS[key]) and L["WARN_" .. key:upper()] or false, nil, { PROCS[key].auras[1] }
+      return procOn(PROCS[key]) and L["WARN_" .. key:upper()] or false, nil, { procIcon(key) }
     end,
   }
 end
@@ -1459,7 +1639,7 @@ Warnings.LIST = {
       if fine == nil then
         return nil
       end
-      return not fine and L.WARN_ASPECT_HAWK_TEXT, nil, { HAWK_ASPECTS[1] }
+      return not fine and L.WARN_ASPECT_HAWK_TEXT, nil, { Click.entry(HAWK_ASPECTS, "hawk") }
     end,
   },
   {
@@ -1567,7 +1747,14 @@ Warnings.LIST = {
       if main == nil or off == nil then
         return nil
       end
-      return (main or off) and L.WARN_POISON, nil, POISONS
+      local bare = {}
+      if main then
+        bare[1] = Click.poisonEntry(ns.Skills.SLOT_MAIN, L.MAIN_HAND_SHORT)
+      end
+      if off then
+        bare[#bare + 1] = Click.poisonEntry(ns.Skills.SLOT_OFF, L.OFF_HAND_SHORT)
+      end
+      return (main or off) and L.WARN_POISON, nil, bare
     end,
   },
   {
@@ -1586,7 +1773,7 @@ Warnings.LIST = {
       if main == nil then
         return nil
       end
-      return main and L.WARN_IMBUE, nil, { ROCKBITER[1] }
+      return main and L.WARN_IMBUE, nil, { Click.entry(Click.IMBUES, "imbue") }
     end,
   },
   {
@@ -1672,7 +1859,9 @@ Warnings.LIST = {
       if on == nil then
         return nil
       end
-      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(SOUL_LINK)), nil, { SOUL_LINK }
+      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(SOUL_LINK)),
+        nil,
+        { { spell = SOUL_LINK, cast = SOUL_LINK } }
     end,
   },
   {
@@ -1716,7 +1905,7 @@ Warnings.LIST = {
       HUNTER = true,
       WARLOCK = true,
     },
-    notice = 10,
+    notice = ICON_NOTICE,
     renotice = true,
     -- the auras are hidden in combat (read as "none running out"): a fight
     -- pauses it, else the notice came again after every pull (log 2026-12-15)
@@ -1741,7 +1930,7 @@ Warnings.LIST = {
       end
       return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(RIGHTEOUS_FURY[1])),
         nil,
-        { RIGHTEOUS_FURY[1] }
+        { Click.entry({ RIGHTEOUS_FURY[1] }, "fury") }
     end,
   },
   {
@@ -1801,7 +1990,7 @@ Warnings.LIST = {
     -- runs out, another gets low); eating or drinking changes nothing.
     key = "conjured",
     classes = { MAGE = true, WARLOCK = true },
-    notice = REAGENT_SECONDS,
+    notice = ICON_NOTICE,
     renotice = true,
     alive = true,
     check = function()
@@ -1810,7 +1999,7 @@ Warnings.LIST = {
       if not families then
         return false
       end
-      local parts = {}
+      local parts, icons = {}, {}
       for _, family in ipairs(families) do
         local known = knowsAny(family.know)
         if known == nil then
@@ -1829,9 +2018,14 @@ Warnings.LIST = {
           elseif family.low and count < family.low then
             parts[#parts + 1] = L["CONJ_" .. family.key .. "_LOW"]
           end
+          if #parts > #icons then
+            local cast = Click.spell(family.know)
+            icons[#icons + 1] =
+              { spell = cast or family.know[1], cast = cast, label = parts[#parts], hint = L.ICON_CLICK_CONJURE }
+          end
         end
       end
-      return #parts > 0 and string.format(L.WARN_CONJURED_FMT, table.concat(parts, ", "))
+      return #parts > 0 and string.format(L.WARN_CONJURED_FMT, table.concat(parts, ", ")), nil, icons
     end,
   },
   {
@@ -2096,6 +2290,23 @@ Warnings.UNIT_EVENTS = {
 }
 
 local DEFAULT_DELAY = 3
+-- Missing class buffs show faster (user request 2026-12-31), except right after
+-- a loading screen, when the auras are empty for a moment.
+local BUFF_DELAY = 1
+local LOADING_CALM = 5 -- seconds after a loading screen with the default delay
+local loadedAt
+
+-- Login, start and end of a loading screen (Core).
+function Warnings.OnLoading()
+  loadedAt = clock()
+end
+
+local function delayOf(warning)
+  if warning.primary and not (loadedAt and clock() - loadedAt < LOADING_CALM) then
+    return BUFF_DELAY
+  end
+  return warning.delay or DEFAULT_DELAY
+end
 
 function Warnings.OptionId(warning)
   return "warn_" .. warning.key
@@ -2173,14 +2384,29 @@ local function iconsOf(spells)
     return nil
   end
   local getTexture = type(C_Spell) == "table" and C_Spell.GetSpellTexture or nil
-  local icons = {}
-  for i, spellID in ipairs(spells) do
-    local texture = num(call(getTexture, spellID))
+  local getItemIcon = type(C_Item) == "table" and C_Item.GetItemIconByID or nil
+  local icons, parts = {}, {}
+  for i, entry in ipairs(spells) do
+    entry = type(entry) == "table" and entry or { spell = entry }
+    local texture = entry.item and num(call(getItemIcon, entry.item)) or num(call(getTexture, entry.spell))
     if not texture then
       return nil
     end
-    icons[i] = texture
+    local icon = {
+      texture = texture,
+      name = entry.label or spellName(entry.spell),
+      spell = entry.spell,
+      cast = entry.cast,
+      item = entry.item,
+      slot = entry.slot,
+      color = entry.color,
+      hint = entry.hint,
+    }
+    icons[i] = icon
+    parts[i] =
+      string.format("%d/%s/%s/%s/%s", texture, icon.name, tostring(icon.cast), tostring(icon.item), tostring(icon.slot))
   end
+  icons.sig = table.concat(parts, ",") -- the same text can stand for other icons (one hand poisoned)
   return icons
 end
 
@@ -2211,7 +2437,10 @@ local function show(warning, text, serious, spells)
     end
   end
   local color = serious == true and "bad" or warning.color or "warn"
-  ns.UI.SetAlert(key, text, warning.silent, color, warning.sticky or stays(warning), iconsOf(spells))
+  local icons = iconsOf(spells)
+  -- a brief notice with icons is up for all its seconds, not only the 5 of a card
+  local sticky = warning.sticky or stays(warning) or (warning.notice and icons ~= nil)
+  ns.UI.SetAlert(key, text, warning.silent, color, sticky, icons)
 end
 
 -- TRADE_SKILL_SHOW (registered by Core): the profession window opened. Its
@@ -2316,14 +2545,14 @@ function Warnings.Update(now)
         noticeEnd[key], noticeText[key] = nil, nil
       end
       ns.UI.SetAlert(key, nil)
-    elseif ns.UI.GetAlert(key) or noticeEnd[key] or now or (warning.delay or DEFAULT_DELAY) == 0 then
+    elseif ns.UI.GetAlert(key) or noticeEnd[key] or now or delayOf(warning) == 0 then
       pending[key] = nil
       show(warning, result, serious, spells)
     elseif not pending[key] and type(C_Timer) == "table" and C_Timer.After then
       runs = runs + 1
       local run = runs
       pending[key] = run
-      C_Timer.After(warning.delay or DEFAULT_DELAY, function()
+      C_Timer.After(delayOf(warning), function()
         if pending[key] ~= run then
           return
         end

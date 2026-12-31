@@ -25,6 +25,7 @@ local DEFAULTS = {
   alertSound = false, -- warning sound with the screen alerts (off by default, user decision 2026-11-28)
   alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
   muteNoPower = true, -- no "Not enough mana / rage / ..." text and voice of the game (user request 2026-12-30)
+  versionCheck = true, -- tell guild and group the own version, notice for a newer one (Version.lua)
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
   ilvlTooltip = true, -- item level line in item tooltips (ItemLevel.lua)
@@ -345,6 +346,17 @@ end
 function ns.SetLowWarning(value)
   db.lowWarning = value and true or false
   ns.Warnings.CheckLow()
+end
+
+function ns.GetVersionCheck()
+  return db and db.versionCheck and true or false
+end
+
+function ns.SetVersionCheck(value)
+  db.versionCheck = value and true or false
+  if db.versionCheck then
+    ns.Version.Announce()
+  end
 end
 
 function ns.GetBuffsStay()
@@ -904,6 +916,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.Warnings.SetupLow()
     ns.ChatHistory.Setup(db)
     applyMuteNoPower()
+    ns.Version.Setup()
     for _, e in ipairs(REFRESH_EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
@@ -957,6 +970,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     pcall(self.RegisterEvent, self, "ITEM_DATA_LOAD_RESULT")
     pcall(self.RegisterEvent, self, "MERCHANT_SHOW")
     ns.Log.Login(out)
+    ns.Warnings.OnLoading()
     ns.Buffs.SetLoading(false)
     ns.Buffs.CheckMap()
     ns.Tracking.Schedule()
@@ -1007,6 +1021,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       return
     elseif ns.Data.MANA_EVENTS[event] then
       ns.Data.OnManaCast(event, arg1, arg2, ...)
+      ns.Warnings.OnCastDone(...)
     elseif ns.Warnings.CAST_EVENTS[event] or event == ns.Warnings.ERROR_EVENT then
       ns.Warnings.OnCastEvent(event, arg1, arg2, ...)
       return
@@ -1058,8 +1073,10 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       ns.Warnings.OnMapChanged()
     end
     if event == "LOADING_SCREEN_ENABLED" then
+      ns.Warnings.OnLoading()
       ns.Buffs.SetLoading(true)
     elseif event == "LOADING_SCREEN_DISABLED" or event == "PLAYER_ENTERING_WORLD" then
+      ns.Warnings.OnLoading()
       ns.Buffs.SetLoading(false)
     elseif BUFF_EVENTS[event] then
       ns.Buffs.Update()

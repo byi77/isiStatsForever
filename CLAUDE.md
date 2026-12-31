@@ -20,7 +20,7 @@ formatting, formulas - `LevelTime.lua` played time on the level and estimate to 
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Ammo.lua` ammo room on the quiver / pouch in the bag bar - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
 `Widgets.lua` palette, fonts, boxes, alert card - `UI.lua` window - `Alerts.lua` screen warnings, combat banner, low health / mana - `FlightBar.lua` flight bar - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
-`Vip.lua` hidden VIP helpers - `TargetInfo.lua` target info ("i" in the title bar).
+`Version.lua` new version notice through guild and group - `Vip.lua` hidden VIP helpers - `TargetInfo.lua` target info ("i" in the title bar).
 
 ## Topic rules
 
@@ -38,7 +38,7 @@ command: read the matching file yourself first. So do agents other than Claude C
 | `items.md` | Loot log, destroyed items, item and quest level, bag buttons | `LootLog.lua`, `ItemLevel.lua`, `Ammo.lua` |
 | `vip.md` | Hidden VIP helper | `Vip.lua` |
 | `values.md` | Values, formulas and combat cache | `Data.lua`, `Catalog.lua`, `CombatCache.lua`, `Session.lua`, `Skills.lua`, `LevelTime.lua`, `Util.lua` |
-| `core.md` | Damage meter reset and refresh performance | `Core.lua` |
+| `core.md` | Damage meter reset, refresh performance, new version notice | `Core.lua`, `Version.lua` |
 | `test-log.md` | Test log | `Log.lua`, `tools/analyze_log.lua` |
 | `settings.md` | Settings, reset, help texts | `Options.lua`, `Catalog.lua`, `Core.lua`, `Locale.lua` |
 | `ui-style.md` | UI style | `UI.lua`, `Widgets.lua`, `Alerts.lua`, `FlightBar.lua`, `Options.lua`, `TargetInfo.lua`, `Locale.lua` |
@@ -142,5 +142,7 @@ event handler); new tests build on it instead of their own stubs.
   `## X.Y.Z - YYYY-MM-DD`, commit `release(vX.Y.Z)`, tag `vX.Y.Z`, push main then the tag. The
   release workflow checks tag = TOC version, builds the zip, publishes the GitHub release and uploads
   to CurseForge (`CF_API_KEY` secret, `X-Curse-Project-ID` in the TOC).
+- The TOC version is what the addon tells other players as "available on CurseForge" (`Version.lua`): raise it only in the
+  release commit, and deploy a release locally only after the CurseForge upload succeeded.
 - Commits: author `byi77 <52194710+byi77@users.noreply.github.com>` (GitHub rejects the private
   email). **No `Co-Authored-By: Claude` trailer** - only the user is listed as contributor.

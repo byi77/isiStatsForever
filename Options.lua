@@ -203,6 +203,9 @@ function Options.Sync()
   if panel.meterReset then
     panel.meterReset:SetChecked(ns.GetResetMeterOnJoin())
   end
+  if panel.versionCheck then
+    panel.versionCheck:SetChecked(ns.GetVersionCheck())
+  end
   if panel.muteNoPower then
     panel.muteNoPower:SetChecked(ns.GetMuteNoPower())
   end
@@ -509,6 +512,7 @@ local function build()
     { "chatHistory", L.OPT_CHAT_HISTORY, ns.ChatHistory.SetArrows, L.TIP_CHAT_HISTORY },
     { "meterReset", L.OPT_METER_RESET, ns.SetResetMeterOnJoin, L.TIP_METER_RESET },
     { "muteNoPower", L.OPT_MUTE_NO_POWER, ns.SetMuteNoPower, L.TIP_MUTE_NO_POWER },
+    { "versionCheck", L.OPT_VERSION_CHECK, ns.SetVersionCheck, L.TIP_VERSION_CHECK },
   })
 
   -- ---- values of the window

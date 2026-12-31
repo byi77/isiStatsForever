@@ -29,6 +29,7 @@ paths:
   `Warnings.LIST` are sticky while `db.buffsStay` is on (`stays()`), else 5 s / 180 s as before. Primary: all `*_buffs`,
   `poison`, `imbue`, `soul_link`, `righteous_fury`, `aspect_hawk`, `battle_shout`; not `druid_thorns` (often on the tank). `imbue` has
   `prepare`: with the setting on also before the fight. Unknown (nil) in a fight pauses a lasting text, so it cannot go stale.
+  They appear after 1 s instead of 3 (user request 2026-12-31, `delayOf`), within 5 s of a loading screen after 3 s.
   Battle Shout stays combat only (2 min, needs rage). Shields: Water / Earth Shield have AcquireMethod 3 (never learned,
   SkillLineAbility 1.60.1.71542), so Lightning Shield is the only one. Not checked in game.
 - Procs (user requests 2026-12-10, `PROCS` + `procWarning` in `Warnings.lua`): proc auras that make the next spell

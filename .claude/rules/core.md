@@ -1,6 +1,7 @@
 ---
 paths:
   - "/Core.lua"
+  - "/Version.lua"
 ---
 
 # Damage meter reset and refresh performance
@@ -30,3 +31,13 @@ User request 2026-12-30: the game's text and voice for a missing resource are of
 switched off with `UIErrorsFrame:SetMessageTypeEnabled`. Only resource types (`NO_POWER_TYPES`), not range or cooldown.
 With the setting off Blizzard's list is not touched. `UI_ERROR_MESSAGE` still fires (bounced buffs in `Warnings.lua`).
 Seen working in game by the user 2026-12-30; log line `[errors] mute`.
+
+## New version notice
+
+User request 2026-12-31 (`Version.lua`, `db.versionCheck`, default on): only when CurseForge has a newer one. Addons cannot query
+CurseForge, so the TOC version stands for it (release rule in `CLAUDE.md`). Message `V:<x.y.z>`, prefix `isiStatsF`, on GUILD, PARTY / RAID,
+INSTANCE_CHAT: 10 s after login, 4 s after `GROUP_JOINED` (the group only). Who hears an older version answers after a random 2-8 s
+unless someone else named theirs or a newer one first. One message per channel and 60 s; in a fight, `C_ChatInfo.InChatMessagingLockdown`
+or a refused send (`Enum.SendAddonMessageResult`): again after 60 s. Notice (chat line + blue card) once a day per version
+(`db.versionTold`). Versions before this one neither hear nor say anything. A major version more than one ahead is ignored as made up.
+Not checked in game.

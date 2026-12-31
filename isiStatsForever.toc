@@ -34,6 +34,7 @@ CombatCache.lua
 Widgets.lua
 UI.lua
 Alerts.lua
+Version.lua
 FlightBar.lua
 Options.lua
 TargetInfo.lua

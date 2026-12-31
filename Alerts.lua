@@ -33,7 +33,7 @@ local ALERT_GAP = 2
 local ALERT_IN, ALERT_OUT = 0.25, 0.5 -- fade seconds
 local ALERT_RISE = 10 -- px a card slides up while it fades in
 local ALERT_GLIDE = 12 -- how fast a card moves to its new place
-local ICON_SIZE, ICON_GAP, ICON_EDGE = 36, 6, 2 -- icon row (missing buffs, procs)
+local ICON_SIZE, ICON_GAP, ICON_EDGE, ICON_SLOT_H = 36, 10, 2, 54 -- icon row (missing buffs, procs)
 local ALERT_FALLBACK_Y = -156
 local ALERT_SHOW = 5
 local ALERT_REPEAT = 180
@@ -205,8 +205,8 @@ function animateAlerts(self, elapsed)
     local rise = card.target == 1 and (1 - smooth(card.cur)) * ALERT_RISE or 0
     card:SetAlpha(smooth(card.cur))
     card:SetPoint("BOTTOM", self, "BOTTOM", 0, card.y - rise)
-    if card.icons then -- luacheck: ignore 542
-      -- the icon row has no time bar
+    if card.icons then
+      UI.IconRow.sync(card) -- no time bar, but buttons
     elseif card.sticky then
       cardBar(card, nil)
     else
@@ -228,9 +228,129 @@ function animateAlerts(self, elapsed)
 end
 
 -- Missing buffs (yellow edge) and ready procs (green edge, first) as one row of
--- spell icons (user requests 2026-12-31: icons instead of text) in the lowest
--- slot, under the cards; it fades like a card and takes
--- none of the ALERT_MAX places.
+-- spell icons with their names (user requests 2026-12-31: icons instead of text,
+-- then name, tooltip and click) in the lowest slot, under the cards; it fades
+-- like a card and takes none of the ALERT_MAX places.
+local IconRow = { buttons = {}, fight = false }
+
+-- The tooltip of the spell or poison; clickable: with the click hint.
+function IconRow.tooltip(owner, data, clickable)
+  if not data then
+    return
+  end
+  GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
+  if data.item then
+    GameTooltip:SetItemByID(data.item)
+  else
+    GameTooltip:SetSpellByID(data.spell)
+  end
+  if clickable then
+    addHints(GameTooltip, data.hint or (data.item and L.ICON_CLICK_POISON) or L.ICON_CLICK_CAST)
+  elseif data.slot and not data.item then
+    addHints(GameTooltip, L.ICON_NO_POISON)
+  end
+  GameTooltip:Show()
+end
+
+-- The click needs a secure button, which can neither be shown, hidden nor moved
+-- in combat, and neither can a frame it hangs on. So the buttons lie over the
+-- icons at the same screen place, tied to UIParent only: there once the row
+-- stands still, gone at the start of a fight.
+function IconRow.hideButtons()
+  if type(InCombatLockdown) == "function" and InCombatLockdown() then
+    return
+  end
+  if IconRow.placed then
+    IconRow.placed = nil
+    for _, button in ipairs(IconRow.buttons) do
+      button:Hide()
+    end
+  end
+end
+
+function IconRow.newButton()
+  local button = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+  button:SetFrameStrata("HIGH")
+  button:SetFrameLevel(100)
+  button:SetSize(ICON_SIZE, ICON_SIZE)
+  button:RegisterForClicks("AnyUp", "AnyDown") -- the template picks one by the game's key-down setting
+  button:SetAttribute("unit", "player")
+  button:SetScript("OnEnter", function(self)
+    IconRow.tooltip(self, self.data, true)
+  end)
+  button:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  return button
+end
+
+-- Every frame while the row is up: puts the buttons where the icons are.
+function IconRow.sync(row)
+  if type(InCombatLockdown) == "function" and InCombatLockdown() then
+    return
+  end
+  if IconRow.fight or row.target ~= 1 or row.cur < 1 or row.y ~= row.slotY then
+    IconRow.hideButtons()
+    return
+  end
+  local first = row.icons[1]
+  local left, bottom = first:GetLeft(), first:GetBottom()
+  if not left or not bottom then
+    return
+  end
+  local place = string.format("%.1f/%.1f/%s", left, bottom, row.sig)
+  if IconRow.placed == place then
+    return
+  end
+  IconRow.hideButtons()
+  IconRow.placed = place
+  local n = 0
+  for i = 1, row.count do
+    local icon = row.icons[i]
+    local data = icon.data
+    if data.cast or data.item then
+      n = n + 1
+      local button = IconRow.buttons[n] or IconRow.newButton()
+      IconRow.buttons[n] = button
+      button.data = data
+      button:SetAttribute("*type1", data.item and "item" or "spell")
+      button:SetAttribute("spell", data.cast)
+      button:SetAttribute("item", data.item and "item:" .. data.item or nil)
+      button:SetAttribute("target-slot", data.item and data.slot or nil)
+      button:ClearAllPoints()
+      button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", icon:GetLeft(), icon:GetBottom())
+      button:Show()
+    end
+  end
+  ns.Log.Add("alert", "icon buttons", "count", n, "place", place)
+end
+UI.IconRow = IconRow -- for the load test
+
+function IconRow.newIcon(row)
+  local icon = CreateFrame("Frame", nil, row)
+  icon:SetSize(ICON_SIZE, ICON_SIZE)
+  icon.edge = icon:CreateTexture(nil, "BACKGROUND")
+  icon.edge:SetAllPoints(icon)
+  icon.image = icon:CreateTexture(nil, "ARTWORK")
+  icon.image:SetPoint("TOPLEFT", ICON_EDGE, -ICON_EDGE)
+  icon.image:SetPoint("BOTTOMRIGHT", -ICON_EDGE, ICON_EDGE)
+  icon.image:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
+  icon.label = icon:CreateFontString(nil, "OVERLAY")
+  icon.label:SetPoint("TOP", icon, "BOTTOM", 0, -2)
+  icon.label:SetShadowOffset(1, -1)
+  icon.label:SetShadowColor(0, 0, 0, 1)
+  -- Tooltip also in a fight; clicks go through to the game world.
+  icon:EnableMouse(true)
+  icon:SetMouseClickEnabled(false)
+  icon:SetScript("OnEnter", function(self)
+    IconRow.tooltip(self, self.data, false)
+  end)
+  icon:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  return icon
+end
+
 local function drawIconRow(names)
   local row = alerts.iconRow
   if #names == 0 then
@@ -238,9 +358,16 @@ local function drawIconRow(names)
   end
   if not row then
     row = CreateFrame("Frame", nil, alerts)
-    row:SetSize(ICON_SIZE, ICON_SIZE)
+    row:SetHeight(ICON_SLOT_H)
     row.icons = {}
     alerts.iconRow = row
+    local watch = CreateFrame("Frame")
+    pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_DISABLED")
+    pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_ENABLED")
+    watch:SetScript("OnEvent", function(_, event)
+      IconRow.fight = event == "PLAYER_REGEN_DISABLED"
+      IconRow.hideButtons() -- the lockdown only starts after this event
+    end)
   end
   if not alerts.cards[ICON_ROW] then
     row.cur, row.y = 0, 0
@@ -248,37 +375,36 @@ local function drawIconRow(names)
     row:Show()
   end
   row.slotY, row.target = 0, 1
-  local n = 0
+  local n, width, sigs = 0, 0, {}
   for _, name in ipairs(names) do
-    for _, texture in ipairs(alertIcons[name]) do
+    sigs[#sigs + 1] = alertIcons[name].sig
+    for _, data in ipairs(alertIcons[name]) do
       n = n + 1
-      local icon = row.icons[n]
-      if not icon then
-        icon = CreateFrame("Frame", nil, row)
-        icon:SetSize(ICON_SIZE, ICON_SIZE)
-        icon.edge = icon:CreateTexture(nil, "BACKGROUND")
-        icon.edge:SetAllPoints(icon)
-        icon.image = icon:CreateTexture(nil, "ARTWORK")
-        icon.image:SetPoint("TOPLEFT", ICON_EDGE, -ICON_EDGE)
-        icon.image:SetPoint("BOTTOMRIGHT", -ICON_EDGE, ICON_EDGE)
-        icon.image:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
-        row.icons[n] = icon
-      end
+      local icon = row.icons[n] or IconRow.newIcon(row)
+      row.icons[n] = icon
       local color = C[alertColors[name] or "bad"]
+      icon.data = data
       icon.edge:SetColorTexture(color[1], color[2], color[3], 1)
-      icon.image:SetTexture(texture)
-      icon.texture = texture
+      icon.image:SetTexture(data.texture)
+      icon.label:SetFontObject(W.Font("icon"))
+      icon.label:SetText(data.name)
+      W.setColor(icon.label, data.color or "value")
+      icon.cell = math.max(ICON_SIZE, math.ceil(icon.label:GetStringWidth() or 0))
+      width = width + icon.cell + (n > 1 and ICON_GAP or 0)
       icon:Show()
     end
   end
   for i = n + 1, #row.icons do
     row.icons[i]:Hide()
   end
-  row.count = n
-  row:SetWidth(n * ICON_SIZE + (n - 1) * ICON_GAP)
+  row.count, row.sig = n, table.concat(sigs, ",")
+  row:SetWidth(width)
+  local x = 0
   for i = 1, n do
-    row.icons[i]:ClearAllPoints()
-    row.icons[i]:SetPoint("LEFT", row, "LEFT", (i - 1) * (ICON_SIZE + ICON_GAP), 0)
+    local icon = row.icons[i]
+    icon:ClearAllPoints()
+    icon:SetPoint("TOPLEFT", row, "TOPLEFT", x + (icon.cell - ICON_SIZE) / 2, 0)
+    x = x + icon.cell + ICON_GAP
   end
 end
 
@@ -319,10 +445,10 @@ local function drawAlerts()
     card.target = 0
   end
   drawIconRow(iconKeys)
-  local above = #iconKeys > 0 and 1 or 0 -- the cards start over the icon row
+  local above = #iconKeys > 0 and ICON_SLOT_H or 0 -- the cards start over the icon row
   for i, name in ipairs(keys) do
     local card = alerts.cards[name]
-    local slotY = (i - 1 + above) * ALERT_LINE_H
+    local slotY = (i - 1) * ALERT_LINE_H + above
     if not card then
       card = table.remove(alerts.pool) or newCard(alerts, ALERT_BOX_H, "alert")
       card.cur, card.y = 0, slotY
@@ -354,8 +480,20 @@ function UI.AlertIconsShown()
   local row = alerts and alerts.cards[ICON_ROW]
   if row and row.target == 1 then
     for i = 1, row.count do
-      out[i] = row.icons[i].texture
+      out[i] = row.icons[i].data.texture
     end
+  end
+  return out
+end
+
+function UI.AlertIconFrame()
+  return alerts and alerts.iconRow
+end
+
+function UI.AlertIconNames()
+  local out = {}
+  for i = 1, #UI.AlertIconsShown() do
+    out[i] = alerts.cards[ICON_ROW].icons[i].data.name
   end
   return out
 end
@@ -439,6 +577,9 @@ function UI.SetAlert(key, text, silent, color, sticky, icons)
       alertSilent[key] = silent or sticky or nil
       alertSince[key] = alertNow()
       startAlertClock()
+      drawAlerts()
+    elseif (icons and icons.sig) ~= (alertIcons[key] and alertIcons[key].sig) then
+      alertIcons[key] = icons -- the same text, other icons (one hand poisoned, new rank)
       drawAlerts()
     end
     return
