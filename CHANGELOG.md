@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.46 - 2026-12-31
 
 - Changed: missing class buffs are shown as spell icons in one row instead of text (poisons, armor, Lightning Shield, blessings, ...), under the other screen warnings. They no longer take one of the four warning places. The name stands under each icon, the mouse shows the tooltip, and out of combat a left click casts the buff (highest rank, the kind you cast last, never the group version) or puts a poison from your bags on the bare weapon. They appear 1 second after the buff is gone (3 before; still 3 right after a loading screen).
 - Changed: own buffs running out (with the minutes left) and missing conjured water, food, mana gem or healthstone are icons too: 20 seconds on screen, a click renews the buff or conjures the item.
