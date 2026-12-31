@@ -1152,7 +1152,7 @@ end
 -- warnKey: only the groups with this "warn" field; nil = the groups without one.
 local function selfBuffsCheck(classToken, warnKey)
   return function()
-    local missing = {}
+    local missing, spells = {}, {}
     for _, group in ipairs(SELF_BUFFS[classToken]) do
       local best = group.warn == warnKey and bestKnown(group.know)
       if best then
@@ -1161,10 +1161,11 @@ local function selfBuffsCheck(classToken, warnKey)
           return nil
         elseif not on then
           missing[#missing + 1] = group.label and L[group.label] or spellName(best)
+          spells[#spells + 1] = best
         end
       end
     end
-    return #missing > 0 and string.format(L.WARN_BUFFS_MISSING_FMT, table.concat(missing, ", "))
+    return #missing > 0 and string.format(L.WARN_BUFFS_MISSING_FMT, table.concat(missing, ", ")), nil, spells
   end
 end
 
@@ -1241,7 +1242,8 @@ end
 --            the profession whose window opens (user decision 2026-12-06)
 --   check()  text to show, false for none, nil when the game does not say;
 --            second value true: it got serious (broken, none left), the card
---            turns red and shows at once
+--            turns red and shows at once; third value: spell IDs whose icons
+--            stand for the text (user request 2026-12-31: icons, not text)
 -- Debuffs the player can remove ("dispel" warning, user request 2026-12-08:
 -- only with a spell the character has learned). Spells per dispel type from
 -- the game data (SpellEffect 38 Dispel on a friendly target or self, class
@@ -1457,7 +1459,7 @@ Warnings.LIST = {
       if fine == nil then
         return nil
       end
-      return not fine and L.WARN_ASPECT_HAWK_TEXT
+      return not fine and L.WARN_ASPECT_HAWK_TEXT, nil, { HAWK_ASPECTS[1] }
     end,
   },
   {
@@ -1535,7 +1537,7 @@ Warnings.LIST = {
       if on == nil then
         return nil
       end
-      return not on and L.WARN_BATTLE_SHOUT
+      return not on and L.WARN_BATTLE_SHOUT, nil, { BATTLE_SHOUT[1] }
     end,
   },
   {
@@ -1565,7 +1567,7 @@ Warnings.LIST = {
       if main == nil or off == nil then
         return nil
       end
-      return (main or off) and L.WARN_POISON
+      return (main or off) and L.WARN_POISON, nil, POISONS
     end,
   },
   {
@@ -1584,7 +1586,7 @@ Warnings.LIST = {
       if main == nil then
         return nil
       end
-      return main and L.WARN_IMBUE
+      return main and L.WARN_IMBUE, nil, { ROCKBITER[1] }
     end,
   },
   {
@@ -1670,7 +1672,7 @@ Warnings.LIST = {
       if on == nil then
         return nil
       end
-      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(SOUL_LINK))
+      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(SOUL_LINK)), nil, { SOUL_LINK }
     end,
   },
   {
@@ -1737,7 +1739,9 @@ Warnings.LIST = {
       if on == nil then
         return nil
       end
-      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(RIGHTEOUS_FURY[1]))
+      return not on and string.format(L.WARN_BUFFS_MISSING_FMT, spellName(RIGHTEOUS_FURY[1])),
+        nil,
+        { RIGHTEOUS_FURY[1] }
     end,
   },
   {
@@ -2162,9 +2166,27 @@ local noticeEnd = {} -- key -> GetTime() when a `notice` warning is hidden again
 local noticeText = {} -- key -> the text that notice was shown with
 local runs = 0
 
+-- The icons of these spells, nil when the game does not name every one (then
+-- the text shows).
+local function iconsOf(spells)
+  if type(spells) ~= "table" or #spells == 0 then
+    return nil
+  end
+  local getTexture = type(C_Spell) == "table" and C_Spell.GetSpellTexture or nil
+  local icons = {}
+  for i, spellID in ipairs(spells) do
+    local texture = num(call(getTexture, spellID))
+    if not texture then
+      return nil
+    end
+    icons[i] = texture
+  end
+  return icons
+end
+
 -- Shows a warning's text; a `notice` warning only for its seconds (again for a
 -- new text with `renotice`), then hidden while the cause lasts.
-local function show(warning, text, serious)
+local function show(warning, text, serious, spells)
   local key = warning.key
   if warning.notice then
     local t = clock()
@@ -2189,7 +2211,7 @@ local function show(warning, text, serious)
     end
   end
   local color = serious == true and "bad" or warning.color or "warn"
-  ns.UI.SetAlert(key, text, warning.silent, color, warning.sticky or stays(warning))
+  ns.UI.SetAlert(key, text, warning.silent, color, warning.sticky or stays(warning), iconsOf(spells))
 end
 
 -- TRADE_SKILL_SHOW (registered by Core): the profession window opened. Its
@@ -2271,9 +2293,9 @@ function Warnings.Update(now)
   end
   for _, warning in ipairs(Warnings.LIST) do
     local key = warning.key
-    local result, serious = false, nil
+    local result, serious, spells = false, nil, nil
     if ns.IsRowEnabled(Warnings.OptionId(warning)) then
-      result, serious = Warnings.Check(warning, classToken)
+      result, serious, spells = Warnings.Check(warning, classToken)
     end
     ns.Log.State("warn", key, "result", result)
     local hidden = result == nil and stays(warning) -- a lasting text must not go stale
@@ -2296,7 +2318,7 @@ function Warnings.Update(now)
       ns.UI.SetAlert(key, nil)
     elseif ns.UI.GetAlert(key) or noticeEnd[key] or now or (warning.delay or DEFAULT_DELAY) == 0 then
       pending[key] = nil
-      show(warning, result, serious)
+      show(warning, result, serious, spells)
     elseif not pending[key] and type(C_Timer) == "table" and C_Timer.After then
       runs = runs + 1
       local run = runs
@@ -2309,9 +2331,9 @@ function Warnings.Update(now)
         if not ns.IsRowEnabled(Warnings.OptionId(warning)) then
           return
         end
-        local text, isSerious = Warnings.Check(warning, playerClass())
+        local text, isSerious, ids = Warnings.Check(warning, playerClass())
         if text then
-          show(warning, text, isSerious)
+          show(warning, text, isSerious, ids)
         end
       end)
     end

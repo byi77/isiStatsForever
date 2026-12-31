@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed: missing class buffs are shown as spell icons in one row instead of text (poisons, armor, Lightning Shield, blessings, ...), under the other screen warnings. They no longer take one of the four warning places.
+
 ## 0.15.45 - 2026-12-31
 
 - Added: "Missing class buffs stay on screen" - the reminder for a missing primary buff of your class no longer goes away after 5 seconds, it stays silently until the buff is on: mage armor / Arcane Intellect, Inner Fire / Fortitude, Mark of the Wild, paladin aura / blessing / Righteous Fury, Lightning Shield, weapon imbue, poisons, Aspect of the Hawk, Trueshot Aura, Demon Skin / Armor, Soul Link, and Battle Shout in combat. On by default for everyone; switch it off in the settings (part "warnings") for the old 5 seconds every 3 minutes. Each buff keeps its own switch.

@@ -1351,6 +1351,32 @@ do
     fight(false)
     after3s()
     check(onScreen(), "buffs stay: back after the fight")
+    -- User request 2026-12-31: icons instead of the text.
+    do
+      local oldSpell = C_Spell
+      C_Spell = setmetatable({
+        GetSpellTexture = function(id)
+          return id + 100000
+        end,
+      }, { __index = oldSpell })
+      knownSpells = { [10157] = true, [168] = true }
+      after3s()
+      local icons = ns.UI.AlertIconsShown()
+      check(#icons == 2 and icons[1] == 100168 and icons[2] == 110157, "missing buffs: armor and intellect icons")
+      check(not onScreen(), "missing buffs: no text card")
+      auras[168] = {}
+      after3s("UNIT_AURA")
+      icons = ns.UI.AlertIconsShown()
+      check(#icons == 1 and icons[1] == 110157, "armor on: only the intellect icon left")
+      auras[10157] = {}
+      after3s("UNIT_AURA")
+      check(#ns.UI.AlertIconsShown() == 0, "both on: no icons")
+      ns.UI.FinishAlertFades()
+      C_Spell = oldSpell
+      auras, knownSpells = {}, { [10157] = true }
+      after3s("UNIT_AURA")
+      check(onScreen(), "no icon from the game: the text shows")
+    end
     ns.SetRowEnabled("warn_mage_buffs", false)
     check(not onScreen(), "buffs stay: the buff's own switch still turns it off")
     ns.SetRowEnabled("warn_mage_buffs", true)

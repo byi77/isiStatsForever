@@ -33,6 +33,7 @@ local ALERT_GAP = 2
 local ALERT_IN, ALERT_OUT = 0.25, 0.5 -- fade seconds
 local ALERT_RISE = 10 -- px a card slides up while it fades in
 local ALERT_GLIDE = 12 -- how fast a card moves to its new place
+local ICON_SIZE, ICON_GAP, ICON_EDGE = 36, 6, 1 -- icon row (missing buffs)
 local ALERT_FALLBACK_Y = -156
 local ALERT_SHOW = 5
 local ALERT_REPEAT = 180
@@ -40,8 +41,10 @@ local ALERT_TICK = 0.5
 local alerts, alertTexts, alertColors = nil, {}, {}
 local alertSince, alertSilent = {}, {} -- key -> GetTime() it was last shown; key -> no sound
 local alertSticky = {} -- key -> stays on screen while kept, never a sound
+local alertIcons = {} -- key -> icon textures shown in the icon row instead of a card with the text
 local alertClock -- frame whose OnUpdate hides and brings back the alerts
 local alertsOnScreen = {} -- key -> true while drawn
+local ICON_ROW = {} -- the icon row's key in alerts.cards (no alert key can equal it)
 local alertWaiting = {} -- key -> true while there is no free place for its card
 
 local animateAlerts -- below
@@ -202,7 +205,9 @@ function animateAlerts(self, elapsed)
     local rise = card.target == 1 and (1 - smooth(card.cur)) * ALERT_RISE or 0
     card:SetAlpha(smooth(card.cur))
     card:SetPoint("BOTTOM", self, "BOTTOM", 0, card.y - rise)
-    if card.sticky then
+    if card.icons then -- luacheck: ignore 542
+      -- the icon row has no time bar
+    elseif card.sticky then
       cardBar(card, nil)
     else
       cardBar(card, 1 - (now - (alertSince[key] or now)) / ALERT_SHOW)
@@ -210,7 +215,9 @@ function animateAlerts(self, elapsed)
     if card.cur <= 0 and card.target == 0 then
       card:Hide()
       self.cards[key] = nil
-      self.pool[#self.pool + 1] = card
+      if not card.icons then -- the icon row is kept as self.iconRow
+        self.pool[#self.pool + 1] = card
+      end
     else
       alive = true
     end
@@ -220,20 +227,80 @@ function animateAlerts(self, elapsed)
   end
 end
 
+-- Missing buffs as one row of spell icons (user request 2026-12-31: icons instead
+-- of text) in the lowest slot, under the cards; it fades like a card and takes
+-- none of the ALERT_MAX places.
+local function drawIconRow(names)
+  local row = alerts.iconRow
+  if #names == 0 then
+    return -- drawAlerts has set its target to 0: it fades out with its icons
+  end
+  if not row then
+    row = CreateFrame("Frame", nil, alerts)
+    row:SetSize(ICON_SIZE, ICON_SIZE)
+    row.icons = {}
+    alerts.iconRow = row
+  end
+  if not alerts.cards[ICON_ROW] then
+    row.cur, row.y = 0, 0
+    alerts.cards[ICON_ROW] = row
+    row:Show()
+  end
+  row.slotY, row.target = 0, 1
+  local n = 0
+  for _, name in ipairs(names) do
+    for _, texture in ipairs(alertIcons[name]) do
+      n = n + 1
+      local icon = row.icons[n]
+      if not icon then
+        icon = CreateFrame("Frame", nil, row)
+        icon:SetSize(ICON_SIZE, ICON_SIZE)
+        icon.edge = icon:CreateTexture(nil, "BACKGROUND")
+        icon.edge:SetAllPoints(icon)
+        icon.image = icon:CreateTexture(nil, "ARTWORK")
+        icon.image:SetPoint("TOPLEFT", ICON_EDGE, -ICON_EDGE)
+        icon.image:SetPoint("BOTTOMRIGHT", -ICON_EDGE, ICON_EDGE)
+        icon.image:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
+        row.icons[n] = icon
+      end
+      local color = C[alertColors[name] or "bad"]
+      icon.edge:SetColorTexture(color[1], color[2], color[3], 1)
+      icon.image:SetTexture(texture)
+      icon.texture = texture
+      icon:Show()
+    end
+  end
+  for i = n + 1, #row.icons do
+    row.icons[i]:Hide()
+  end
+  row.count = n
+  row:SetWidth(n * ICON_SIZE + (n - 1) * ICON_GAP)
+  for i = 1, n do
+    row.icons[i]:ClearAllPoints()
+    row.icons[i]:SetPoint("LEFT", row, "LEFT", (i - 1) * (ICON_SIZE + ICON_GAP), 0)
+  end
+end
+
 -- Draws the alerts that are in their ALERT_SHOW seconds, ALERT_MAX at most.
 local function drawAlerts()
   if not alerts then
     createAlerts()
   end
   local now = alertNow()
-  local keys = {}
+  local keys, iconKeys = {}, {}
   alertsOnScreen = {}
   for name in pairs(alertTexts) do
     if alertSticky[name] or alertWaiting[name] or now - (alertSince[name] or now) < ALERT_SHOW then
-      keys[#keys + 1] = name
+      if alertIcons[name] then
+        iconKeys[#iconKeys + 1] = name
+        alertsOnScreen[name], alertWaiting[name] = true, nil
+      else
+        keys[#keys + 1] = name
+      end
     end
   end
   table.sort(keys, alertBefore)
+  table.sort(iconKeys, alertBefore)
   for i = #keys, 1, -1 do
     local name = keys[i]
     if i > ALERT_MAX then
@@ -250,9 +317,11 @@ local function drawAlerts()
   for _, card in pairs(alerts.cards) do
     card.target = 0
   end
+  drawIconRow(iconKeys)
+  local above = #iconKeys > 0 and 1 or 0 -- the cards start over the icon row
   for i, name in ipairs(keys) do
     local card = alerts.cards[name]
-    local slotY = (i - 1) * ALERT_LINE_H
+    local slotY = (i - 1 + above) * ALERT_LINE_H
     if not card then
       card = table.remove(alerts.pool) or newCard(alerts, ALERT_BOX_H, "alert")
       card.cur, card.y = 0, slotY
@@ -274,6 +343,18 @@ function UI.AlertsShown()
   local out = {}
   for i, name in ipairs(alerts and alerts.order or {}) do
     out[i] = alertTexts[name]
+  end
+  return out
+end
+
+-- For the load test: the textures in the icon row, left to right.
+function UI.AlertIconsShown()
+  local out = {}
+  local row = alerts and alerts.cards[ICON_ROW]
+  if row and row.target == 1 then
+    for i = 1, row.count do
+      out[i] = row.icons[i].texture
+    end
   end
   return out
 end
@@ -344,7 +425,8 @@ function UI.PauseAlert(key)
 end
 
 -- sticky: stays on screen while kept, no sound (also not with silent false).
-function UI.SetAlert(key, text, silent, color, sticky)
+-- icons: textures shown instead of the text, in the icon row.
+function UI.SetAlert(key, text, silent, color, sticky, icons)
   if alertTexts[key] == text then
     if text == nil then
       -- gone while paused (in the fight): a later alert starts anew (audit
@@ -364,8 +446,9 @@ function UI.SetAlert(key, text, silent, color, sticky)
   UI.alertPaused[key] = nil
   local appears = text ~= nil and alertTexts[key] == nil
   local worse = text ~= nil and not appears and (color or "bad") == "bad" and (alertColors[key] or "bad") ~= "bad"
-  ns.Log.Add("alert", key, "text", text, "color", color, "silent", silent, "sticky", sticky)
+  ns.Log.Add("alert", key, "text", text, "color", color, "silent", silent, "sticky", sticky, "icons", icons and #icons)
   alertTexts[key], alertColors[key] = text, color
+  alertIcons[key] = text ~= nil and icons or nil
   alertSticky[key] = text ~= nil and sticky or nil
   silent = silent or alertSticky[key]
   alertSilent[key] = silent or nil
