@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.49 - 2027-01-01
 
 - Added: skins for the window - Glass, Frost, Fel, Ember and Arcane: tinted, see-through glass with slowly moving light, snow or sparks behind the values. Glass is the new default for everyone; Graphite is the look from before. Choose in the settings (part "window") or with `/isistats skin <name>`; "Animated skins" stops the movement.
 - Added: "Mute 'not ready yet' messages" - the game's red text and your character's voice for an ability on cooldown, or one that cannot be used yet (such as Riposte before a parry), are switched off. On by default, in the settings (part "other"); other error messages stay.
