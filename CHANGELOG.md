@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: with another addon that puts its own message list on the arrow keys, Up / Down showed only the last messages of this session after you sent one. The saved chat history now always comes first while its setting is on.
+
 ## 0.15.47 - 2026-12-31
 
 - Changed: the icons for missing conjured water, food, mana gem and healthstone, for own buffs running out and for a missing Thorns stay on screen until it is done, like the missing class buffs (before: 20 or 5 seconds). With "Missing class buffs stay on screen" off they are brief as before.

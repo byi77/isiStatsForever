@@ -2062,6 +2062,17 @@ end
 -- saved lines go back into the edit box history (oldest first) on login.
 check(IsiStatsDB.chatHistoryArrows == true, "chat history arrows on by default")
 local box = ChatFrame1EditBox
+check(box.ofaHist == true, "chat box reserved before PLAYER_LOGIN")
+do
+  local other = { ofaHist = nil, AddHistoryLine = function() end }
+  local real = ChatFrame1EditBox
+  ChatFrame1EditBox = other
+  ns.ChatHistory.Reserve({ chatHistoryArrows = false })
+  check(other.ofaHist == nil, "chat box not reserved with the setting off")
+  ns.ChatHistory.Reserve({ chatHistoryArrows = true })
+  check(other.ofaHist == true, "chat box reserved with the setting on")
+  ChatFrame1EditBox = real
+end
 box:AddHistoryLine("/w Freund hi")
 box:AddHistoryLine("hallo")
 box:AddHistoryLine("/w Freund hi")

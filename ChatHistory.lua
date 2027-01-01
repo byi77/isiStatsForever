@@ -104,6 +104,21 @@ local function applyArrowMode(box)
   end
 end
 
+-- Another addon with its own (session only) arrow key list would write its text
+-- over ours on every key press. It hooks a box at PLAYER_LOGIN unless the box
+-- carries this mark, so the mark is set before that (ADDON_LOADED). Only with
+-- the setting on; a change of the setting takes full effect after a /reload.
+function ChatHistory.Reserve(savedDB)
+  if not savedDB.chatHistoryArrows then
+    return
+  end
+  for _, box in ipairs(editBoxes()) do
+    if box.ofaHist == nil then
+      box.ofaHist = true
+    end
+  end
+end
+
 function ChatHistory.Setup(savedDB)
   db = savedDB
   if type(db.chatHistory) ~= "table" then

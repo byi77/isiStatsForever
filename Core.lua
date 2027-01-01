@@ -897,6 +897,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     ns.ItemLevel.Init(db)
     ns.Ammo.Init(db)
     ns.LootLog.Init(db)
+    ns.ChatHistory.Reserve(db) -- before PLAYER_LOGIN
     IsiStatsCharDB = IsiStatsCharDB or {}
     charDB = IsiStatsCharDB
     charDB.rows = charDB.rows or {}

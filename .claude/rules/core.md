@@ -41,3 +41,10 @@ unless someone else named theirs or a newer one first. One message per channel a
 or a refused send (`Enum.SendAddonMessageResult`): again after 60 s. Notice (chat line + blue card) once a day per version
 (`db.versionTold`). Versions before this one neither hear nor say anything. A major version more than one ahead is ignored as made up.
 Not checked in game.
+
+## Chat history (`ChatHistory.lua`)
+
+Another addon keeps its own session list (5 messages) on the arrow keys and overwrote ours after the first sent message
+(user report 2027-01-01). `ChatHistory.Reserve` marks our boxes (`ofaHist`) at ADDON_LOADED, the other addon then skips
+them at PLAYER_LOGIN. Don't rewrite the text after it instead: it also sets chat type and whisper target, so our line
+could go to the wrong person.
