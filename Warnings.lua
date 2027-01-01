@@ -1239,14 +1239,14 @@ end
 -- every poison to choose from instead of one picked by the addon): one per kind
 -- in the bags, its best rank the player can use, the kind last put on that hand
 -- first. With both hands bare the left button takes the main hand, the right one
--- the off hand; with one bare hand the label names it. No poison: one icon per
--- hand without a click.
+-- the off hand. The caption over the icons says which hand is bare and what a click
+-- does (user feedback 2027-01-01: nobody saw that from the icons alone). No poison:
+-- one icon per hand without a click.
 function Click.poisonIcons(main, off)
   local MAIN, OFF = ns.Skills.SLOT_MAIN, ns.Skills.SLOT_OFF
   local slot = main and MAIN or OFF
-  local hand = main and L.MAIN_HAND_SHORT or L.OFF_HAND_SHORT
   local both = main and off
-  local icons = {}
+  local icons = { caption = (both and L.POISON_BARE_BOTH) or (main and L.POISON_BARE_MAIN) or L.POISON_BARE_OFF }
   local last = num(Click.choices()["poison" .. slot])
   for index, kind in ipairs(Click.POISONS) do
     local item = Click.poisonItem(kind)
@@ -1256,12 +1256,14 @@ function Click.poisonIcons(main, off)
         item = item,
         slot = slot,
         slot2 = both and OFF or nil,
-        label = both and L[kind.label] or string.format("%s: %s", hand, L[kind.label]),
+        label = L[kind.label],
         hint = both and L.ICON_CLICK_POISON_BOTH or nil,
       })
     end
   end
+  icons.clickText = both and L.POISON_CLICK_BOTH or L.POISON_CLICK_ONE
   if #icons == 0 then
+    icons.clickText = L.ICON_NO_POISON
     if main then
       icons[1] = { spell = POISONS[1], slot = MAIN, label = L.MAIN_HAND_SHORT }
     end
@@ -2488,6 +2490,8 @@ local function iconsOf(spells)
       tostring(icon.slot2),
     }, "/")
   end
+  icons.caption, icons.clickText = spells.caption, spells.clickText
+  parts[#parts + 1] = spells.caption
   icons.sig = table.concat(parts, ",") -- the same text can stand for other icons (one hand poisoned)
   return icons
 end

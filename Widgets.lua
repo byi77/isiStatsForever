@@ -94,6 +94,7 @@ local GAME_FONTS = {
   alert = "GameFontHighlightLarge",
   alertBig = "GameFontHighlightLarge",
   icon = "GameFontHighlightSmall",
+  iconCaption = "GameFontHighlight",
   banner = "GameFontNormalHuge",
 }
 local MODERN_SPECS = {
@@ -108,6 +109,7 @@ local MODERN_SPECS = {
   tileValueSmall = { FONT_MEDIUM, 13 },
   alert = { FONT_MEDIUM, 15 }, -- screen alert cards
   icon = { FONT_MEDIUM, 11 }, -- names under the icon row
+  iconCaption = { FONT_MEDIUM, 13 }, -- lines over the icon row
   alertBig = { FONT_MEDIUM, 18 }, -- low health and mana card
   banner = { FONT_MEDIUM, 28 }, -- combat start / end
 }

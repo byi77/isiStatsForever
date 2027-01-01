@@ -34,6 +34,7 @@ local ALERT_IN, ALERT_OUT = 0.25, 0.5 -- fade seconds
 local ALERT_RISE = 10 -- px a card slides up while it fades in
 local ALERT_GLIDE = 12 -- how fast a card moves to its new place
 local ICON_SIZE, ICON_GAP, ICON_EDGE, ICON_SLOT_H = 48, 12, 2, 66 -- icon row (missing buffs, procs)
+local ICON_CAPTION_H = 36 -- two lines over the icon row (poisons)
 local ALERT_FALLBACK_Y = -156
 local ALERT_SHOW = 5
 local ALERT_REPEAT = 180
@@ -288,7 +289,7 @@ function IconRow.place(row)
     return nil
   end
   local side = math.max(0, (UIParent:GetWidth() - (row.width or 0)) / 2)
-  local top = math.max(0, UIParent:GetHeight() - ICON_SLOT_H)
+  local top = math.max(0, UIParent:GetHeight() - ICON_SLOT_H - (row.captionH or 0))
   return math.max(-side, math.min(side, pos[1])), math.max(0, math.min(top, pos[2]))
 end
 
@@ -454,6 +455,16 @@ function IconRow.newIcon(row)
   return icon
 end
 
+-- The lines over the icons: what is missing, and out of combat what a click does.
+function IconRow.paintCaption(row)
+  local icons = row.captionOf
+  local text = icons and icons.caption or ""
+  if icons and icons.clickText and not IconRow.fight then
+    text = text .. "\n" .. icons.clickText
+  end
+  row.caption:SetText(text)
+end
+
 local function drawIconRow(names)
   local row = alerts.iconRow
   if #names == 0 then
@@ -463,7 +474,15 @@ local function drawIconRow(names)
     row = CreateFrame("Frame", nil, alerts)
     row:SetHeight(ICON_SLOT_H)
     row.icons = {}
+    row.caption = row:CreateFontString(nil, "OVERLAY")
+    row.caption:SetFontObject(W.Font("iconCaption"))
+    row.caption:SetPoint("BOTTOM", row, "TOP", 0, 6)
+    row.caption:SetJustifyH("CENTER")
+    row.caption:SetShadowOffset(1, -1)
+    row.caption:SetShadowColor(0, 0, 0, 1)
+    W.setColor(row.caption, "value")
     alerts.iconRow, IconRow.row = row, row
+    IconRow.fight = type(InCombatLockdown) == "function" and InCombatLockdown() == true
     local watch = CreateFrame("Frame")
     pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_DISABLED")
     pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_ENABLED")
@@ -475,6 +494,7 @@ local function drawIconRow(names)
       end
       IconRow.fight = event == "PLAYER_REGEN_DISABLED"
       IconRow.hideButtons() -- the lockdown only starts after this event
+      IconRow.paintCaption(row)
     end)
   end
   if not alerts.cards[ICON_ROW] then
@@ -483,9 +503,13 @@ local function drawIconRow(names)
     row:Show()
   end
   row.slotY, row.target = 0, 1
+  row.captionOf = nil
   local n, width, sigs = 0, 0, {}
   for _, name in ipairs(names) do
     sigs[#sigs + 1] = alertIcons[name].sig
+    if alertIcons[name].caption then
+      row.captionOf = alertIcons[name]
+    end
     for _, data in ipairs(alertIcons[name]) do
       n = n + 1
       local icon = row.icons[n] or IconRow.newIcon(row)
@@ -505,6 +529,8 @@ local function drawIconRow(names)
   for i = n + 1, #row.icons do
     row.icons[i]:Hide()
   end
+  row.captionH = row.captionOf and ICON_CAPTION_H or 0
+  IconRow.paintCaption(row)
   row.count, row.sig = n, table.concat(sigs, ",")
   row.width = width
   row:SetWidth(width)
@@ -555,7 +581,10 @@ local function drawAlerts()
   end
   drawIconRow(iconKeys)
   -- The cards start over the icon row, unless it has its own place.
-  local above = #iconKeys > 0 and not (IsiStatsDB and IsiStatsDB.iconPos) and ICON_SLOT_H or 0
+  local above = 0
+  if #iconKeys > 0 and not (IsiStatsDB and IsiStatsDB.iconPos) then
+    above = ICON_SLOT_H + alerts.iconRow.captionH
+  end
   for i, name in ipairs(keys) do
     local card = alerts.cards[name]
     local slotY = (i - 1) * ALERT_LINE_H + above

@@ -1036,13 +1036,33 @@ do
       return icons
     end
     check(#bare() == 1 and bare()[1].slot == 17 and bare()[1].item == nil, "off hand bare, no poison in the bags")
+    check(bare().clickText == ns.L.ICON_NO_POISON, "the caption says there is none")
     items[2892], items[6947] = 1, 1
     check(
       #bare() == 2 and bare()[1].item == 6947 and bare()[2].item == 2892,
       "every poison in the bags, in fixed order"
     )
     check(bare()[2].slot == 17 and bare()[2].slot2 == nil, "one bare hand: the click goes there")
-    check(bare()[2].label == ns.L.OFF_HAND_SHORT .. ": " .. ns.L.POISON_DEADLY, "its label names the hand")
+    check(bare()[2].label == ns.L.POISON_DEADLY, "its label is the poison")
+    check(
+      bare().caption == ns.L.POISON_BARE_OFF and bare().clickText == ns.L.POISON_CLICK_ONE,
+      "the caption names the off hand"
+    )
+    do -- on screen: both lines, without the click line in a fight
+      local oldIcon = C_Item.GetItemIconByID
+      C_Item.GetItemIconByID = function(id)
+        return id
+      end
+      after3s("UNIT_INVENTORY_CHANGED")
+      local row, icons = ns.UI.AlertIconFrame(), ns.UI.IconRow
+      check(row.caption.text == ns.L.POISON_BARE_OFF .. "\n" .. ns.L.POISON_CLICK_ONE, "caption over the poison icons")
+      local fighting = icons.fight
+      icons.fight = true
+      icons.paintCaption(row)
+      check(row.caption.text == ns.L.POISON_BARE_OFF, "no click line in a fight")
+      icons.fight = fighting
+      C_Item.GetItemIconByID = oldIcon
+    end
     do
       local oldLevel = UnitLevel
       items[8928] = 1
@@ -1062,7 +1082,10 @@ do
     enchanted[0] = false
     check(#bare() == 2 and bare()[1].item == 6947, "the main hand keeps its own choice")
     check(bare()[1].slot == 16 and bare()[1].slot2 == 17, "both bare: left main hand, right off hand")
-    check(bare()[1].label == ns.L.POISON_INSTANT, "both bare: the label is the poison")
+    check(
+      bare().caption == ns.L.POISON_BARE_BOTH and bare().clickText == ns.L.POISON_CLICK_BOTH,
+      "both bare: the caption tells the two mouse buttons"
+    )
     do
       local oldA, oldB = items[2892], items[6947]
       items[2892], items[6947] = nil, nil

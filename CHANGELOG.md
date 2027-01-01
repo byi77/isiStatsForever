@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed: Rogue: a line above the poison icons now says which weapon has no poison and what a click does ("Left click: main hand - Right click: off hand"). Before, this was only in the tooltip. The icons carry just the poison's name.
+
 ## 0.15.49 - 2027-01-01
 
 - Added: skins for the window - Glass, Frost, Fel, Ember and Arcane: tinted, see-through glass with slowly moving light, snow or sparks behind the values. Glass is the new default for everyone; Graphite is the look from before. Choose in the settings (part "window") or with `/isistats skin <name>`; "Animated skins" stops the movement.
