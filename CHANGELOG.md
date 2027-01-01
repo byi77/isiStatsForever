@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: Paladin: with a shield on, a notice 5 minutes before Righteous Fury runs out; a click renews it.
+- Changed: Priest and Shaman: the notice that Inner Fire or Lightning Shield runs out comes in the last minute (before: 5 minutes), as for Thorns. This now follows from the buff's duration: 10 minute buffs warn 1 minute before the end, 30 and 60 minute buffs 5 minutes before.
+
 ## 0.15.50 - 2027-01-01
 
 - Changed: Rogue: a line above the poison icons now says which weapon has no poison and what a click does ("Left click: main hand - Right click: off hand"). Before, this was only in the tooltip. The icons carry just the poison's name.

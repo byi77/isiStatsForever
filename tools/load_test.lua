@@ -1334,6 +1334,19 @@ do
   after3s("UNIT_AURA")
   check(shown("paladin_buffs") == nil, "any aura and a greater blessing count")
   check(shown("reagents") == nil, "no greater blessing known: no symbol warning")
+  do -- Righteous Fury running out (user request 2027-01-01): under 5 min, only with a shield
+    local function count(left)
+      auras[25780] = { name = "Zorn", duration = 1800, expirationTime = (GetTime and GetTime() or 0) + left }
+      local _, _, icons = ns.Warnings.Check(findWarning("buffs_expiring"), "PALADIN")
+      return #icons
+    end
+    check(count(301) == 0 and count(299) == 1, "righteous fury: notice under 5 minutes")
+    local shield = inv[2]
+    inv.off, inv[2] = nil, nil
+    check(count(299) == 0, "righteous fury without a shield: no notice")
+    inv.off, inv[2] = 2, shield
+    auras[25780] = nil
+  end
 
   class = "SHAMAN"
   ns.ResetRows()
@@ -1734,6 +1747,20 @@ do
     check(#planned == count, "thorns: one look per buff run")
     auras[467].expirationTime = now + 59
     check(#icons() == 1 and icons()[1].label == "Dornen 1 min", "thorns under a minute: notice")
+    -- The limit follows the duration: 10 min -> 1 min, 30 and 60 min -> 5 min.
+    for _, case in ipairs({
+      { "PRIEST", 588, 600, 60 }, -- Inner Fire
+      { "SHAMAN", 324, 600, 60 }, -- Lightning Shield
+      { "WARLOCK", 687, 1800, 300 }, -- Demon Skin
+      { "PRIEST", 1243, 3600, 300 }, -- Power Word: Fortitude
+    }) do
+      local spellID, limit = case[2], case[4]
+      class, knownSpells = case[1], { [spellID] = true }
+      auras = { [spellID] = { name = "Buff", duration = case[3], expirationTime = now + limit + 1 } }
+      check(#icons() == 0, "running out: " .. spellID .. " silent before its limit")
+      auras[spellID].expirationTime = now + limit - 1
+      check(#icons() == 1, "running out: " .. spellID .. " notice at its limit")
+    end
     C_Timer.After, class, knownSpells = oldAfter, oldClass, oldKnown
     ns.ResetRows()
   end
