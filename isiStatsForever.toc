@@ -32,6 +32,7 @@ Catalog.lua
 Data.lua
 CombatCache.lua
 Widgets.lua
+Skins.lua
 UI.lua
 Alerts.lua
 Version.lua

@@ -33,6 +33,8 @@ local C = {
   shadow = { 0, 0, 0 },
   tile = { 0.150, 0.188, 0.248, 0.95 }, -- graphite with 12 % accent: the key value cards stand out
   chip = { 1, 1, 1, 0.06 }, -- neutral pill
+  tileEdge = { 1, 1, 1, 0 }, -- light line on top of a card, glass skins only (Skins.lua)
+  gloss = { 1, 1, 1, 0 }, -- gloss at the window's top, glass skins only
   alertBg = { 0.043, 0.047, 0.060, 0.82 },
   -- Resistance schools in the combined row (fire, nature, frost, shadow, arcane).
   resFire = { 1, 0.55, 0.30 },

@@ -271,6 +271,13 @@ local ICON_SIZE = 12
 local CHEVRON = "Interface\\ChatFrame\\ChatFrameExpandArrow" -- points right
 local CHEVRON_SIZE = 10
 
+-- The row colors set once; a skin change paints them again.
+local function paintRow(row)
+  row.hl:SetColorTexture(rgba(C.hover, 1))
+  row.line:SetColorTexture(rgba(C.border, 1))
+  row.track:SetColorTexture(rgba(C.barTrack, 1))
+end
+
 local function acquireRow(index)
   local row = rows[index]
   if row then
@@ -283,13 +290,11 @@ local function acquireRow(index)
   row.bg:SetTexture(WHITE)
   row.hl = row:CreateTexture(nil, "HIGHLIGHT")
   row.hl:SetAllPoints()
-  row.hl:SetColorTexture(C.hover[1], C.hover[2], C.hover[3], C.hover[4])
   -- Header parts: hairline on top, chevron, section icon.
   row.line = row:CreateTexture(nil, "BORDER")
   row.line:SetPoint("TOPLEFT", 0, 0)
   row.line:SetPoint("TOPRIGHT", 0, 0)
   row.line:SetHeight(1)
-  row.line:SetColorTexture(C.border[1], C.border[2], C.border[3], C.border[4])
   row.chev = row:CreateTexture(nil, "ARTWORK")
   row.chev:SetTexture(CHEVRON)
   row.chev:SetSize(CHEVRON_SIZE, CHEVRON_SIZE)
@@ -325,10 +330,10 @@ local function acquireRow(index)
   row.track:SetPoint("BOTTOMLEFT", TEXT_X, 1)
   row.track:SetPoint("BOTTOMRIGHT", -TEXT_X, 1)
   row.track:SetHeight(BAR_HEIGHT)
-  row.track:SetColorTexture(C.barTrack[1], C.barTrack[2], C.barTrack[3], C.barTrack[4])
   row.bar = row:CreateTexture(nil, "ARTWORK", nil, 1)
   row.bar:SetPoint("BOTTOMLEFT", TEXT_X, 1)
   row.bar:SetHeight(BAR_HEIGHT)
+  paintRow(row)
   row:RegisterForClicks("LeftButtonUp")
   row:SetScript("OnEnter", showTip)
   row:SetScript("OnLeave", hideTip)
@@ -594,6 +599,10 @@ local function acquireTile(index)
   tile = CreateFrame("Button", nil, content)
   tile:SetHeight(TILE_H)
   tile.box = newBox(tile, "BACKGROUND", 0, 5)
+  tile.edge = tile:CreateTexture(nil, "BORDER")
+  tile.edge:SetPoint("TOPLEFT", 5, 0)
+  tile.edge:SetPoint("TOPRIGHT", -5, 0)
+  tile.edge:SetHeight(1)
   tile.label = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   tile.label:SetPoint("TOPLEFT", 7, -5)
   tile.label:SetPoint("TOPRIGHT", -5, -5)
@@ -628,6 +637,7 @@ local function layoutTiles(tileRows, y)
       tile.font = valueFont
     end
     tile.box:SetColor(C.tile, math.max(TILE_MIN_ALPHA, C.tile[4] * bgAlpha))
+    tile.edge:SetColorTexture(rgba(C.tileEdge, 1))
     -- A label wider than its tile (label inset 7 left, 5 right) gets the
     -- smaller font instead of being cut off with "...". Labels are locale
     -- texts; only re-measured when text, width or font set change.
@@ -1092,6 +1102,7 @@ function UI.Create()
   bar:SetPoint("TOPLEFT", 0, 0)
   bar:SetPoint("TOPRIGHT", 0, 0)
   bar:SetHeight(TITLE_H)
+  bar:SetFrameLevel(frame:GetFrameLevel() + 2) -- above the skin's layers
   -- Line under the title band: the class color (UI.SetTitle) or a hairline.
   local line = bar:CreateTexture(nil, "BORDER")
   line:SetPoint("BOTTOMLEFT", 1, 0)
@@ -1200,6 +1211,7 @@ function UI.Create()
   frame.version = version
 
   createResizeGrip()
+  ns.Skins.Attach(frame)
   UI.SetBackgroundAlpha(bgAlpha)
 
   frame:SetScript("OnShow", function()
@@ -1215,6 +1227,7 @@ function UI.SetBackgroundAlpha(a)
   if not frame then
     return
   end
+  ns.Skins.SetStrength(bgAlpha)
   for _, surface in ipairs(surfaces) do
     paint(surface)
   end
@@ -1226,6 +1239,16 @@ function UI.SetBackgroundAlpha(a)
   if ns.RequestRefresh then
     ns.RequestRefresh()
   end
+end
+
+-- Skin of the window (Skins.lua) and whether its light moves; before
+-- UI.Create only the palette changes.
+function UI.SetSkin(id, motion)
+  ns.Skins.Apply(id, motion)
+  for _, row in ipairs(rows) do
+    paintRow(row)
+  end
+  UI.SetBackgroundAlpha(bgAlpha) -- paints the surfaces, asks for a refresh
 end
 
 -- Title bar: class name and level badge; classToken (or nil) colors the class

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added: skins for the window - Glass, Frost, Fel, Ember and Arcane: tinted, see-through glass with slowly moving light, snow or sparks behind the values. Glass is the new default for everyone; Graphite is the look from before. Choose in the settings (part "window") or with `/isistats skin <name>`; "Animated skins" stops the movement.
+- Added: "Mute 'not ready yet' messages" - the game's red text and your character's voice for an ability on cooldown, or one that cannot be used yet (such as Riposte before a parry), are switched off. On by default, in the settings (part "other"); other error messages stay.
+- Changed: Druid: the notice that Thorns runs out comes in the last minute (before: 5 minutes). The other buffs keep their 5 minutes.
+- Fixed: "Mute missing mana / rage messages" now also recognizes the messages by their text, so missing combo points or energy no longer slip through as a general spell error.
+
 ## 0.15.48 - 2027-01-01
 
 - Fixed: with another addon that puts its own message list on the arrow keys, Up / Down showed only the last messages of this session after you sent one. The saved chat history now always comes first while its setting is on.

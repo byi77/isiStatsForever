@@ -13,6 +13,8 @@ local DEFAULTS = {
   spacious = false, -- taller rows
   classAccent = true, -- class color in the title bar
   modernFont = true, -- shipped font with even digits (media/fonts) instead of the game font
+  skin = "glass", -- look of the window (Skins.ORDER; glass since 2027-01-01, user decision)
+  skinMotion = true, -- the light of a glass skin moves
   flashChanges = true, -- fade a value in when it changes
   combatMode = "always", -- "always" | "hide" (hidden in combat) | "only" (shown only in combat)
   locked = false, -- no moving / resizing
@@ -26,6 +28,7 @@ local DEFAULTS = {
   alertPos = false, -- { point, relativePoint, x, y } of the screen alerts after a drag (UI.MoveAlerts), false = default
   iconPos = false, -- { x, y } of the icon row after a shift drag (IconRow.place), false = under the screen alerts
   muteNoPower = true, -- no "Not enough mana / rage / ..." text and voice of the game (user request 2026-12-30)
+  muteNotReady = true, -- no "not ready yet" / "can't do that yet" text and voice (user request 2027-01-01)
   versionCheck = true, -- tell guild and group the own version, notice for a newer one (Version.lua)
   repairCost = true, -- repair costs as a chat line at a vendor that repairs
   autoRepair = false, -- repair everything at such a vendor (own gold)
@@ -131,6 +134,29 @@ function ns.SetAlpha(percent)
   if ns.Options then
     ns.Options.Sync()
   end
+end
+
+function ns.GetSkin()
+  return db and db.skin or ns.Skins.DEFAULT
+end
+
+function ns.SetSkin(id)
+  if not ns.Skins.Valid(id) then
+    return false
+  end
+  db.skin = id
+  ns.UI.SetSkin(db.skin, db.skinMotion)
+  ns.Options.Sync()
+  return true
+end
+
+function ns.GetSkinMotion()
+  return db and db.skinMotion and true or false
+end
+
+function ns.SetSkinMotion(value)
+  db.skinMotion = value and true or false
+  ns.UI.SetSkin(db.skin, db.skinMotion)
 end
 
 function ns.GetFlashChanges()
@@ -387,7 +413,70 @@ local NO_POWER_TYPES = {
 }
 local noPowerMuted = false -- the types are switched off by us
 
+-- The same messages by their text, whatever type they come with (combo points
+-- arrive as a general spell error too), and "not ready yet": cooldowns, which
+-- retail hides by itself but Forever's shorter list does not, and abilities that
+-- wait for something (Riposte, Overpower: "You can't do that yet").
+local MUTED_TEXTS = {
+  muteNoPower = {
+    "ERR_OUT_OF_MANA",
+    "ERR_OUT_OF_RAGE",
+    "ERR_OUT_OF_ENERGY",
+    "ERR_OUT_OF_FOCUS",
+    "ERR_OUT_OF_COMBO_POINTS",
+    "ERR_OUT_OF_HEALTH",
+    "ERR_OUT_OF_SOUL_SHARDS",
+    "SPELL_FAILED_NO_COMBO_POINTS",
+  },
+  muteNotReady = {
+    "ERR_ABILITY_COOLDOWN",
+    "ERR_SPELL_COOLDOWN",
+    "SPELL_FAILED_NOT_READY",
+    "SPELL_FAILED_CASTER_AURASTATE",
+    "SPELL_FAILED_TARGET_AURASTATE",
+  },
+}
+local mutedTexts -- text in the client's language -> setting, built at login
+
+local function mutedBy(message)
+  if type(message) ~= "string" or ns.Util.isSecret(message) then
+    return nil
+  end
+  local setting = mutedTexts[message]
+  return setting and db[setting] and setting or nil
+end
+
+-- Blizzard's frame asks its own ShouldDisplayMessageType before it shows the
+-- text and plays the voice: answer "no" for a muted text, else ask the original.
+local function installTextFilter()
+  local frame = UIErrorsFrame
+  local original = type(frame) == "table" and frame.ShouldDisplayMessageType or nil
+  if mutedTexts or type(original) ~= "function" then
+    return
+  end
+  mutedTexts = {}
+  for setting, names in pairs(MUTED_TEXTS) do
+    for _, name in ipairs(names) do
+      local message = _G[name]
+      if type(message) == "string" and message ~= "" then
+        mutedTexts[message] = setting
+      end
+    end
+  end
+  frame.ShouldDisplayMessageType = function(self, messageType, message) -- luacheck: ignore 122
+    local setting = mutedBy(message)
+    ns.Log.Add("errors", "shown", messageType, "muted", setting or "no")
+    if setting then
+      return false
+    end
+    return original(self, messageType, message)
+  end
+end
+
 local function applyMuteNoPower()
+  if db.muteNoPower or db.muteNotReady then
+    installTextFilter()
+  end
   local mute = db.muteNoPower and true or false
   if mute == noPowerMuted then
     return -- never touched while the setting is off
@@ -416,6 +505,15 @@ end
 
 function ns.SetMuteNoPower(value)
   db.muteNoPower = value and true or false
+  applyMuteNoPower()
+end
+
+function ns.GetMuteNotReady()
+  return db and db.muteNotReady and true or false
+end
+
+function ns.SetMuteNotReady(value)
+  db.muteNotReady = value and true or false
   applyMuteNoPower()
 end
 
@@ -910,6 +1008,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     self:UnregisterEvent("ADDON_LOADED")
   elseif event == "PLAYER_LOGIN" then
     ns.UI.SetFont(db.modernFont)
+    ns.UI.SetSkin(db.skin, db.skinMotion)
     ns.UI.Create()
     ns.Options.Register()
     hookCharacterFrame()
@@ -1186,6 +1285,9 @@ SlashCmdList.ISISTATS = function(msg)
       ns.SetAlpha(v)
     end
     out(string.format(L.CMD_ALPHA, db.alpha))
+  elseif cmd == "skin" then
+    ns.SetSkin(arg)
+    out(string.format(L.CMD_SKIN, L["SKIN_" .. ns.GetSkin():upper()], table.concat(ns.Skins.ORDER, ", ")))
   elseif cmd == "scale" then
     local v = tonumber(arg)
     if v and v >= 0.5 and v <= 2 then
@@ -1227,6 +1329,7 @@ SlashCmdList.ISISTATS = function(msg)
     ns.Ammo.Update()
     ns.ApplyPosition()
     ns.UI.SetFont(db.modernFont)
+    ns.UI.SetSkin(db.skin, db.skinMotion)
     ns.UI.PlaceAlerts()
     ns.ResetRows()
     ns.Options.Sync()

@@ -83,7 +83,37 @@ function CreateFrame(kind, name, parent, template)
     return fs
   end
   f.CreateTexture = function()
-    return stub("tex")
+    local tex = stub("tex")
+    tex.CreateAnimationGroup = function()
+      local group = stub("anim")
+      group.Play = function(self)
+        self.playing = true
+      end
+      group.Stop = function(self)
+        self.playing = false
+      end
+      group.IsPlaying = function(self)
+        return self.playing == true
+      end
+      group.CreateAnimation = function()
+        return stub("animation")
+      end
+      return group
+    end
+    return tex
+  end
+  f.SetShown = function(self, on)
+    if on then
+      self:Show()
+    else
+      self:Hide()
+    end
+  end
+  f.GetWidth = function()
+    return 270
+  end
+  f.GetHeight = function()
+    return 400
   end
   f.GetFrameLevel = function()
     return 1

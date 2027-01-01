@@ -209,6 +209,9 @@ function Options.Sync()
   if panel.muteNoPower then
     panel.muteNoPower:SetChecked(ns.GetMuteNoPower())
   end
+  if panel.muteNotReady then
+    panel.muteNotReady:SetChecked(ns.GetMuteNotReady())
+  end
   if panel.combatBanner then
     panel.combatBanner:SetChecked(ns.GetCombatBanner())
   end
@@ -246,6 +249,16 @@ function Options.Sync()
   if panel.combatHide then
     panel.combatHide:SetChecked(ns.GetCombatMode() == "hide")
     panel.combatOnly:SetChecked(ns.GetCombatMode() == "only")
+  end
+  for id, b in pairs(panel.skins or {}) do
+    if id == ns.GetSkin() then
+      b:LockHighlight()
+    else
+      b:UnlockHighlight()
+    end
+  end
+  if panel.skinMotion then
+    panel.skinMotion:SetChecked(ns.GetSkinMotion())
   end
   if panel.alpha then
     panel.alpha:SetSliderValue(ns.GetAlpha())
@@ -430,7 +443,19 @@ local function build()
     layoutBox("modernFont", L.OPT_FONT, L.TIP_FONT),
     layoutBox("spacious", L.OPT_SPACIOUS, L.TIP_SPACIOUS),
     { "flash", L.OPT_FLASH, ns.SetFlashChanges, L.TIP_FLASH },
+    { "skinMotion", L.OPT_SKIN_MOTION, ns.SetSkinMotion, L.TIP_SKIN_MOTION },
   })
+  -- One button per skin, the one in use stays lit.
+  panel.skins = {}
+  for i, id in ipairs(ns.Skins.ORDER) do
+    local b = button(content, L["SKIN_" .. id:upper()], JUMP_W, L.TIP_SKIN)
+    b:SetPoint("TOPLEFT", 16 + (i - 1) * (JUMP_W + 4), y)
+    b:SetScript("OnClick", function()
+      ns.SetSkin(id)
+    end)
+    panel.skins[id] = b
+  end
+  y = y - 32
   panel.alpha = slider(content, 16, y, L.OPT_ALPHA, 0, 100, 5, function(v)
     ns.SetAlpha(v)
   end, L.TIP_ALPHA)
@@ -512,6 +537,7 @@ local function build()
     { "chatHistory", L.OPT_CHAT_HISTORY, ns.ChatHistory.SetArrows, L.TIP_CHAT_HISTORY },
     { "meterReset", L.OPT_METER_RESET, ns.SetResetMeterOnJoin, L.TIP_METER_RESET },
     { "muteNoPower", L.OPT_MUTE_NO_POWER, ns.SetMuteNoPower, L.TIP_MUTE_NO_POWER },
+    { "muteNotReady", L.OPT_MUTE_NOT_READY, ns.SetMuteNotReady, L.TIP_MUTE_NOT_READY },
     { "versionCheck", L.OPT_VERSION_CHECK, ns.SetVersionCheck, L.TIP_VERSION_CHECK },
   })
 

@@ -1665,6 +1665,31 @@ do
   auras[10157] = { name = "Arkane Intelligenz", duration = 0, expirationTime = 0 }
   after3s("UNIT_AURA")
   check(shown("buffs_expiring") == nil, "a buff without an end never warns")
+  -- Thorns: only in the last minute, with a look planned right at the limit.
+  do
+    local oldClass, oldKnown, oldAfter, planned = class, knownSpells, C_Timer.After, {}
+    class, knownSpells = "DRUID", { [467] = true }
+    ns.ResetRows()
+    C_Timer.After = function(delay, fn)
+      planned[#planned + 1] = delay
+      return oldAfter(delay, fn)
+    end
+    local function icons()
+      local _, _, list = ns.Warnings.Check(findWarning("buffs_expiring"), "DRUID")
+      return list
+    end
+    auras = { [467] = { name = "Dornen", duration = 600, expirationTime = now + 200 } }
+    check(#icons() == 0 and #planned == 0, "thorns 200 s left: silent, no look planned yet")
+    auras[467].expirationTime = now + 80
+    check(#icons() == 0 and planned[1] and math.abs(planned[1] - 20.1) < 0.01, "thorns 80 s left: look planned in 20 s")
+    local count = #planned
+    icons()
+    check(#planned == count, "thorns: one look per buff run")
+    auras[467].expirationTime = now + 59
+    check(#icons() == 1 and icons()[1].label == "Dornen 1 min", "thorns under a minute: notice")
+    C_Timer.After, class, knownSpells = oldAfter, oldClass, oldKnown
+    ns.ResetRows()
+  end
   GetTime = expiryTime
   auras = {}
   after3s("UNIT_AURA")
@@ -6506,6 +6531,43 @@ do
     LE_GAME_ERR_OUT_OF_MANA, LE_GAME_ERR_OUT_OF_RAGE, LE_GAME_ERR_OUT_OF_RANGE = nil, nil, nil
   end
 
+  -- The same by text, whatever type it comes with, and "not ready yet".
+  do
+    local oldFrame, shown = UIErrorsFrame, 0
+    ERR_OUT_OF_ENERGY, SPELL_FAILED_NO_COMBO_POINTS = "no energy", "no combo points"
+    ERR_ABILITY_COOLDOWN, SPELL_FAILED_CASTER_AURASTATE = "not ready", "not yet"
+    UIErrorsFrame = {
+      ShouldDisplayMessageType = function()
+        shown = shown + 1
+        return true
+      end,
+    }
+    ns.SetMuteNoPower(true)
+    local function asks(text)
+      return UIErrorsFrame:ShouldDisplayMessageType(57, text)
+    end
+    check(ns.GetMuteNotReady(), "not ready: muted by default")
+    for _, text in ipairs({ "no energy", "no combo points", "not ready", "not yet" }) do
+      check(asks(text) == false, "muted by text: " .. text)
+    end
+    check(asks("out of range") == true and shown == 1, "other texts go to the game's own check")
+    ns.SetMuteNotReady(false)
+    check(asks("not ready") == true and asks("no energy") == false, "not ready: its own switch")
+    ns.SetMuteNoPower(false)
+    check(asks("no energy") == true, "no power off: text back")
+    ns.SetMuteNoPower(true)
+    ns.SetMuteNotReady(true)
+    local oldSecret = issecretvalue
+    issecretvalue = function()
+      return true
+    end
+    check(asks("no energy") == true, "a secret text is never read")
+    issecretvalue = oldSecret
+    UIErrorsFrame = oldFrame
+    ERR_OUT_OF_ENERGY, SPELL_FAILED_NO_COMBO_POINTS = nil, nil
+    ERR_ABILITY_COOLDOWN, SPELL_FAILED_CASTER_AURASTATE = nil, nil
+  end
+
   -- The font setting reaches the cards while the window is closed.
   local W, oldUse, used = ns.Widgets, ns.Widgets.UseFonts, nil
   W.UseFonts = function(modern)
@@ -6663,6 +6725,53 @@ do
   C_Timer, C_AddOns, C_ChatInfo, print = savedTimer, savedAddOns, savedChat, savedPrint -- luacheck: ignore
   IsInGuild, IsInGroup, IsInRaid, GetTime = savedGuild, savedGroup, savedRaid, savedTime
   ns.IsInFight = savedFight
+end
+
+-- Skins: glass is the default, graphite the untouched palette; each glass skin
+-- builds its layers once, moves only when wanted, and leaves nothing behind.
+do
+  local S, C = ns.Skins, ns.Colors
+  local function copy()
+    local t = {}
+    for token, c in pairs(C) do
+      t[token] = table.concat({ c[1], c[2], c[3], c[4] or "-" }, " ")
+    end
+    return t
+  end
+  SlashCmdList.ISISTATS("reset")
+  check(ns.GetSkin() == "glass" and select(2, S.Current()) ~= nil, "skin: glass by default")
+  ns.SetSkin("graphite")
+  check(select(2, S.Current()) == nil, "skin: graphite has no layers")
+  local plain, bg = copy(), C.bg
+  for _, id in ipairs(S.ORDER) do
+    check(ns.L["SKIN_" .. id:upper()] ~= nil, "skin " .. id .. ": has a name")
+    SlashCmdList.ISISTATS("skin " .. id)
+    local worn, art = S.Current()
+    check(worn == id and IsiStatsDB.skin == id, "skin " .. id .. ": worn and saved")
+    if id ~= "graphite" then
+      check(art and #art.groups > 0 and art.clip:IsShown(), "skin " .. id .. ": layers shown")
+      for _, group in ipairs(art.groups) do
+        check(group:IsPlaying(), "skin " .. id .. ": moves")
+      end
+      ns.SetSkinMotion(false)
+      for _, group in ipairs(art.groups) do
+        check(not group:IsPlaying(), "skin " .. id .. ": stands still")
+      end
+      ns.SetSkinMotion(true)
+      ns.SetSkin("graphite")
+      check(not art.clip:IsShown(), "skin " .. id .. ": layers hidden")
+      ns.SetSkin(id)
+      check(select(2, S.Current()) == art, "skin " .. id .. ": layers built once")
+    end
+  end
+  SlashCmdList.ISISTATS("skin nonsense")
+  check(ns.GetSkin() == "arcane", "skin: unknown name changes nothing")
+  SlashCmdList.ISISTATS("reset")
+  check(ns.GetSkin() == "glass" and C.bg == bg, "skin: reset")
+  ns.SetSkin("graphite")
+  for token, value in pairs(copy()) do
+    check(value == plain[token], "skin: palette restored: " .. token)
+  end
 end
 
 if failures > 0 then

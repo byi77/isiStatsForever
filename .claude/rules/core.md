@@ -32,6 +32,12 @@ switched off with `UIErrorsFrame:SetMessageTypeEnabled`. Only resource types (`N
 With the setting off Blizzard's list is not touched. `UI_ERROR_MESSAGE` still fires (bounced buffs in `Warnings.lua`).
 Seen working in game by the user 2026-12-30; log line `[errors] mute`.
 
+User report 2027-01-01 (rogue: energy, "not ready", "Das könnt Ihr noch nicht." with voice still came): `installTextFilter`
+wraps `UIErrorsFrame.ShouldDisplayMessageType` and matches the text (`MUTED_TEXTS`), whatever type it comes with; a secret
+text goes to the original. `db.muteNotReady` (on by default): cooldown texts (Forever's `UIErrorsFrameOverrides.lua` replaces
+retail's list by one entry) and `SPELL_FAILED_CASTER_AURASTATE` / `TARGET_AURASTATE` (type 57). Why energy came through with its type
+off is unknown; log line `[errors] shown <type> muted ...` per message tells. Confirmed in game by the user 2027-01-01.
+
 ## New version notice
 
 User request 2026-12-31 (`Version.lua`, `db.versionCheck`, default on): only when CurseForge has a newer one. Addons cannot query

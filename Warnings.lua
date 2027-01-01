@@ -418,6 +418,7 @@ local SELF_BUFFS = {
       -- auras: every Thorns damage shield, EffectAura 15). Own switch (user
       -- 2026-12-19): a druid who keeps Thorns on the tank turns only this off.
       warn = "druid_thorns",
+      soon = 60, -- "runs out" only in the last minute (user request 2027-01-01)
       know = { 467, 782, 1075, 8914, 9756, 9910 },
       auras = {
         467,
@@ -1332,11 +1333,26 @@ end
 
 -- Self buffs about to run out (user request 2026-12-13: "Arcane Intellect
 -- runs out in 5 min"): per group of SELF_BUFFS whose spell is known, its aura
--- with under EXPIRE_SOON seconds left. Only auras that last longer than that
+-- with under EXPIRE_SOON (or the group's own `soon`) seconds left. Only auras that last longer than that
 -- (a 5 minute blessing would warn at every cast; auras and aspects without an
 -- end never do). The 30 s ticker in Core notices the time passing.
 local EXPIRE_SOON = 300
 local ICON_NOTICE = 20 -- seconds such a notice shows while "buffsStay" is off (time to click)
+
+-- The ticker is too coarse for a limit of a minute: one look right at the
+-- limit, planned when it comes before the next tick.
+local TICK = 30
+local plannedFor -- the expiration time the look is planned for
+
+local function planLook(ends, seconds)
+  if seconds > TICK + 5 or plannedFor == ends or type(C_Timer) ~= "table" or not C_Timer.After then
+    return
+  end
+  plannedFor = ends
+  C_Timer.After(seconds + 0.1, function()
+    ns.Warnings.Update()
+  end)
+end
 
 local function expiringCheck()
   local _, classToken = call(UnitClass, "player")
@@ -1359,7 +1375,11 @@ local function expiringCheck()
           end
           local ends, length = num(aura.expirationTime), num(aura.duration)
           local left = ends and ends > 0 and ends - now
-          if length and length > EXPIRE_SOON and left and left > 0 and left < EXPIRE_SOON then
+          local soon = group.soon or EXPIRE_SOON
+          if group.soon and left and left >= soon then
+            planLook(ends, left - soon)
+          end
+          if length and length > soon and left and left > 0 and left < soon then
             local name = U.str(aura.name) or spellName(spellID)
             names[#names + 1] = name
             local cast = Click.spell(group.know, nil, name)

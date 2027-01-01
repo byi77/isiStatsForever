@@ -19,7 +19,7 @@ and `tools/deploy_local.sh` (`--dry-run` lists the changes). Rules adapted from 
 formatting, formulas - `LevelTime.lua` played time on the level and estimate to the next - `ChatHistory.lua` Up / Down through sent chat lines - `Skills.lua` skill lines and weapon slots - `Tracking.lua` gathering tracking warning - `LootLog.lua` loot time in item tooltips -
 `Warnings.lua` class and gear warnings - `Buffs.lua` buff reminder - `Flights.lua` measured flight times - `FlightSeeds.lua` shipped flight times (generated) - `Session.lua` session values and XP per kill - `ItemLevel.lua` item levels (tooltip, slots, bags) - `Ammo.lua` ammo room on the quiver / pouch in the bag bar - `Catalog.lua` value rows and
 class defaults - `Data.lua` collects the sections - `CombatCache.lua` last values in combat -
-`Widgets.lua` palette, fonts, boxes, alert card - `UI.lua` window - `Alerts.lua` screen warnings, combat banner, low health / mana - `FlightBar.lua` flight bar - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
+`Widgets.lua` palette, fonts, boxes, alert card - `Skins.lua` window skins (glass, moving light) - `UI.lua` window - `Alerts.lua` screen warnings, combat banner, low health / mana - `FlightBar.lua` flight bar - `Options.lua` settings page - `Core.lua` saved variables, events, slash commands -
 `Version.lua` new version notice through guild and group - `Vip.lua` hidden VIP helpers - `TargetInfo.lua` target info ("i" in the title bar).
 
 ## Topic rules
@@ -41,7 +41,7 @@ command: read the matching file yourself first. So do agents other than Claude C
 | `core.md` | Damage meter reset, refresh performance, new version notice | `Core.lua`, `Version.lua` |
 | `test-log.md` | Test log | `Log.lua`, `tools/analyze_log.lua` |
 | `settings.md` | Settings, reset, help texts | `Options.lua`, `Catalog.lua`, `Core.lua`, `Locale.lua` |
-| `ui-style.md` | UI style | `UI.lua`, `Widgets.lua`, `Alerts.lua`, `FlightBar.lua`, `Options.lua`, `TargetInfo.lua`, `Locale.lua` |
+| `ui-style.md` | UI style | `UI.lua`, `Widgets.lua`, `Skins.lua`, `Alerts.lua`, `FlightBar.lua`, `Options.lua`, `TargetInfo.lua`, `Locale.lua` |
 
 New findings and decisions go into the matching rule file, not here. This file keeps only what holds for every change.
 

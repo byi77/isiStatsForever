@@ -2,6 +2,7 @@
 paths:
   - "/UI.lua"
   - "/Widgets.lua"
+  - "/Skins.lua"
   - "/Alerts.lua"
   - "/FlightBar.lua"
   - "/Options.lua"
@@ -23,6 +24,14 @@ isiLive "modern" look: graphite surfaces, hairline borders, cool blue accent (`C
   for the slider). Lines added to Blizzard tooltips (loot, destroyed, flight time) use `label` / `value`.
   Deliberate exceptions: item level line in Blizzard gold (item tooltip), coin colors (Session.lua),
   the VIP cross (red overlay).
+
+Skins (`Skins.lua`, user request 2027-01-01; `db.skin`, default glass by user decision, `db.skinMotion`):
+
+- Data per skin: palette overrides written in place into `C` (graphite = the plain palette) and light layers behind
+  the list. "No gold glow" stays for graphite, alerts and cards. Warning and accent colors are never overridden.
+- Movement only through looping animation groups (textures one period larger than the window, moved by one period),
+  no `OnUpdate`. The client has no blur. Layers are clipped 2 px inside the edge, so they stay in the rounded corners.
+- Textures: `tools/generate_skin_textures.py` (own, nothing taken from other addons).
 
 Layout 1 (user decision 2026-11-28, mockup in the chat):
 
