@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: statistics page (`/isistats stats`, or "Statistics" in the settings window). A bar chart over your levels for time, XP per hour, kills, quests, deaths, gold in and gold out, with the average as a line; under it the details of the level you point at or click, next to your average and the total; on top the time played in all, the average per level and the fastest and the longest level. The time per level comes from the level-ups the addon has already kept; the other values are counted from this version on, per character.
 - Changed: new settings window. Pages on the left (look, window, warnings, flights, items, values, other) with the number of active switches, cards with switches and a short help in the middle, a search over all settings, the skins as small pictures, and your stats window itself as a live preview on the right. It wears the skin of the stats window, can be dragged by its title bar and closes with Escape. Open it with `/isistats config` or the button under Options -> AddOns. All settings keep their values.
 - Added: Paladin: with a shield on, a notice 5 minutes before Righteous Fury runs out; a click renews it.
 - Changed: Priest and Shaman: the notice that Inner Fire or Lightning Shield runs out comes in the last minute (before: 5 minutes), as for Thorns. This now follows from the buff's duration: 10 minute buffs warn 1 minute before the end, 30 and 60 minute buffs 5 minutes before.

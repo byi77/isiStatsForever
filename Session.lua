@@ -79,6 +79,7 @@ function Session.Init(saved)
 end
 
 local function addKillGain(gain)
+  ns.History.OnKillXP(gain)
   killGains[#killGains + 1] = gain
   if #killGains > KILL_SAMPLES then
     table.remove(killGains, 1)
@@ -172,6 +173,7 @@ function Session.OnEvent(event, isInitialLogin)
     Session.OnSkillsChanged()
   elseif event == "CHAT_MSG_COMBAT_XP_GAIN" and s then
     s.kills = s.kills + 1
+    ns.History.OnKill()
     local t = GetTime()
     if lastGain and t - lastGainAt <= PAIR_WINDOW then
       addKillGain(lastGain)

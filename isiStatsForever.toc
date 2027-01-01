@@ -17,6 +17,7 @@ ErrorLog.lua
 Log.lua
 Util.lua
 LevelTime.lua
+History.lua
 Session.lua
 ChatHistory.lua
 Skills.lua
@@ -38,6 +39,7 @@ Alerts.lua
 Version.lua
 FlightBar.lua
 Options.lua
+StatsPage.lua
 TargetInfo.lua
 Core.lua
 Vip.lua

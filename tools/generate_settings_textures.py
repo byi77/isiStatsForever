@@ -3,7 +3,7 @@
 All files are white with the picture in the alpha channel; the Lua side tints
 them with SetVertexColor:
 
-* media/nav_<page>.tga    - 64 x 64 line icons of the seven pages
+* media/nav_<page>.tga    - 64 x 64 line icons of the pages
 * media/switch_track.tga  - 64 x 32 pill, the body of a switch
 * media/switch_knob.tga   - 32 x 32 disc, the knob of a switch and of the slider
 
@@ -63,6 +63,7 @@ ICONS = {
     "items": [[(4, 6), (14, 6), (15, 15.5), (3, 15.5), (4, 6)], [(6.5, 6)] + arc(9, 5.4, 2.5, 180, 360) + [(11.5, 6)]],
     "values": [[(3, 15), (3, 9)], [(7, 15), (7, 4)], [(11, 15), (11, 11)], [(15, 15), (15, 6)]],
     "other": [dot(4, 9), dot(9, 9), dot(14, 9)],
+    "stats": [arc(9, 9, 6.8, 0, 360), [(9, 5), (9, 9), (12, 11)]],
 }
 
 

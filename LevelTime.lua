@@ -31,6 +31,7 @@ local MIN_ACTIVE = 300 -- seconds of active play in the window, same purpose
 local levelSeconds -- played seconds on this level at `receivedAt`
 local saved -- IsiStatsCharDB: levelTimes[level] = seconds that level took
 local receivedAt -- GetTime() of the answer
+local totalSeconds -- played seconds of the character at `receivedAt`
 local muted = {}
 
 local rate -- IsiStatsCharDB.xpRate: { active = clock, gains = { { t, dt, xp } } }
@@ -79,9 +80,10 @@ function LevelTime.Request()
 end
 
 -- TIME_PLAYED_MSG: total, thisLevel (seconds).
-function LevelTime.OnTimePlayed(_, thisLevel)
+function LevelTime.OnTimePlayed(total, thisLevel)
   if type(thisLevel) == "number" and not (type(issecretvalue) == "function" and issecretvalue(thisLevel)) then
     levelSeconds = thisLevel
+    totalSeconds = ns.Util.num(total)
     receivedAt = now()
   end
   if #muted > 0 and type(C_Timer) == "table" and C_Timer.After then
@@ -101,6 +103,7 @@ function LevelTime.OnLevelUp(newLevel, ...)
     ns.Print(string.format(ns.L.LEVEL_DONE_FMT, finished, LevelTime.Format(spent)))
   end
   if levelSeconds then
+    totalSeconds = LevelTime.Total()
     levelSeconds = 0
     receivedAt = now()
   end
@@ -112,6 +115,11 @@ function LevelTime.Seconds()
     return nil
   end
   return levelSeconds + math.max(0, now() - receivedAt)
+end
+
+-- Seconds this character was played in all, or nil until the game has answered.
+function LevelTime.Total()
+  return totalSeconds and totalSeconds + math.max(0, now() - receivedAt) or nil
 end
 
 local function playerXP()
@@ -159,15 +167,17 @@ function LevelTime.OnXPUpdate()
   if not xp or not max or max <= 0 then
     return
   end
-  local gain
+  local gain, oldMax
   if lastXP then
     if xp > lastXP then
       gain = xp - lastXP
     elseif xp < lastXP and lastMax and lastMax > lastXP then
       gain = lastMax - lastXP + xp
+      oldMax = lastMax
     end
   end
   lastXP, lastMax = xp, max
+  ns.History.OnXP(xp, max, oldMax)
   if not gain then
     return
   end

@@ -33,6 +33,7 @@ local SWATCH_H, SWATCH_GAP = 66, 8
 
 local panel, category -- the window; Blizzard's settings page
 local open = false
+local previewOn = true -- the stats window sits in the preview (not on a full page)
 local pages, cards, switches = {}, {}, {} -- switches: in page order
 local rowSwitch = {} -- value row id -> switch
 local current, query = "look", ""
@@ -298,16 +299,20 @@ local function addPage(key, title, scope)
 end
 
 -- extra: { height, words (for the search), build(card) } above the switches.
-local function addCard(page, title, specs, extra)
-  local card = CreateFrame("Frame", nil, panel.content)
-  card:SetWidth(CONTENT_W)
-  card.page, card.title, card.switches, card.extra = page, title, {}, extra
+local function cardLook(card)
   local box = W.newBox(card, "BACKGROUND", 0, W.RADIUS)
   local ring = W.newRing(card, "BORDER", 0)
   paintBy(function()
     box:SetColor(C.tile, 0.75)
     ring:SetColor(C.border)
   end)
+end
+
+local function addCard(page, title, specs, extra)
+  local card = CreateFrame("Frame", nil, panel.content)
+  card:SetWidth(CONTENT_W)
+  card.page, card.title, card.switches, card.extra = page, title, {}, extra
+  cardLook(card)
   card.head = text(card, "optSmall", "section", title)
   card.head:SetPoint("TOPLEFT", CARD_PAD, -10)
   if extra then
@@ -522,6 +527,28 @@ local function buildPages()
   })
 end
 
+-- The statistics page (StatsPage.lua) fills the cards' and the preview's place.
+local function buildStats()
+  addPage("stats", L.ST_PAGE).full = true
+  panel.stats = CreateFrame("Frame", nil, panel)
+  panel.stats:Hide()
+  panel.stats:SetPoint("TOPLEFT", NAV_W + PAD, -TITLE_H - HEAD_H)
+  local width, height = WIDTH - NAV_W - 2 * PAD, HEIGHT - TITLE_H - HEAD_H - PAD
+  panel.stats:SetSize(width, height)
+  ns.StatsPage.Build(panel.stats, width, {
+    text = text,
+    fill = fill,
+    hover = hover,
+    paintBy = paintBy,
+    cardLook = cardLook,
+    height = height,
+  })
+end
+
+local function fullPage()
+  return query == "" and pages[current].full or false
+end
+
 -- ---------------------------------------------------------------- search and layout
 
 -- Lower case, also for the German letters string.lower leaves alone.
@@ -571,7 +598,10 @@ local function layout()
     end
     card:SetShown(hits > 0)
   end
-  panel.none:SetShown(shownCards == 0)
+  local full = fullPage()
+  panel.none:SetShown(shownCards == 0 and not full)
+  panel.stats:SetShown(full)
+  panel.side:SetShown(not full)
   panel.pageTitle:SetText(searching and L.SET_RESULTS or pages[current].title)
   panel.bulk:SetShown(not searching and pages[current].scope ~= nil)
   panel.bulk:SetScope(pages[current].scope)
@@ -593,6 +623,11 @@ local function setQuery(str)
   panel.placeholder:SetShown((str or "") == "")
   layout()
   scrollTo(0)
+  if open and previewOn == fullPage() then
+    previewOn = not previewOn
+    ns.ApplyPosition() -- the stats window comes or goes
+    ns.ApplyCombatVisibility()
+  end
   Options.Sync()
 end
 
@@ -626,7 +661,7 @@ local function paintNav(button)
   for _, cb in ipairs(button.page.switches) do
     on = on + (cb.on and 1 or 0)
   end
-  button.count:SetText(string.format("%d/%d", on, #button.page.switches))
+  button.count:SetText(button.page.full and "" or string.format("%d/%d", on, #button.page.switches))
 end
 
 -- The colors and the font of the stats window, only when one of them changed.
@@ -665,7 +700,7 @@ end
 
 -- Where the stats window sits while the settings are open, else nil.
 function Options.PreviewHost()
-  return open and panel and panel.preview or nil
+  return open and panel and not fullPage() and panel.preview or nil
 end
 
 -- ---------------------------------------------------------------- window
@@ -741,11 +776,11 @@ local function buildTitle()
   end)
 end
 
-local function line(anchorX)
-  local tex = panel:CreateTexture(nil, "BORDER")
+local function line(parent, anchorX)
+  local tex = parent:CreateTexture(nil, "BORDER")
   tex:SetWidth(1)
-  tex:SetPoint("TOPLEFT", anchorX, -TITLE_H)
-  tex:SetPoint("BOTTOMLEFT", anchorX, 1)
+  tex:SetPoint("TOPLEFT", panel, "TOPLEFT", anchorX, -TITLE_H)
+  tex:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", anchorX, 1)
   fill(tex, "border")
 end
 
@@ -755,7 +790,7 @@ local function buildNav()
     local b = CreateFrame("Button", nil, panel)
     b.page = page
     b:SetSize(NAV_W - 16, NAV_H)
-    b:SetPoint("TOPLEFT", 8, -TITLE_H - 10 - (i - 1) * (NAV_H + 3))
+    b:SetPoint("TOPLEFT", 8, -TITLE_H - 10 - (i - 1) * (NAV_H + 3) - (page.full and 12 or 0)) -- set apart
     b.back = b:CreateTexture(nil, "BACKGROUND")
     b.back:SetAllPoints()
     paintBy(function()
@@ -867,16 +902,18 @@ end
 
 local function buildSide()
   local x = WIDTH - SIDE_W + 16
-  local head = text(panel, "optSmall", "section", L.SET_PREVIEW)
+  panel.side = CreateFrame("Frame", nil, panel)
+  panel.side:SetAllPoints()
+  local head = text(panel.side, "optSmall", "section", L.SET_PREVIEW)
   head:SetPoint("LEFT", panel, "TOPLEFT", x, -TITLE_H - HEAD_H / 2)
-  local show = flatButton(panel, L.OPT_OPEN, SIDE_W - 32, L.TIP_OPEN, function()
+  local show = flatButton(panel.side, L.OPT_OPEN, SIDE_W - 32, L.TIP_OPEN, function()
     Options.Close()
     ns.Show()
   end)
-  show:SetPoint("BOTTOMLEFT", x, PAD)
+  show:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", x, PAD)
   panel.showButton = show
-  panel.preview = CreateFrame("Frame", nil, panel)
-  panel.preview:SetPoint("TOPLEFT", x, -TITLE_H - HEAD_H)
+  panel.preview = CreateFrame("Frame", nil, panel.side)
+  panel.preview:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -TITLE_H - HEAD_H)
   panel.preview:SetSize(SIDE_W - 32, HEIGHT - TITLE_H - HEAD_H - 2 * PAD - 24)
 end
 
@@ -917,11 +954,12 @@ local function build()
   buildTitle()
   buildScroll()
   buildPages()
+  buildStats()
   buildNav()
   buildHead()
   buildSide()
-  line(NAV_W)
-  line(WIDTH - SIDE_W)
+  line(panel, NAV_W)
+  line(panel.side, WIDTH - SIDE_W)
   layout()
 
   -- Escape closes it, like the game's own windows.
@@ -929,7 +967,7 @@ local function build()
     table.insert(UISpecialFrames, "IsiStatsOptionsFrame")
   end
   panel:SetScript("OnShow", function()
-    open = true
+    open, previewOn = true, not fullPage()
     ns.ApplyCombatVisibility() -- the stats window moves into the preview
     Options.Sync()
     layout()
@@ -966,9 +1004,13 @@ end
 
 Options.FirstSentence = firstSentence -- for the tests
 
-function Options.Open()
+-- key: the page to show (/isistats stats), else the one shown last.
+function Options.Open(key)
   build()
   panel:Show()
+  if pages[key] then
+    Options.ShowPage(key)
+  end
   panel:Raise()
 end
 
@@ -998,7 +1040,9 @@ function Options.Register()
   button:SetSize(180, 26)
   button:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -14)
   button:SetText(L.SET_OPEN)
-  button:SetScript("OnClick", Options.Open)
+  button:SetScript("OnClick", function()
+    Options.Open()
+  end)
   -- Callbacks the settings frame may call on canvas pages.
   page.OnCommit = function() end
   page.OnRefresh = function() end

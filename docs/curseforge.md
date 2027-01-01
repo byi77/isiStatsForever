@@ -24,6 +24,7 @@
 - **More warnings**: almost full bags, unspent talent points, and briefly at the start of a fight a quiet yellow hint when an equipped weapon skill is more than 10 below its maximum.
 - **XP per hour, kills to the next level, session values** (time, XP, gold, kills since the login): optional rows.
 - **Professions** at their rank's maximum, time to the maximum weapon skill, gold per hour, hearthstone cooldown, repair costs (automatic repair optional), time per level.
+- **Statistics per level**: a chart over your levels for time, XP per hour, kills, quests, deaths and gold, with the details of each level, your average, the fastest and the longest one.
 - **Item levels** in item tooltips, on the character window and in the bags (each switchable), the average as a row.
 - **Ammo room**: your quiver or ammo pouch in the bag bar shows how many arrows or bullets you need to buy to fill it, e.g. -1124.
 - **Free bag slots**: every bag and the backpack in the bag bar show how many slots are still free, red when it is full.
@@ -60,6 +61,7 @@ Modern, compact window that floats freely (open from the start) or docks to the 
 - `/isistats alerts` - move the screen warnings (`alerts reset` puts them back)
 - `/isistats flights` - saved flight times and routes never flown (`flights clear` deletes them)
 - `/isistats session reset` - start the session values again
+- `/isistats stats` - statistics per level with a chart
 - `/isistats levels` - time per level
 - `/isistats errors` - error log for bug reports
 - `/isistats log on` / `off` - test log for bug reports: just play, the next /reload or logout saves it to the SavedVariables file and switches it off

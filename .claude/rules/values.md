@@ -6,6 +6,7 @@ paths:
   - "/Session.lua"
   - "/Skills.lua"
   - "/LevelTime.lua"
+  - "/History.lua"
   - "/Util.lua"
 ---
 
@@ -46,6 +47,13 @@ paths:
   `s_hit` tooltip (node ID + value per rank from TraitDefinitionEffectPoints -> CurvePoint; rank =
   `C_Traits.GetNodeInfo(GetActiveConfigID(), node).activeRank`). Arcane Focus only sits in mage tree 1058
   (TraitSystemID 0, unused); Survival Tactics (traps, Feign Death) is no spell hit. Not checked in game.
+- Statistics per level (user request 2027-01-02, `History.lua`, `IsiStatsCharDB.history`): time from `levelTimes`
+  (`/played` of the level, `LevelTime.lua`), the rest counted by events: XP kills (`Session.lua`), `QUEST_TURNED_IN`
+  (questID, xpReward, moneyReward; UI source `QuestLogDocumentation`), `PLAYER_DEAD`, `PLAYER_MONEY` differences (any
+  gold in or out: also mail, trade, auctions). `PLAYER_LEVEL_UP` and the XP update across it may come in either order
+  (`upsAhead` / `rollsAhead`). `partial` = not counted from the level's start (first login with the counting, or XP won
+  without the addon, `history.seen`): such a level is left out of the averages, not of the totals. XP per hour = XP the
+  level needs (`max`) / its time. Nothing is filled in afterwards: no guesses for old levels. Not checked in game.
 - Talents: Forever ("Camelot" in Blizzard's source) uses the trait trees; unspent points come from
   `C_ClassTalents.HasUnspentTalentPoints()` (bool, class points, spec points).
 - Kills (`Session.lua`): a `CHAT_MSG_COMBAT_XP_GAIN` event counts, its text is never read (may be

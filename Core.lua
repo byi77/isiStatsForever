@@ -1037,6 +1037,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     charDB.swings = nil -- left over from test builds that counted swings
     charDB.questItemQuests, charDB.questItemTold = nil, nil -- quest item check, removed 2026-12-05
     ns.LevelTime.Init(charDB)
+    ns.History.Init(charDB)
     ns.Session.Init(charDB)
     ns.Buffs.Init(charDB)
     ns.PruneRows()
@@ -1071,6 +1072,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       pcall(self.RegisterEvent, self, e)
     end
     for e in pairs(ns.Session.EVENTS) do
+      pcall(self.RegisterEvent, self, e)
+    end
+    for e in pairs(ns.History.EVENTS) do
       pcall(self.RegisterEvent, self, e)
     end
     for e in pairs(ns.LootLog.EVENTS) do
@@ -1122,9 +1126,11 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     -- Played time for "time on this level"; the shown time ticks on.
     ns.LevelTime.Request()
     ns.LevelTime.Start()
+    ns.History.Start()
     if type(C_Timer) == "table" and C_Timer.NewTicker then
       C_Timer.NewTicker(30, function()
         ns.RequestRefresh()
+        ns.StatsPage.Refresh() -- only while it is open
         ns.Warnings.Update() -- poisons and imbues run out without an event
         ns.Tracking.Update() -- safety net: a tracking switch without any event we listen to
       end)
@@ -1177,6 +1183,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
       ns.LevelTime.OnTimePlayed(arg1, arg2)
     elseif event == "PLAYER_LEVEL_UP" then
       ns.LevelTime.OnLevelUp(arg1, arg2, ...)
+      ns.History.OnLevelUp(arg1)
+      ns.StatsPage.Refresh()
       -- Defaults depend on the level (60): build them again once the game
       -- reports the new level (UnitLevel lags behind this event).
       rowDefaults = nil
@@ -1196,6 +1204,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, ...)
     end
     if ns.LootLog.EVENTS[event] then
       ns.LootLog.OnEvent(event, arg1, arg2, ...)
+    end
+    if ns.History.EVENTS[event] then
+      ns.History.OnEvent(event, arg1, arg2)
     end
     if ns.Session.EVENTS[event] then
       ns.Session.OnEvent(event, arg1)
@@ -1305,6 +1316,8 @@ SlashCmdList.ISISTATS = function(msg)
     ns.Hide()
   elseif cmd == "config" or cmd == "options" or cmd == "settings" then
     ns.Options.Open()
+  elseif cmd == "stats" then
+    ns.Options.Open("stats")
   elseif cmd == "dock" then
     if not db.dock then
       ns.ToggleDock()

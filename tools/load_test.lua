@@ -6668,14 +6668,14 @@ do
   local order = {}
   for i, page in ipairs(pages) do
     order[i] = page.key
-    check(#page.switches > 0, "settings: page has switches: " .. page.key)
+    check(#page.switches > 0 or page.full, "settings: page has switches: " .. page.key)
     local icon = io.open(dir .. "/media/nav_" .. page.key .. ".tga", "rb")
     check(icon ~= nil, "settings: page icon is shipped: " .. page.key)
     if icon then
       icon:close()
     end
   end
-  check(table.concat(order, " ") == "look window warnings flights items values other", "settings: pages in order")
+  check(table.concat(order, " ") == "look window warnings flights items values other stats", "settings: pages in order")
   for _, section in ipairs(ns.Data.GetCatalog()) do
     for _, row in ipairs(section.rows) do
       check(rowSwitch[row.id] ~= nil, "settings: switch for the row " .. row.id)
@@ -6771,10 +6771,161 @@ do
   ns.Options.Open()
   panel.showButton.scripts.OnClick(panel.showButton)
   check(win:IsShown() and not panel:IsShown(), "settings: the button closes them and opens the window")
+  SlashCmdList.ISISTATS("stats")
+  check(panel:IsShown() and panel.stats:IsShown() and not panel.side:IsShown(), "statistics: page open, no preview")
+  check(anchored ~= panel.preview and strata == "MEDIUM", "statistics: the stats window is at its own place")
+  ns.Options.ShowPage("look")
+  check(anchored == panel.preview and not panel.stats:IsShown(), "statistics: another page brings the preview back")
+  ns.Options.ShowPage("stats")
+  ns.Options.Search(ns.L.OPT_HEADERS)
+  check(not panel.stats:IsShown() and visible() == 1, "statistics: the search shows the settings")
+  ns.Options.ShowPage("look")
+  ns.Options.Close()
+  ns.Show()
   SlashCmdList.ISISTATS("scale 1")
   IsiStatsDB.shown = shownBefore
   win.SetPoint, win.SetFrameStrata = nil, nil
   GetTime = oldTime
+end
+
+-- Statistics per level (user request 2027-01-02): the counts go to the right
+-- level whichever of level-up and XP update comes first.
+do
+  local H = ns.History
+  local names = { "UnitLevel", "UnitXP", "UnitXPMax", "GetMoney", "GetTime", "GetMaxPlayerLevel" }
+  local backup = {}
+  for _, name in ipairs(names) do
+    backup[name] = _G[name]
+  end
+  local oldHistory, oldTimes = IsiStatsCharDB.history, IsiStatsCharDB.levelTimes
+  local lvl, xp, max, gold, now = 10, 100, 1000, 500, 1000
+  UnitLevel = function()
+    return lvl
+  end
+  UnitXP = function()
+    return xp
+  end
+  UnitXPMax = function()
+    return max
+  end
+  GetMoney = function()
+    return gold
+  end
+  GetTime = function()
+    return now
+  end
+  GetMaxPlayerLevel = function()
+    return 60
+  end
+  local ev = StubFrames[1]
+  local function fire(...)
+    ev.scripts.OnEvent(ev, ...)
+  end
+  local function login()
+    ns.LevelTime.Start()
+    H.Start()
+    fire("PLAYER_ENTERING_WORLD", false)
+  end
+  IsiStatsCharDB.history, IsiStatsCharDB.levelTimes = nil, { [8] = 1800, [9] = 3600 }
+  H.Init(IsiStatsCharDB)
+  login()
+  ns.LevelTime.OnTimePlayed(9000, 600)
+  check(H.Level(7) == nil and H.Level(9).seconds == 3600, "history: times from before are used")
+  check(not H.Level(9).counted and not H.Level(10).whole, "history: what was not counted says so")
+
+  now, gold = now + 60, 800
+  fire("PLAYER_MONEY")
+  gold = 700
+  fire("PLAYER_MONEY")
+  fire("PLAYER_DEAD")
+  fire("QUEST_TURNED_IN", 1, 300, 50)
+  now, xp = now + 5, 400
+  fire("PLAYER_XP_UPDATE", "player")
+  now = now + 5
+  fire("CHAT_MSG_COMBAT_XP_GAIN", "")
+  xp = 450
+  fire("PLAYER_XP_UPDATE", "player")
+  local v = H.Level(10)
+  check(v.earned == 300 and v.spent == 100 and v.deaths == 1, "history: gold in and out, deaths")
+  check(v.quests == 1 and v.questXP == 300 and v.kills == 1 and v.killXP == 50, "history: kills and quests with XP")
+
+  -- level-up first, then the XP
+  now, lvl = now + 5, 11
+  fire("PLAYER_LEVEL_UP", 11)
+  xp, max = 20, 1200
+  fire("PLAYER_XP_UPDATE", "player")
+  fire("PLAYER_DEAD")
+  local store = IsiStatsCharDB.history.levels
+  check(store[10].max == 1000 and store[11].max == 1200, "history: level-up, then XP")
+  check(store[11].deaths == 1 and store[10].deaths == 1, "history: counts go to the new level")
+  check(H.Level(11).whole and H.Level(11).reached ~= nil, "history: counted from the start of the level")
+  check(math.abs(H.Level(10).seconds - 675) < 1, "history: time of the finished level")
+  -- the XP first, then the level-up
+  now, xp, max = now + 600, 30, 1400
+  xp = 10
+  fire("PLAYER_XP_UPDATE", "player")
+  lvl = 12
+  fire("PLAYER_LEVEL_UP", 12)
+  check(store[11].max == 1200 and store[12].max == 1400 and store[13] == nil, "history: XP, then level-up")
+  check(H.Level(12).whole and H.Level(12).current and not H.Level(11).current, "history: the running level")
+
+  local s = H.Summary()
+  check(#s.levels == 12 and s.levels[7] == false, "history: a level without data stays a gap")
+  check(s.fastest.level == 11 and s.slowest.level == 9 and s.finished == 4, "history: fastest and longest level")
+  check(s.average.deaths == 1 and s.total.deaths == 2, "history: average of whole levels only, total of all")
+  check(
+    s.missing and math.abs(s.missing - (s.played - 1800 - 3600 - 675 - 600)) < 2,
+    "history: time before the recording"
+  )
+
+  -- played without the addon: a gap
+  xp = 700
+  login()
+  check(not H.Level(12).whole, "history: XP won without the addon is a gap")
+  -- a secret value is never counted
+  local oldSecret = issecretvalue
+  issecretvalue = function()
+    return true
+  end
+  gold = 99999
+  fire("PLAYER_MONEY")
+  issecretvalue = oldSecret
+  check((store[12].earned or 0) == 0, "history: secret money is not counted")
+
+  local P = ns.StatsPage
+  ns.Options.Open("stats")
+  for i, m in ipairs(H.METRICS) do
+    P.SetMetric(i)
+    local _, parts = P.State()
+    check(#parts.bars >= 12 and parts.rows[i].value.text ~= nil, "statistics: drawn for " .. m.key)
+  end
+  P.SetMetric(1)
+  local _, parts = P.State()
+  check(parts.rows[1].average.text == ns.LevelTime.Format((1800 + 3600 + 675 + 600) / 4), "statistics: average time")
+  parts.bars[9].scripts.OnEnter(parts.bars[9])
+  check(parts.level.text == ns.L.TI_LEVEL_FMT:format(9), "statistics: the mouse shows a level's details")
+  check(parts.note.text:find(ns.L.ST_TIME_ONLY, 1, true), "statistics: says that only the time is known")
+  parts.bars[9].scripts.OnLeave(parts.bars[9])
+  check(parts.level.text == ns.L.ST_LEVEL_NOW_FMT:format(12), "statistics: back to the running level")
+  parts.bars[8].scripts.OnClick(parts.bars[8])
+  check(parts.level.text == ns.L.TI_LEVEL_FMT:format(8), "statistics: a click keeps a level")
+  parts.bars[8].scripts.OnClick(parts.bars[8])
+  lvl = 60
+  H.Start()
+  P.Refresh()
+  check(#H.Summary().levels == 59, "statistics: the maximum level has no bar")
+  check(P.NiceStep("time", 3.5 * 3600) == 3600 and P.NiceStep("number", 170) == 50, "statistics: round axis steps")
+  check(P.NiceStep("money", 7 * 10000) == 2 * 10000, "statistics: axis in whole gold")
+  ns.Options.ShowPage("look")
+  ns.Options.Close()
+
+  IsiStatsCharDB.history, IsiStatsCharDB.levelTimes = oldHistory, oldTimes
+  H.Init(IsiStatsCharDB)
+  for _, name in ipairs(names) do
+    _G[name] = backup[name]
+  end
+  ns.LevelTime.Start()
+  H.Start()
 end
 
 -- New version notice (user request 2026-12-31): two clients on one channel.

@@ -1,6 +1,7 @@
 ---
 paths:
   - "/Options.lua"
+  - "/StatsPage.lua"
   - "/Catalog.lua"
   - "/Core.lua"
   - "/Locale.lua"
@@ -40,6 +41,13 @@ Own window `IsiStatsOptionsFrame`, built on the first opening; Options -> AddOns
   saved; `ns.IsFixed()` blocks drag and grip. On closing it goes back to place, scale and visibility of the settings.
 - Place of the window: `IsiStatsDB.optionsPos` after a drag, cleared by `/isistats reset`.
 - Own design from the mockup, nothing taken from other addons.
+
+## Statistics page (user request 2027-01-02)
+
+`StatsPage.lua`, last page (`page.full`): it takes the whole width, so `Options.PreviewHost()` is nil and the stats window
+goes to its own place (`previewOn`). Pieces (text, cards, repaint) come from `Options.lua`. One value at a time in one
+color, axis from zero with round steps (`niceStep`), the running level paler, a level without data as a faint stub, the
+maximum level has no bar. Drawn again on opening, level-up and the 30 s ticker.
 
 ## Settings help and tooltips
 
