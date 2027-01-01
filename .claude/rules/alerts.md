@@ -27,8 +27,8 @@ paths:
   Name under the icon (font role `icon`), tooltip, click (user request 2026-12-31, `IconRow`): `SecureActionButtonTemplate` buttons over the
   icons, tied to `UIParent` only (a frame a secure button hangs on is protected too), placed once the row stands still, hidden on
   `PLAYER_REGEN_DISABLED`, so no click in a fight. What a click casts: `Click` in `Warnings.lua` = kind cast last on oneself
-  (`IsiStatsCharDB.buffChoice`, `Warnings.OnCastDone`), its highest known rank, never a group version (reagent); poisons `item` + `target-slot`,
-  kind last put on that hand, else any in the bags. `buffs_expiring` (label = name + minutes, click = the same kind again) and `conjured` (highest known create spell) are icons too and stay like the
+  (`IsiStatsCharDB.buffChoice`, `Warnings.OnCastDone`), its highest known rank, never a group version (reagent); poisons `item` + `target-slot`:
+  `Click.poisonIcons`, one icon per kind in the bags to choose from (user request 2027-01-01), last used kind first; both hands bare = `type2` / `target-slot2` for the off hand. Poison click not checked in game. `buffs_expiring` (label = name + minutes, click = the same kind again) and `conjured` (highest known create spell) are icons too and stay like the
   primary buffs (user 2026-12-31: they went away too soon); with `buffsStay` off `ICON_NOTICE` 20 s. Procs have no click, their label is `PROC_FREE_NOW` / `PROC_NOW_FMT` in green. Icons seen in game 2026-12-31; name, tooltip, click not checked in game.
   Moving (user request 2026-12-31): Shift + left button held on an icon, like the flight bar; `db.iconPos` `{ x, y }` from the bottom
   center of the screen, false = lowest alert slot; the row follows the cursor by hand (`IconRow.grab` / `follow` / `drop`), clamped in

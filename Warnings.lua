@@ -1195,14 +1195,39 @@ Click.IMBUES = {
   16315,
   16316, -- Rockbiter (default: learned first)
 }
--- Poison items per kind, best first, and the spells using them (ItemSparse,
--- ItemEffect 1.60.1.71542).
+-- Poison items per kind, best first, with the level each needs, and the spells
+-- using them (ItemSparse, ItemEffect 1.60.1.71542).
 Click.POISONS = {
-  { items = { 8928, 8927, 8926, 6950, 6949, 6947 }, spells = { 11340, 11339, 11338, 8688, 8686, 8679 } }, -- Instant
-  { items = { 20844, 8985, 8984, 2893, 2892 }, spells = { 25351, 11356, 11355, 2824, 2823 } }, -- Deadly
-  { items = { 10922, 10921, 10920, 10918 }, spells = { 13227, 13226, 13225, 13219 } }, -- Wound
-  { items = { 3776, 3775 }, spells = { 11202, 3408 } }, -- Crippling
-  { items = { 9186, 6951, 5237 }, spells = { 11399, 8693, 5761 } }, -- Mind-numbing
+  {
+    label = "POISON_INSTANT",
+    items = { 8928, 8927, 8926, 6950, 6949, 6947 },
+    levels = { 60, 52, 44, 36, 28, 20 },
+    spells = { 11340, 11339, 11338, 8688, 8686, 8679 },
+  },
+  {
+    label = "POISON_DEADLY",
+    items = { 20844, 8985, 8984, 2893, 2892 },
+    levels = { 60, 54, 46, 38, 30 },
+    spells = { 25351, 11356, 11355, 2824, 2823 },
+  },
+  {
+    label = "POISON_WOUND",
+    items = { 10922, 10921, 10920, 10918 },
+    levels = { 56, 48, 40, 32 },
+    spells = { 13227, 13226, 13225, 13219 },
+  },
+  {
+    label = "POISON_CRIPPLING",
+    items = { 3776, 3775 },
+    levels = { 50, 20 },
+    spells = { 11202, 3408 },
+  },
+  {
+    label = "POISON_NUMBING",
+    items = { 9186, 6951, 5237 },
+    levels = { 52, 38, 24 },
+    spells = { 11399, 8693, 5761 },
+  },
 }
 
 function Click.entry(list, key)
@@ -1210,8 +1235,41 @@ function Click.entry(list, key)
   return { spell = cast or list[1], cast = cast }
 end
 
-function Click.poisonEntry(slot, label)
-  return { spell = POISONS[1], item = Click.poison(slot), slot = slot, label = label }
+-- The icons for bare weapons (main, off: bare or not; user request 2027-01-01:
+-- every poison to choose from instead of one picked by the addon): one per kind
+-- in the bags, its best rank the player can use, the kind last put on that hand
+-- first. With both hands bare the left button takes the main hand, the right one
+-- the off hand; with one bare hand the label names it. No poison: one icon per
+-- hand without a click.
+function Click.poisonIcons(main, off)
+  local MAIN, OFF = ns.Skills.SLOT_MAIN, ns.Skills.SLOT_OFF
+  local slot = main and MAIN or OFF
+  local hand = main and L.MAIN_HAND_SHORT or L.OFF_HAND_SHORT
+  local both = main and off
+  local icons = {}
+  local last = num(Click.choices()["poison" .. slot])
+  for index, kind in ipairs(Click.POISONS) do
+    local item = Click.poisonItem(kind)
+    if item then
+      table.insert(icons, index == last and 1 or #icons + 1, {
+        spell = POISONS[1],
+        item = item,
+        slot = slot,
+        slot2 = both and OFF or nil,
+        label = both and L[kind.label] or string.format("%s: %s", hand, L[kind.label]),
+        hint = both and L.ICON_CLICK_POISON_BOTH or nil,
+      })
+    end
+  end
+  if #icons == 0 then
+    if main then
+      icons[1] = { spell = POISONS[1], slot = MAIN, label = L.MAIN_HAND_SHORT }
+    end
+    if off then
+      icons[#icons + 1] = { spell = POISONS[1], slot = OFF, label = L.OFF_HAND_SHORT }
+    end
+  end
+  return icons
 end
 
 function Click.choices()
@@ -1237,15 +1295,12 @@ function Click.spell(list, key, name)
   return same or best
 end
 
--- The poison item for a weapon slot: the kind last put on it, else any in the bags.
-function Click.poison(slot)
-  local chosen = Click.POISONS[num(Click.choices()["poison" .. slot]) or 0]
-  for index = 0, #Click.POISONS do
-    local kind = index == 0 and (chosen or Click.POISONS[1]) or Click.POISONS[index]
-    for _, itemID in ipairs(kind.items) do
-      if (itemCount(itemID) or 0) > 0 then
-        return itemID
-      end
+-- The best rank of a poison kind in the bags that the player's level allows.
+function Click.poisonItem(kind)
+  local level = num(call(UnitLevel, "player"))
+  for i, itemID in ipairs(kind.items) do
+    if (not level or level >= kind.levels[i]) and (itemCount(itemID) or 0) > 0 then
+      return itemID
     end
   end
   return nil
@@ -1767,14 +1822,10 @@ Warnings.LIST = {
       if main == nil or off == nil then
         return nil
       end
-      local bare = {}
-      if main then
-        bare[1] = Click.poisonEntry(ns.Skills.SLOT_MAIN, L.MAIN_HAND_SHORT)
+      if not main and not off then
+        return false
       end
-      if off then
-        bare[#bare + 1] = Click.poisonEntry(ns.Skills.SLOT_OFF, L.OFF_HAND_SHORT)
-      end
-      return (main or off) and L.WARN_POISON, nil, bare
+      return L.WARN_POISON, nil, Click.poisonIcons(main, off)
     end,
   },
   {
@@ -2423,12 +2474,19 @@ local function iconsOf(spells)
       cast = entry.cast,
       item = entry.item,
       slot = entry.slot,
+      slot2 = entry.slot2,
       color = entry.color,
       hint = entry.hint,
     }
     icons[i] = icon
-    parts[i] =
-      string.format("%d/%s/%s/%s/%s", texture, icon.name, tostring(icon.cast), tostring(icon.item), tostring(icon.slot))
+    parts[i] = table.concat({
+      texture,
+      icon.name,
+      tostring(icon.cast),
+      tostring(icon.item),
+      tostring(icon.slot),
+      tostring(icon.slot2),
+    }, "/")
   end
   icons.sig = table.concat(parts, ",") -- the same text can stand for other icons (one hand poisoned)
   return icons

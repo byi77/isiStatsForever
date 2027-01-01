@@ -1037,15 +1037,38 @@ do
     end
     check(#bare() == 1 and bare()[1].slot == 17 and bare()[1].item == nil, "off hand bare, no poison in the bags")
     items[2892], items[6947] = 1, 1
-    check(bare()[1].item == 6947, "no choice yet: instant poison")
+    check(
+      #bare() == 2 and bare()[1].item == 6947 and bare()[2].item == 2892,
+      "every poison in the bags, in fixed order"
+    )
+    check(bare()[2].slot == 17 and bare()[2].slot2 == nil, "one bare hand: the click goes there")
+    check(bare()[2].label == ns.L.OFF_HAND_SHORT .. ": " .. ns.L.POISON_DEADLY, "its label names the hand")
+    do
+      local oldLevel = UnitLevel
+      items[8928] = 1
+      check(bare()[1].item == 8928, "the best rank of a kind")
+      UnitLevel = function()
+        return 30
+      end
+      check(#bare() == 2 and bare()[1].item == 6947, "a rank above the player's level is skipped")
+      UnitLevel, items[8928] = oldLevel, nil
+    end
     ns.Warnings.OnCastSent(2823)
     enchanted[1] = true
     ns.Warnings.OnCastDone(2823)
     after3s("UNIT_INVENTORY_CHANGED")
     enchanted[1] = false
-    check(bare()[1].item == 2892, "deadly poison was put on the off hand: again")
+    check(#bare() == 2 and bare()[1].item == 2892, "deadly poison was put on the off hand: first")
     enchanted[0] = false
     check(#bare() == 2 and bare()[1].item == 6947, "the main hand keeps its own choice")
+    check(bare()[1].slot == 16 and bare()[1].slot2 == 17, "both bare: left main hand, right off hand")
+    check(bare()[1].label == ns.L.POISON_INSTANT, "both bare: the label is the poison")
+    do
+      local oldA, oldB = items[2892], items[6947]
+      items[2892], items[6947] = nil, nil
+      check(#bare() == 2 and not bare()[1].item and not bare()[2].item, "both bare, no poison: one icon per hand")
+      items[2892], items[6947] = oldA, oldB
+    end
     enchanted[0] = true
     items[2892], items[6947] = nil, nil
     IsiStatsCharDB.buffChoice = nil
@@ -1497,6 +1520,7 @@ do
           "they cast the buffs"
         )
         check(row.buttons[1].attributes.type1 == "spell", "left click casts")
+        check(row.buttons[1].attributes.type2 == nil, "right click does nothing on a buff")
         check(row.buttons[1].attributes["*type1"] == nil, "a shift click casts nothing")
         -- User request 2026-12-31: shift + left button held drags the row.
         do
