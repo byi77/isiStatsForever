@@ -40,6 +40,7 @@ SlashCmdList.ISISTATS("alpha 40")
 SlashCmdList.ISISTATS("alpha 0")
 SlashCmdList.ISISTATS("")
 SlashCmdList.ISISTATS("config")
+ns.Options.Close()
 SlashCmdList.ISISTATS("free")
 SlashCmdList.ISISTATS("dock")
 SlashCmdList.ISISTATS("scale 1.2")
@@ -6661,11 +6662,24 @@ do
   W.UseFonts = oldUse
   ns.Show()
 
-  -- Settings page: six parts from top to bottom, every switch still there.
+  -- Settings window: seven pages, every switch still there.
   local panel = ns.Options.Panel()
-  check(#panel.groups == 6, "settings: six parts")
-  for i = 2, #panel.groups do
-    check(panel.groups[i].top > panel.groups[i - 1].top, "settings: parts in order")
+  local pages, rowSwitch = ns.Options.Pages()
+  local order = {}
+  for i, page in ipairs(pages) do
+    order[i] = page.key
+    check(#page.switches > 0, "settings: page has switches: " .. page.key)
+    local icon = io.open(dir .. "/media/nav_" .. page.key .. ".tga", "rb")
+    check(icon ~= nil, "settings: page icon is shipped: " .. page.key)
+    if icon then
+      icon:close()
+    end
+  end
+  check(table.concat(order, " ") == "look window warnings flights items values other", "settings: pages in order")
+  for _, section in ipairs(ns.Data.GetCatalog()) do
+    for _, row in ipairs(section.rows) do
+      check(rowSwitch[row.id] ~= nil, "settings: switch for the row " .. row.id)
+    end
   end
   for _, key in ipairs({
     "dock lock headers flash combatHide combatOnly alpha lowWarning combatBanner alertSound buffsStay",
@@ -6676,9 +6690,90 @@ do
       check(type(panel[name]) == "table", "settings: switch still there: " .. name)
     end
   end
-  for _, key in ipairs({ "tiles", "combineRows", "spacious", "classAccent", "modernFont" }) do
-    check(type(panel.layout[key]) == "table", "settings: layout switch still there: " .. key)
+  for _, key in ipairs({ "tiles", "combineRows", "spacious", "classAccent", "modernFont", "skinMotion", "muteNotReady" }) do
+    check(type(panel[key]) == "table", "settings: layout switch still there: " .. key)
   end
+
+  local first = ns.Options.FirstSentence
+  check(first("One, e.g. Crit vs. Hit here. Two.") == "One, e.g. Crit vs. Hit here.", "settings: first sentence")
+  check(first("Ein Wort, z. B. Krit") == "Ein Wort, z. B. Krit", "settings: one sentence stays whole")
+
+  -- A click saves and the switch follows; the nav counts it.
+  local function press(box, on)
+    box.GetChecked = function()
+      return on
+    end
+    box.scripts.OnClick(box)
+    box.GetChecked = nil
+  end
+  local before = panel.nav[1].count.text
+  press(panel.tiles, not ns.GetLayout("tiles"))
+  check(panel.tiles.on == ns.GetLayout("tiles"), "settings: switch shows what is saved")
+  check(panel.nav[1].count.text ~= before, "settings: the page counts its switches")
+  press(panel.tiles, not ns.GetLayout("tiles"))
+  press(panel.combatHide, true)
+  press(panel.combatOnly, true)
+  check(panel.combatOnly.on and not panel.combatHide.on, "settings: combat switches exclude each other")
+  press(panel.combatOnly, false)
+  check(ns.GetCombatMode() == "always", "settings: both off = always visible")
+
+  -- Search: only hits, over all pages, also for a capital umlaut.
+  local function visible()
+    local n = 0
+    for _, page in ipairs(pages) do
+      for _, box in ipairs(page.switches) do
+        n = n + (box:IsShown() and 1 or 0)
+      end
+    end
+    return n
+  end
+  ns.Options.ShowPage("flights")
+  check(visible() == #pages.flights.switches, "settings: a page shows its own switches")
+  ns.Options.Search(ns.L.OPT_HEADERS:upper())
+  check(visible() == 1 and panel.headers:IsShown(), "settings: search finds one setting")
+  ns.Options.Search(ns.L.SKIN_EMBER)
+  check(panel.shownCards >= 1 and panel.skins.ember:IsShown() ~= nil, "settings: search finds a skin")
+  ns.Options.Search("xyzzy")
+  check(visible() == 0 and panel.shownCards == 0, "settings: no hit says so")
+  ns.Options.ShowPage("warnings")
+  check(panel.bulk:IsShown() and visible() == #pages.warnings.switches, "settings: back to a page")
+  panel.bulkButtons.off.scripts.OnClick(panel.bulkButtons.off)
+  check(not ns.IsRowEnabled("warn_durability") and ns.IsRowEnabled("m_ap"), "settings: all off, this page only")
+  panel.bulkButtons.defaults.scripts.OnClick(panel.bulkButtons.defaults)
+  check(ns.IsRowEnabled("warn_durability"), "settings: class defaults")
+  ns.Options.ShowPage("look")
+  check(not panel.bulk:IsShown(), "settings: no bulk buttons on the look page")
+
+  -- Live preview: the stats window sits in the settings and goes back.
+  local win = ns.UI.GetFrame()
+  local anchored, strata
+  win.SetPoint = function(_, _, to)
+    anchored = to
+  end
+  win.SetFrameStrata = function(_, value)
+    strata = value
+  end
+  local pos, shownBefore = IsiStatsDB.pos, IsiStatsDB.shown
+  ns.Hide()
+  ns.Options.Open()
+  check(win:IsShown() and anchored == panel.preview and strata == "FULLSCREEN", "settings: stats window is the preview")
+  check(ns.IsFixed() and not ns.IsLocked(), "settings: the preview cannot be dragged")
+  SlashCmdList.ISISTATS("scale 1.5")
+  check(win.scale == 1 and IsiStatsDB.scale == 1.5, "settings: preview in natural size, the scale is saved")
+  ns.ToggleDock()
+  check(win:IsShown() and anchored == panel.preview, "settings: docking does not move the preview")
+  ns.ToggleDock()
+  ns.Hide()
+  ns.Options.Close()
+  check(not win:IsShown() and strata == "MEDIUM" and win.scale == 1.5, "settings: a hidden window is hidden again")
+  check(anchored ~= panel.preview and not ns.IsFixed(), "settings: back at its own place")
+  check(IsiStatsDB.pos == pos, "settings: the preview does not touch the saved place")
+  ns.Options.Open()
+  panel.showButton.scripts.OnClick(panel.showButton)
+  check(win:IsShown() and not panel:IsShown(), "settings: the button closes them and opens the window")
+  SlashCmdList.ISISTATS("scale 1")
+  IsiStatsDB.shown = shownBefore
+  win.SetPoint, win.SetFrameStrata = nil, nil
   GetTime = oldTime
 end
 

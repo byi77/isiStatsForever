@@ -45,6 +45,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 - English and German, following the client language.
 - **Mana regeneration right now**: the mana per 5 row follows the 5 second rule: for 5 seconds after an own spell that cost mana it shows the rate while casting (yellow, seconds left in the tooltip), then the full rate. In combat the game hides the rates; the ones from before the fight count.
 - **Modern layout**: buffs and warnings as colored pills at the top, the level bar, key values as tiles (main stat, power, DPS or spell crit; casters also the mana regeneration right now), then the sections in the order they belong together: attributes, melee / ranged / spell, weapon skills, defense (with the defense skill and resistances), gear and session. Collapsible headers with a summary while collapsed, related values in one row (e.g. Crit · Hit), class color in the title bar, a font with even digits (Roboto, SIL OFL); each switchable.
+- **Settings window**: pages with switches, a search over all settings, the skins as pictures and the stats window itself as a live preview; it wears the chosen skin.
 - **Skins**: Glass (default), Frost, Fel, Ember and Arcane, see-through with slowly moving light behind the values, or plain Graphite; the movement can be switched off.
 - Rounded window with a soft shadow (isiLive look), floats freely (open from the start) or docks to the character frame (your choice in the settings), drag the grip in the bottom-right corner for the window's height (longer lists scroll with the mouse wheel, Shift + drag scales the window), adjustable background opacity, taller rows on request.
 - Values that change (buff, proc, new gear) briefly fade in; switchable.
@@ -58,7 +59,7 @@ Character stats for **WoW Forever** (client 1.60.x, interface 16001): attributes
 | Command | Effect |
 |---|---|
 | `/isistats` or `/istats` | Show/hide the window |
-| `/isistats config` | Open the settings |
+| `/isistats config` | Open the settings window (also: button under Options → AddOns) |
 | `/isistats dock` / `free` | Dock to the character frame / free window |
 | `/isistats scale <0.5-2>` | Window size |
 | `/isistats alpha <0-100>` | Background opacity in percent |

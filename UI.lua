@@ -1016,7 +1016,7 @@ local function createResizeGrip()
   end
 
   grip:SetScript("OnMouseDown", function(self, mouseButton)
-    if mouseButton ~= "LeftButton" or ns.IsLocked() then
+    if mouseButton ~= "LeftButton" or ns.IsFixed() then
       return
     end
     local eff = frame:GetEffectiveScale()
@@ -1133,7 +1133,7 @@ function UI.Create()
   bar:RegisterForDrag("LeftButton")
   bar:RegisterForClicks("RightButtonUp")
   bar:SetScript("OnDragStart", function()
-    if ns.IsLocked() then
+    if ns.IsFixed() then
       return
     end
     ns.OnDragStart()

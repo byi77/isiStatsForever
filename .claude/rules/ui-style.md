@@ -31,6 +31,8 @@ Skins (`Skins.lua`, user request 2027-01-01; `db.skin`, default glass by user de
   the list. "No gold glow" stays for graphite, alerts and cards. Warning and accent colors are never overridden.
 - Movement only through looping animation groups (textures one period larger than the window, moved by one period),
   no `OnUpdate`. The client has no blur. Layers are clipped 2 px inside the edge, so they stay in the rounded corners.
+- The settings window paints itself from the same palette (`paintBy` / `repaint` in `Options.lua`), background always
+  0.97 opaque; `Skins.Color(id, token)` gives the colors of a skin that is not worn (samples).
 - Textures: `tools/generate_skin_textures.py` (own, nothing taken from other addons).
 
 Layout 1 (user decision 2026-11-28, mockup in the chat):

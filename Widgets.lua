@@ -96,6 +96,9 @@ local GAME_FONTS = {
   icon = "GameFontHighlightSmall",
   iconCaption = "GameFontHighlight",
   banner = "GameFontNormalHuge",
+  optTitle = "GameFontNormalLarge",
+  optText = "GameFontHighlight",
+  optSmall = "GameFontHighlightSmall",
 }
 local MODERN_SPECS = {
   row = { FONT_REGULAR, 11.5 },
@@ -112,6 +115,9 @@ local MODERN_SPECS = {
   iconCaption = { FONT_MEDIUM, 13 }, -- lines over the icon row
   alertBig = { FONT_MEDIUM, 18 }, -- low health and mana card
   banner = { FONT_MEDIUM, 28 }, -- combat start / end
+  optTitle = { FONT_MEDIUM, 17 }, -- settings window (Options.lua)
+  optText = { FONT_REGULAR, 13 },
+  optSmall = { FONT_REGULAR, 11 },
 }
 local modernFonts -- role -> font object, false when the font did not load
 local fonts = GAME_FONTS
@@ -157,9 +163,14 @@ end
 
 -- Rounded box on `owner` (any frame): quarter-circle corners plus three
 -- rectangles, one color. Pills, tiles, the level badge, alert backings.
-local function newBox(owner, layer, sublevel, r)
+-- topOnly: square corners at the bottom (a title band).
+local function newBox(owner, layer, sublevel, r, topOnly)
   local box = { parts = {} }
-  for corner, coords in pairs(CORNER_COORDS) do
+  local corners = CORNER_COORDS
+  if topOnly then
+    corners = { TOPLEFT = CORNER_COORDS.TOPLEFT, TOPRIGHT = CORNER_COORDS.TOPRIGHT }
+  end
+  for corner, coords in pairs(corners) do
     local tex = owner:CreateTexture(nil, layer, nil, sublevel)
     tex:SetTexture(CORNER_DISC)
     tex:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
@@ -177,8 +188,10 @@ local function newBox(owner, layer, sublevel, r)
     box.parts[#box.parts + 1] = { tex = tex }
   end
   rect("TOPLEFT", r, 0, "TOPRIGHT", -r, 0, r)
-  rect("BOTTOMLEFT", r, 0, "BOTTOMRIGHT", -r, 0, r)
-  rect("TOPLEFT", 0, -r, "BOTTOMRIGHT", 0, r)
+  if not topOnly then
+    rect("BOTTOMLEFT", r, 0, "BOTTOMRIGHT", -r, 0, r)
+  end
+  rect("TOPLEFT", 0, -r, "BOTTOMRIGHT", 0, topOnly and 0 or r)
   function box.SetColor(_, c, alpha)
     local a = alpha or c[4] or 1
     for _, part in ipairs(box.parts) do

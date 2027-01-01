@@ -137,6 +137,7 @@ read_globals = {
   "RequestTimePlayed",
   "Settings",
   "UIErrorsFrame",
+  "UISpecialFrames",
   "UIParent",
   "UnitArmor",
   "UnitAttackBothHands",

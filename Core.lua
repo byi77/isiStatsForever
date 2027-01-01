@@ -51,6 +51,7 @@ local DEFAULTS = {
   errors = {}, -- own Lua errors (ErrorLog.lua)
   testLog = {}, -- { on, lines, started } test and debug log (Log.lua, /isistats log)
   pos = nil, -- { point, relativePoint, x, y }
+  optionsPos = false, -- the same for the settings window, false = middle of the screen
   collapsed = {},
 }
 
@@ -668,6 +669,17 @@ function ns.SetLocked(value)
   end
 end
 
+-- The place in the settings window where the stats window sits as the live
+-- preview while the settings are open, else nil (Options.lua).
+local function previewHost()
+  return ns.Options and ns.Options.PreviewHost() or nil
+end
+
+-- No moving or resizing by mouse: locked, or shown as the settings' preview.
+function ns.IsFixed()
+  return ns.IsLocked() or previewHost() ~= nil
+end
+
 local function inCombat()
   return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
 end
@@ -675,6 +687,9 @@ end
 -- Whether the window should be visible from dock state, open state and the
 -- combat mode. Explicit /isistats show/hide still works in every mode.
 local function wantedVisible()
+  if previewHost() then
+    return true
+  end
   local mode = db.combatMode
   if mode == "only" then
     return inFight
@@ -742,6 +757,18 @@ function ns.ApplyPosition()
   if not frame then
     return
   end
+  local host = previewHost()
+  if host then
+    -- Natural size, at most as tall as its place (a longer list scrolls).
+    frame:SetScale(1)
+    ns.UI.SetUserHeight(host:GetHeight())
+    ns.UI.SetBackgroundAlpha((db.alpha or 100) / 100)
+    frame:SetFrameStrata("FULLSCREEN") -- over the settings window
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    return
+  end
+  frame:SetFrameStrata("MEDIUM")
   frame:SetScale(db.scale or 1)
   ns.UI.SetUserHeight(db.height)
   ns.UI.SetBackgroundAlpha((db.alpha or 100) / 100)
@@ -790,12 +817,20 @@ function ns.OnDragStart()
   end
 end
 
+function ns.GetOptionsPosition()
+  return db and db.optionsPos or nil
+end
+
+function ns.SetOptionsPosition(pos)
+  db.optionsPos = pos
+end
+
 function ns.ToggleDock()
   db.dock = not db.dock
   if db.dock then
     out(L.CMD_DOCKED)
     local cf = characterFrame()
-    if cf and not cf:IsShown() then
+    if cf and not cf:IsShown() and not previewHost() then
       ns.UI.GetFrame():Hide()
     end
   else
@@ -1332,6 +1367,7 @@ SlashCmdList.ISISTATS = function(msg)
     ns.UI.SetSkin(db.skin, db.skinMotion)
     ns.UI.PlaceAlerts()
     ns.ResetRows()
+    ns.Options.Place()
     ns.Options.Sync()
     out(L.CMD_RESET)
   elseif cmd == "lock" or cmd == "unlock" then

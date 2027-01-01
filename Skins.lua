@@ -341,6 +341,12 @@ function Skins.SetStrength(a)
   end
 end
 
+-- A palette color as the skin `id` shows it (the samples in the settings).
+function Skins.Color(id, token)
+  local skin = SKINS[id]
+  return skin and skin.colors and skin.colors[token] or base[token] or C[token]
+end
+
 -- For the tests: the skin worn now and its layers (nil for graphite).
 function Skins.Current()
   return current, built[current]
