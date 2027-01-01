@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.50 - 2027-01-01
 
 - Changed: Rogue: a line above the poison icons now says which weapon has no poison and what a click does ("Left click: main hand - Right click: off hand"). Before, this was only in the tooltip. The icons carry just the poison's name.
 
