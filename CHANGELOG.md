@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.48 - 2027-01-01
 
 - Fixed: with another addon that puts its own message list on the arrow keys, Up / Down showed only the last messages of this session after you sent one. The saved chat history now always comes first while its setting is on.
 
